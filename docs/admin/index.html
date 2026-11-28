@@ -386,6 +386,10 @@
     line-height: 1.1; white-space: nowrap;
   }
   .kpi__pie { font-size: 0.73rem; color: var(--muted); margin-top: 0.3rem; }
+  .kpis--ingresos { margin-bottom: 1.1rem; }
+  .rep-ing-fila { margin-bottom: 1rem; }
+  .rep-ing-fila > div { min-width: 0; }
+  .rep-ing-h3 { font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 0.2rem 0 0.6rem; }
   .kpi--rosa {
     background: linear-gradient(135deg, #fff, #fff6fa);
     border-color: rgba(232,67,122,0.18);
@@ -1404,6 +1408,32 @@
             </div>
             <div id="rep-clientas"></div>
           </div>
+        </div>
+
+        <!-- Lo que entró en plata (Ailin, 28/11): pagos completos y abonos que se
+             recibieron en el período, sin importar de qué fecha es el pedido. -->
+        <div class="card rep-card" id="rep-ingresos-card">
+          <div class="rep-card__cab">
+            <h2>Lo que entró</h2>
+            <span class="rep-card__sub">pagos y abonos recibidos en el período, de pedidos de cualquier fecha</span>
+          </div>
+          <div class="kpis kpis--ingresos" id="rep-ing-kpis"></div>
+          <div class="rep-fila rep-fila--2 rep-ing-fila">
+            <div>
+              <h3 class="rep-ing-h3">Por forma de pago</h3>
+              <div id="rep-g-ing-forma" class="rep-grafica rep-grafica--barras"></div>
+            </div>
+            <div>
+              <h3 class="rep-ing-h3">Banco de las transferencias</h3>
+              <div id="rep-ing-banco"></div>
+            </div>
+          </div>
+          <h3 class="rep-ing-h3">Cada pago</h3>
+          <div id="rep-ing-tabla"></div>
+          <p class="rep-nota">Lo que se registra en la caja o en Pagos lleva su forma de pago y su
+            banco. Lo que se marca como pagado directo en Shopify toma lo anotado en el pedido y
+            puede salir "Sin banco" o "Sin anotar": para que salga completo, registre los pagos
+            desde el panel.</p>
         </div>
 
         <!-- Lo accesorio, al final y en chiquito -->
@@ -2545,6 +2575,92 @@ function repEsqueleto() {
 }
 
 
+// ── Lo que entró: pagos y abonos del período ──
+// Va en su propia consulta: si tarda o falla, el resto del reporte no espera.
+let repIngTabla = null;
+
+async function repIngresosCargar(desde, hasta) {
+  PPEsqueleto.pintar('rep-ing-kpis', 'kpis', { cuantos: 4 });
+  PPEsqueleto.pintar('rep-g-ing-forma', 'barras');
+  PPEsqueleto.pintar('rep-ing-banco', 'lista', { filas: 3 });
+  if (!repIngTabla) {
+    repIngTabla = PPTabla.crear($('rep-ing-tabla'), {
+      porPagina: 10,
+      buscarTexto: 'Buscar por pedido o clienta',
+      vacio: 'No entró ningún pago en este período',
+      columnas: [
+        { titulo: 'Fecha', html: (x) => esc(x.fecha.slice(8, 10) + '/' + x.fecha.slice(5, 7)
+                                               + ' ' + x.fecha.slice(11, 16)) },
+        { clave: 'pedido', titulo: 'Pedido', principal: true,
+          html: (x) => esc(x.pedido) + (x.pedido_fecha < x.fecha.slice(0, 10)
+            ? ` <span class="pill">del ${esc(x.pedido_fecha.slice(8, 10) + '/' + x.pedido_fecha.slice(5, 7))}</span>` : '') },
+        { clave: 'cliente', titulo: 'Clienta' },
+        { titulo: 'Tipo', html: (x) => `<span class="pill ${x.tipo === 'Abono' ? 'pill--on' : ''}">${esc(x.tipo)}</span>` },
+        { titulo: 'Forma', html: (x) => esc(x.forma) + (x.banco ? ' · ' + esc(x.banco)
+            : x.forma === 'Transferencia' ? ' · <span class="rep-nota">sin banco</span>' : '') },
+        { titulo: 'Monto', html: (x) => `<b>${esc(L(x.monto))}</b>` },
+      ],
+      filtros: [
+        { clave: 'forma', titulo: 'Forma de pago',
+          opciones: ['Efectivo', 'Transferencia', 'Tarjeta', 'Sin anotar'].map((v) => ({ v, t: v })),
+          aplica: (x, v) => x.forma === v },
+        { clave: 'tipo', titulo: 'Tipo',
+          opciones: [{ v: 'Pago completo', t: 'Pagos completos' }, { v: 'Abono', t: 'Abonos' }],
+          aplica: (x, v) => x.tipo === v },
+      ],
+      buscar: (x, t) => [x.pedido, x.cliente].some((v) => String(v || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(t)),
+    });
+  }
+  repIngTabla.cargando();
+  try {
+    const r = await api(`/admin/reportes/pagos?desde=${desde}&hasta=${hasta}`);
+    repIngresosPintar(r);
+  } catch (ex) {
+    PPEsqueleto.quitar('rep-ing-kpis');
+    $('rep-ing-kpis').innerHTML = `<p class="rep-nota">No se pudieron leer los pagos: ${esc(ex.message)}</p>`;
+    repIngTabla.datos([]);
+  }
+}
+
+function repIngresosPintar(r) {
+  const kpis = [
+    { lb: 'Entró', nm: L(r.total), pie: `en ${N(r.cuantos)} pago${r.cuantos === 1 ? '' : 's'}`, rosa: true },
+    { lb: 'De eso, abonos', nm: L(r.abonos), pie: 'pagos parciales y de créditos' },
+    { lb: 'Devuelto', nm: L(r.devuelto), pie: 'reembolsos del período' },
+    { lb: 'Neto', nm: L(r.neto), pie: 'lo que entró menos lo devuelto', fuerte: true },
+  ];
+  PPEsqueleto.quitar('rep-ing-kpis');
+  $('rep-ing-kpis').innerHTML = kpis.map((k) => `
+    <div class="kpi ${k.rosa ? 'kpi--rosa' : ''}${k.fuerte ? ' kpi--queda' : ''}">
+      <div class="kpi__lb">${k.lb}</div>
+      <div class="kpi__nm">${k.nm}</div>
+      <div class="kpi__pie">${k.pie}</div>
+    </div>`).join('');
+
+  const formas = r.por_forma || [];
+  repGrafica('rep-g-ing-forma', {
+    ...GRAFICA_BASE,
+    noData: { ...GRAFICA_BASE.noData, text: 'No entró ningún pago en este período' },
+    chart: { ...GRAFICA_BASE.chart, type: 'bar', height: Math.max(180, formas.length * 38 + 30) },
+    series: [{ name: 'Entró', data: formas.map((x) => x.monto) }],
+    colors: ['#e8437a'],
+    plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '60%' } },
+    xaxis: { categories: formas.map((x) => x.nombre),
+             labels: { formatter: (v) => Lc(v), style: { colors: '#9b8491', fontSize: '11px' } },
+             axisBorder: { show: false }, axisTicks: { show: false } },
+    yaxis: { labels: { maxWidth: 170, style: { colors: '#6b5560', fontSize: '11.5px' } } },
+    tooltip: { ...GRAFICA_BASE.tooltip,
+               y: { formatter: (v, o) => {
+                 const x = formas[o.dataPointIndex];
+                 return `${L(v)} · ${x ? x.cuantos : 0} pago${x && x.cuantos === 1 ? '' : 's'}`;
+               } } },
+  });
+  repLista('rep-ing-banco', (r.por_banco || []).map((x) => ({
+    nombre: x.nombre, extra: x.cuantos + ' pago' + (x.cuantos === 1 ? '' : 's'), valor: x.monto })));
+  repIngTabla.datos((r.pagos || []).slice().reverse());
+}
+
 async function repCargar() {
   if (repCargando || !repRango) return;
   const { desde, hasta } = repRango.valores();
@@ -2553,6 +2669,7 @@ async function repCargar() {
   repRango.ocupado(true);
   repEstado('Leyendo las ventas de Shopify…');
   repEsqueleto();
+  repIngresosCargar(desde, hasta);
   try {
     const r = await api(`/admin/reportes?desde=${desde}&hasta=${hasta}`);
     repDatos = r;

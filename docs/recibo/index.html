@@ -424,12 +424,12 @@ async function mandarTicket() {
     if (!res.ok) {
       sinRecibo(res.status === 404
         ? 'El enlace no es válido o el recibo ya no está disponible.'
-        : 'Intentá de nuevo en un momento.');
+        : 'Intenta de nuevo en un momento.');
       return;
     }
     pintar(await res.json());
   } catch (_) {
-    sinRecibo('Revisá la conexión e intentá de nuevo.');
+    sinRecibo('Revisa la conexión e intenta de nuevo.');
   }
 })();
 

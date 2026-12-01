@@ -795,8 +795,10 @@
      (David, 30/11): el pie de la tarjeta de cobro lleva su margen. En la
      computadora manda la regla de .caja .cierre-cobro. */
   .cierre-cobro { padding:0.2rem 1rem 1rem; }
-  /* Nueva venta, escondida mientras la caja está vacía (sin correr el logo). */
-  .top .top__nueva--oculta { visibility:hidden; }
+  /* Nueva venta, en gris y sin poder tocarse mientras la caja está vacía. */
+  .top .top__nueva--apagada,
+  .top .top__nueva--apagada:hover { background:#ece6e9; color:#a8979f; border-color:transparent;
+                                    box-shadow:none; filter:none; cursor:default; opacity:1; }
 
   /* ¿La clienta ya se lo lleva, o es un encargo que se prepara después? */
   .entrega {
@@ -1325,6 +1327,6 @@
 
 <!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
      cambia esta página (si no, podía quedarse con el viejo guardado). -->
-<script type="module" src="/js/caja.js?v=20261130b"></script>
+<script type="module" src="/js/caja.js?v=20261130c"></script>
 </body>
 </html>

@@ -1177,16 +1177,15 @@ function devolverScroll(main, tops) {
   });
 }
 
-// "Nueva venta" solo se ve cuando hay algo que borrar (David, 30/11): con la
-// caja vacía tocarlo no hacía nada y parecía roto. Se esconde sin quitarle el
-// lugar, para que el logo no se corra.
+// "Nueva venta" solo se puede tocar cuando hay algo que borrar (David, 30/11):
+// con la caja vacía tocarlo no hacía nada y parecía roto. Queda en gris y
+// apagado; esconderlo del todo dejaba el header cojo.
 function botonNuevaVenta() {
   const b = document.getElementById('btn-nueva');
   if (!b) return;
   const hay = estado.venta.length > 0 || !!estado.resultado;
-  b.classList.toggle('top__nueva--oculta', !hay);
+  b.classList.toggle('top__nueva--apagada', !hay);
   b.disabled = !hay;
-  b.setAttribute('aria-hidden', hay ? 'false' : 'true');
 }
 
 function pintar() {

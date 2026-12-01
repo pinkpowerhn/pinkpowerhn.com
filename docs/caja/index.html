@@ -223,10 +223,15 @@
   .top__logo { display:flex; align-items:center; justify-content:center; }
   /* El logo manda en el centro aunque a los lados haya distinta cantidad de
      botones: si no, se corre y se nota. */
-  .top > .top__logo { justify-self:center; }
+  /* Centrado en la PANTALLA, no en el hueco que queda: a la izquierda hay dos
+     botones y a la derecha uno, y en el teléfono se notaba corrido (David, 30/11).
+     Sale del flujo de la grilla; el hueco 1fr queda vacío entre los botones. */
+  .top > .top__logo { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
+                      margin-top:calc(env(safe-area-inset-top) / 2); pointer-events:none; }
+  .top > .top__logo img { pointer-events:auto; }
   .top__logo img { height:34px; width:auto; display:block; }
   .top > a:first-child { justify-self:start; }
-  .top > button:last-child { justify-self:end; }
+  .top > button:last-child { justify-self:end; grid-column:-2 / -1; }
   /* Botón que es solo icono (volver): redondo y sin texto. */
   .btn--icono { width:44px; min-height:44px; padding:0; border-radius:50%; }
   .btn--icono svg { width:19px; height:19px; }
@@ -1318,6 +1323,8 @@
   <main class="caja" id="caja-main"></main>
 </div>
 
-<script type="module" src="/js/caja.js"></script>
+<!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
+     cambia esta página (si no, podía quedarse con el viejo guardado). -->
+<script type="module" src="/js/caja.js?v=20261130b"></script>
 </body>
 </html>

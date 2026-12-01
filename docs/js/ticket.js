@@ -21,7 +21,9 @@ function fecha(iso) {
 }
 
 function textoDePago(r) {
-  const forma = PAGOS[r.pago] || r.pago || '';
+  // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
+  // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
+  const forma = PAGOS[r.pago] || r.pago || (r.banco ? 'Transferencia' : '');
   const banco = r.banco ? ' · ' + r.banco : '';
   if (!forma) return r.pagado === false ? 'Pendiente' : 'Pagado';
   return forma + banco + (r.pagado === false ? ' · pendiente' : '');

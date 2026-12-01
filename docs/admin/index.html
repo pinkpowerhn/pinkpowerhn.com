@@ -185,8 +185,61 @@
          color: var(--ink); text-transform: none; letter-spacing: 0; margin-bottom: 0.9rem; cursor: pointer; }
   .chk input { width: auto; margin: 0; accent-color: var(--pink); }
   .row.is-off { opacity: 0.45; pointer-events: none; }
-  .login { max-width: 360px; margin: 8vh auto 0; }
-  .login__icon { font-size: 2rem; text-align: center; margin-bottom: 0.4rem; }
+  /* ── Entrada al panel ── */
+  .acceso { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+            padding: 1.5rem 1.1rem; background:
+              radial-gradient(circle at 12% 18%, rgba(232,67,122,0.16), transparent 42%),
+              radial-gradient(circle at 88% 85%, rgba(245,140,176,0.22), transparent 45%), #fff5fa; }
+  .acceso.hidden { display: none; }
+  .acceso__caja { width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr;
+                  background: #fff; border-radius: 26px; overflow: hidden;
+                  box-shadow: 0 30px 70px -30px rgba(150,30,80,0.45);
+                  animation: accesoIn .45s cubic-bezier(.22,1,.36,1); }
+  @keyframes accesoIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .acceso__marca { position: relative; padding: 2.4rem 2.2rem; color: #fff;
+                   background: linear-gradient(150deg, #f05a8d 0%, #e8437a 45%, #b8336a 100%); }
+  .acceso__marca::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px;
+                          height: 220px; border-radius: 50%; background: rgba(255,255,255,0.10); }
+  .acceso__logo { height: 46px; width: auto; display: block; margin-bottom: 1.8rem;
+                  filter: brightness(0) invert(1); }
+  .acceso__tit { font-size: 1.55rem; line-height: 1.2; margin: 0 0 0.7rem; font-weight: 700; }
+  .acceso__txt { margin: 0 0 1.4rem; font-size: 0.88rem; line-height: 1.6; opacity: 0.92; }
+  .acceso__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+  .acceso__lista li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.86rem; font-weight: 600; }
+  .acceso__lista span { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+                        background: rgba(255,255,255,0.18); flex: 0 0 auto; }
+  .acceso__lista svg { width: 16px; height: 16px; }
+  .acceso__form { padding: 2.6rem 2.2rem 2rem; display: flex; flex-direction: column; justify-content: center; }
+  .acceso__hola { margin: 0; font-size: 1.45rem; color: var(--ink); }
+  .acceso__sub { margin: 0.35rem 0 1.4rem; font-size: 0.85rem; color: var(--muted); }
+  .acceso__btn { width: 100%; margin-top: 0.3rem; min-height: 46px; font-family: inherit; font-weight: 700; }
+  .acceso__pie { margin: 1.6rem 0 0; font-size: 0.72rem; color: var(--muted); text-align: center; }
+  @media (max-width: 720px) {
+    .acceso { padding: 1rem 0.9rem; align-items: start; }
+    .acceso__caja { grid-template-columns: 1fr; border-radius: 22px; margin-top: 2vh; }
+    .acceso__marca { padding: 1.5rem 1.4rem 1.3rem; }
+    .acceso__logo { height: 36px; margin-bottom: 1rem; }
+    .acceso__tit { font-size: 1.2rem; }
+    .acceso__txt { margin-bottom: 1rem; font-size: 0.82rem; }
+    .acceso__lista { grid-template-columns: 1fr 1fr; gap: 0.45rem 0.7rem; }
+    .acceso__lista li { font-size: 0.76rem; }
+    .acceso__lista span { width: 26px; height: 26px; }
+    .acceso__lista svg { width: 14px; height: 14px; }
+    .acceso__form { padding: 1.5rem 1.4rem 1.4rem; }
+  }
+
+  /* ── Cerrando sesión ── */
+  .saliendo { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center;
+              background: rgba(255,245,250,0.86); backdrop-filter: blur(6px);
+              animation: salIn .2s ease; }
+  .saliendo.hidden { display: none; }
+  @keyframes salIn { from { opacity: 0; } to { opacity: 1; } }
+  .saliendo__caja { display: grid; justify-items: center; gap: 0.8rem; color: var(--ink); }
+  .saliendo__caja img { height: 40px; width: auto; }
+  .saliendo__caja b { font-size: 0.95rem; }
+  .saliendo__giro { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #f6d3e2;
+                    border-top-color: var(--pink); animation: salGiro .75s linear infinite; }
+  @keyframes salGiro { to { transform: rotate(360deg); } }
   .muted { color: var(--muted); font-size: 0.8rem; }
 
   /* ── Layout del panel: en desktop la configuración va en una grilla que ocupa
@@ -1120,13 +1173,30 @@
 <body>
 
   <!-- LOGIN -->
-  <div id="login-view" class="wrap">
-    <div class="card login">
-      <div class="login__icon">🔐</div>
-      <h2 style="text-align:center">Panel de Mayoreo</h2>
-      <p class="muted" style="text-align:center; margin-top:-0.3rem">PinkPower HN · acceso de administrador</p>
+  <!-- Ya no es solo el panel de mayoreo: es toda la tienda (caja, reportes,
+       pagos, gastos, compras…). A la izquierda la marca, a la derecha la
+       entrada; en el teléfono la marca va arriba, más corta. -->
+  <div id="login-view" class="acceso">
+    <div class="acceso__caja">
+      <aside class="acceso__marca">
+        <img class="acceso__logo" src="/img/logo.png" alt="Pink Power HN" />
+        <h1 class="acceso__tit">Toda su tienda,<br />en un solo lugar</h1>
+        <p class="acceso__txt">Cobre, revise cuánto entró, siga sus compras y atienda a sus
+          mayoristas desde aquí.</p>
+        <ul class="acceso__lista">
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></span>Caja y recibos</li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>Reportes de ventas</li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>Pagos y gastos</li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path></svg></span>Compras y envíos</li>
+          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9.5" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg></span>Mayoristas y catálogos</li>
+        </ul>
+      </aside>
+      <div class="acceso__form">
+      <h2 class="acceso__hola">Bienvenida</h2>
+      <p class="acceso__sub">Entre con su usuario para abrir el panel.</p>
+      <div id="login-aviso" class="msg msg--ok hidden"></div>
       <div id="login-msg" class="msg msg--err hidden"></div>
-      <form id="login-form" style="margin-top:1rem">
+      <form id="login-form">
         <label>Usuario</label>
         <input type="text" id="l-user" autocomplete="username" autocapitalize="none" required />
         <label>Contraseña</label>
@@ -1134,8 +1204,19 @@
           <input type="password" id="l-pass" autocomplete="current-password" required />
           <button type="button" class="pwd-eye" data-target="l-pass" aria-label="Mostrar u ocultar contraseña"></button>
         </div>
-        <button class="btn" style="width:100%" id="l-submit">Ingresar</button>
+        <button class="btn acceso__btn" id="l-submit">Entrar</button>
       </form>
+      <p class="acceso__pie">Pink Power HN · panel de administración</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mientras se cierra la sesión: que se vea que pasó algo, no un salto. -->
+  <div class="saliendo hidden" id="saliendo" role="status" aria-live="polite">
+    <div class="saliendo__caja">
+      <img src="/img/logo.png" alt="" />
+      <span class="saliendo__giro" aria-hidden="true"></span>
+      <b>Cerrando sesión…</b>
     </div>
   </div>
 
@@ -1723,7 +1804,7 @@ async function api(path, opts = {}) {
     // a nadie, y si se queda chiquito en una esquina parece que sí se guardó.
     throw new Error('No se pudo conectar con el servidor. Intente de nuevo.');
   }
-  if (res.status === 401) { logout(); throw new Error('Sesión expirada'); }
+  if (res.status === 401) { logout('vencida'); throw new Error('Sesión expirada'); }
   if (!res.ok) {
     let d = 'Error'; try { d = (await res.json()).detail || d; } catch (_) {}
     throw new Error(d);
@@ -1779,13 +1860,14 @@ function panelMsg(text, ok = true) {
 $('login-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const msg = $('login-msg'); msg.classList.add('hidden');
-  $('l-submit').disabled = true; $('l-submit').textContent = 'Ingresando…';
+  $('l-submit').disabled = true; $('l-submit').textContent = 'Entrando…';
   try {
     const res = await fetch(API + '/admin/login', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ usuario: $('l-user').value.trim(), password: $('l-pass').value }),
     });
     if (!res.ok) throw new Error('Usuario o contraseña incorrectos');
+    $('login-aviso').classList.add('hidden');
     const data = await res.json();
     token = data.token; localStorage.setItem(TOKEN_KEY, token);
     // El nombre se guarda para el menu de la cuenta (el login es el unico
@@ -1796,16 +1878,36 @@ $('login-form').addEventListener('submit', async (e) => {
   } catch (ex) {
     msg.textContent = ex.message; msg.classList.remove('hidden');
   } finally {
-    $('l-submit').disabled = false; $('l-submit').textContent = 'Ingresar';
+    $('l-submit').disabled = false; $('l-submit').textContent = 'Entrar';
   }
 });
 
-function logout() {
-  token = null; localStorage.removeItem(TOKEN_KEY); show('login');
+// Cerrar sesión se ve (David, 30/11): antes la pantalla saltaba al login de
+// golpe y parecía un error. Ahora sale "Cerrando sesión…" un momento y el
+// login dice que la sesión se cerró. Si fue porque venció (401), lo dice así.
+let saliendo = false;
+function logout(motivo) {
+  const vencida = motivo === 'vencida';
+  token = null; localStorage.removeItem(TOKEN_KEY);
   const menu = $('cuenta-menu');
   if (menu) { menu.hidden = true; $('cuenta-btn').setAttribute('aria-expanded', 'false'); }
+  const terminar = () => {
+    $('saliendo').classList.add('hidden');
+    show('login');
+    window.scrollTo(0, 0);
+    const aviso = $('login-aviso');
+    aviso.textContent = vencida ? 'Su sesión venció. Vuelva a entrar, por favor.'
+                                : 'Cerró sesión. ¡Hasta pronto!';
+    aviso.className = 'msg ' + (vencida ? 'msg--err' : 'msg--ok');
+    $('l-pass').value = '';
+    saliendo = false;
+  };
+  if (vencida || saliendo) { terminar(); return; }
+  saliendo = true;
+  $('saliendo').classList.remove('hidden');
+  setTimeout(terminar, 900);
 }
-$('logout').addEventListener('click', logout);
+$('logout').addEventListener('click', () => logout());
 
 // ── Tabs ──
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
@@ -2776,7 +2878,7 @@ async function repBajar(formato) {
   try {
     const res = await fetch(`${API}/admin/reportes/excel?desde=${desde}&hasta=${hasta}&formato=${formato}`,
                             { headers: { 'Authorization': 'Bearer ' + token } });
-    if (res.status === 401) { logout(); return; }
+    if (res.status === 401) { logout('vencida'); return; }
     if (!res.ok) throw new Error('No se pudo armar el reporte');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);

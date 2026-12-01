@@ -1123,6 +1123,10 @@
   }
   @keyframes fondoIn { from { opacity:0; } to { opacity:1; } }
   @media (min-width:640px) { .modal-fondo { align-items:center; padding:1.5rem; } }
+  /* Con una ventana abierta, la página de atrás no se desliza; y el scroll de la
+     ventana no se pasa a la página al llegar al final. */
+  html.con-ventana, html.con-ventana body { overflow:hidden; }
+  .modal-fondo, .modal, .modal__lista, .recibo-previa { overscroll-behavior:contain; }
   .modal {
     width:100%; max-width:440px; background:#fff; border-radius:26px 26px 0 0;
     padding:1.5rem 1.4rem max(1.4rem, env(safe-area-inset-bottom));

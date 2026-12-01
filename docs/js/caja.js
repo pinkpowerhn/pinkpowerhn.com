@@ -1145,7 +1145,7 @@ async function crearClienta(datos, boton, avisar) {
 const esTactil = window.matchMedia('(hover: none)').matches;
 
 function enfocarBuscador() {
-  if (camara || esTactil || estado.cobroAbierto) return;
+  if (camara || esTactil || estado.cobroAbierto || hayModalAbierto()) return;
   const i = $('q');
   if (i && !estado.resultado) setTimeout(() => i.focus({ preventScroll: true }), 30);
 }
@@ -1851,7 +1851,6 @@ async function verVentas() {
   document.body.appendChild(fondo);
   const cerrar = () => fondo.remove();
   fondo.querySelector('.modal__x').addEventListener('click', cerrar);
-  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
   const caja = fondo.querySelector('#lista-ventas');
 
   // Cada pestaña se trae una sola vez y se recuerda: cambiar de una a otra es
@@ -2596,7 +2595,6 @@ function accionesDeRecibo(v, cotizacion = null) {
   document.body.appendChild(fondo);
   const cerrar = () => { fondo.remove(); ventaEnMano = null; };
   fondo.querySelector('.modal__x').addEventListener('click', cerrar);
-  fondo.addEventListener('click', (e) => { if (e.target === fondo) cerrar(); });
   previsualizarRecibo();
   fondo.addEventListener('click', (e) => {
     const b = e.target.closest('[data-accion]');
@@ -3447,7 +3445,7 @@ function modal({ titulo, sub = '', cuerpo, ok = 'Guardar' }) {
   const porTecla = (ev) => { if (ev.key === 'Escape') cerrar(); };
   document.addEventListener('keydown', porTecla);
   el.addEventListener('click', (ev) => {
-    if (ev.target === el || ev.target.closest('[data-x]')) cerrar();
+    if (ev.target.closest('[data-x]')) cerrar();
   });
   return { el, cerrar };
 }
@@ -3582,6 +3580,24 @@ let cierreBufer = null;
 function hayModalAbierto() {
   return !!document.querySelector('.modal-fondo') || !!document.querySelector('.camara');
 }
+
+// Con una ventana abierta (Ventas, un recibo, editar…) la caja de atrás quedaba
+// viva: se podía deslizar, tocar y escribir en ella, y la página se portaba raro
+// (David, 30/11). Mientras haya una, la caja queda "inerte" (ni toques ni
+// teclado) y la página no se desliza; se vuelve a soltar al cerrar la última.
+// Se mira el body en vez de tocar cada ventana: así sirve para todas, también
+// las que se agreguen después.
+(function bloquearFondoConVentanas() {
+  const vista = document.getElementById('caja-view');
+  if (!vista || !window.MutationObserver) return;
+  const revisar = () => {
+    const hay = hayModalAbierto();
+    vista.inert = hay;
+    document.documentElement.classList.toggle('con-ventana', hay);
+  };
+  new MutationObserver(revisar).observe(document.body, { childList: true });
+  revisar();
+})();
 
 function esCampoDeTexto(el) {
   if (!el) return false;

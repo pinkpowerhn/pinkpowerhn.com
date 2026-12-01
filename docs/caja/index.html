@@ -937,12 +937,15 @@
   .aviso-caja--ojo { background:#fff4e8; color:#9a4b00; }
 
   /* Barra fija de cobro (teléfono) */
+  /* Flotante y redondeada, separada de los bordes de la pantalla: pegada abajo
+     y cuadrada, el total grande quedaba contra el borde (David, 30/11). */
   .barra {
-    position:fixed; left:0; right:0; bottom:0; z-index:35;
-    background:rgba(255,255,255,0.94); backdrop-filter:blur(14px);
-    border-top:1px solid rgba(232,67,122,0.16); padding:0.8rem 1rem;
-    padding-bottom:max(0.8rem, env(safe-area-inset-bottom));
-    box-shadow:0 -10px 30px -12px rgba(150,30,80,0.3);
+    position:fixed; left:0.6rem; right:0.6rem; z-index:35;
+    bottom:max(0.6rem, env(safe-area-inset-bottom));
+    background:rgba(255,255,255,0.96); backdrop-filter:blur(14px);
+    border:1px solid rgba(232,67,122,0.16); border-radius:24px;
+    padding:0.9rem 1.1rem 1rem;
+    box-shadow:0 14px 36px -14px rgba(150,30,80,0.45), 0 2px 8px -4px rgba(150,30,80,0.18);
   }
   /* Lo que falta para cobrar. Iba DENTRO del boton ("Elegi el banco") y se leia
      como si el boton sirviera para eso: ahora es un aviso y el boton siempre
@@ -960,7 +963,7 @@
   }
   .barra__escanear svg { width:19px; height:19px; }
   .barra__tot { display:flex; justify-content:space-between; align-items:baseline;
-                margin-bottom:0.6rem; }
+                margin-bottom:0.75rem; padding:0 0.25rem; }
   .barra__tot span { font-size:0.6rem; letter-spacing:0.18em; text-transform:uppercase;
                      color:var(--muted); font-weight:700; }
   .barra__tot b { font-size:1.6rem; font-weight:700; color:var(--pink-dk); line-height:1;

@@ -1842,6 +1842,13 @@ function urlRecibo() {
 // ── Las ventas ya hechas ─────────────────────────────────────────────────────
 // Para mandarle el recibo a una clienta despues, cuando la venta ya paso. No se
 // puede rehacer la venta para eso: el producto ya se descontó del inventario.
+//
+// Con buscador y "Ver más" (Ailin, 1/12): antes salían solo las últimas 40
+// ventas, unos tres días, y no encontraba una venta vieja para mandar el
+// recibo ni un pendiente de hace días para registrarle el pago. El buscador es
+// uno solo para las tres pestañas: lo escrito se queda al cambiar de pestaña.
+// Ventas y cotizaciones buscan en el servidor (en todas las fechas); los
+// pendientes ya vienen todos y se filtran aquí mismo.
 async function verVentas() {
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
@@ -1858,18 +1865,43 @@ async function verVentas() {
         <button class="pestana" data-pest="cotizaciones" type="button">Cotizaciones</button>
         <button class="pestana" data-pest="pendientes" type="button">Pendientes</button>
       </div>
+      <div class="ventas-busca campo-ic">
+        ${svg(IC.lupa, 1.9)}
+        <input type="search" id="ventas-q" placeholder="Nombre, número o teléfono"
+               autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
+               aria-label="Buscar ventas" />
+      </div>
       <div class="modal__lista" id="lista-ventas" aria-busy="true">${esqueletoVentas()}</div>
     </div>`;
   document.body.appendChild(fondo);
-  const cerrar = () => fondo.remove();
+  let espera = 0;
+  const cerrar = () => { clearTimeout(espera); fondo.remove(); };
   fondo.querySelector('.modal__x').addEventListener('click', cerrar);
   const caja = fondo.querySelector('#lista-ventas');
+  const campo = fondo.querySelector('#ventas-q');
 
   // Cada pestaña se trae una sola vez y se recuerda: cambiar de una a otra es
-  // instantáneo, que es como se usa esto en el mostrador.
+  // instantáneo, que es como se usa esto en el mostrador. Lo buscado también
+  // se recuerda (por pestaña y texto).
   const traido = { ventas: null, cotizaciones: null, pendientes: null };
+  const hayMas = { ventas: false, cotizaciones: false };
+  const POR_VEZ = { ventas: 40, cotizaciones: 30 };
+  const hallado = {};
   const QUE = { ventas: 'las ventas', cotizaciones: 'las cotizaciones',
                 pendientes: 'los pedidos pendientes' };
+  let visible = [];        // lo que se ve ahora, en orden: para saber qué se tocó
+  let turno = 0;           // una respuesta vieja no pisa a la nueva
+  const activa = () => fondo.querySelector('.pestana--activa').dataset.pest;
+  const texto = () => campo.value.trim();
+
+  const ruta = (cual, extra = {}) => {
+    const base = cual === 'ventas' ? '/admin/caja/ventas' : '/admin/caja/cotizaciones';
+    const p = new URLSearchParams();
+    if (MODO_PRUEBA) p.set('prueba', '1');
+    for (const [k, v] of Object.entries(extra)) if (v) p.set(k, v);
+    const qs = p.toString();
+    return base + (qs ? '?' + qs : '');
+  };
 
   fondo.querySelectorAll('[data-pest]').forEach((b) => {
     b.addEventListener('click', () => {
@@ -1879,36 +1911,67 @@ async function verVentas() {
     });
   });
 
-  async function mostrar(cual) {
-    if (traido[cual]) { pintarLista(cual); return; }
+  campo.addEventListener('input', () => {
+    clearTimeout(espera);
+    // Los pendientes se filtran al instante; lo demás espera a que deje de
+    // escribir para no preguntarle al servidor por cada letra.
+    espera = setTimeout(() => mostrar(activa()), activa() === 'pendientes' ? 0 : 350);
+  });
+  campo.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(espera); mostrar(activa()); campo.blur(); }
+  });
+
+  function cargando(cual) {
     caja.innerHTML = esqueletoVentas(cual === 'pendientes');
     caja.setAttribute('aria-busy', 'true');
     caja.scrollTop = 0;
-    try {
-      if (cual === 'pendientes') {
-        traido[cual] = (await api('/admin/pagos/pendientes')).pedidos || [];
-      } else {
-        const ruta = cual === 'ventas' ? '/admin/caja/ventas' : '/admin/caja/cotizaciones';
-        const r = await api(ruta + (MODO_PRUEBA ? '?prueba=1' : ''));
-        traido[cual] = r[cual] || [];
-      }
-    } catch (err) {
-      caja.innerHTML = `<div class="vacio">No se pudieron traer ${QUE[cual]}.<br>${
-        esc(err.message || '')}</div>`;
-      return;
-    }
-    pintarLista(cual);
+  }
+  function fallo(cual, err) {
+    caja.removeAttribute('aria-busy');
+    caja.innerHTML = `<div class="vacio">No se pudieron traer ${QUE[cual]}.<br>${
+      esc(err.message || '')}</div>`;
   }
 
-  function pintarLista(cual) {
-    const lista = traido[cual];
-    caja.removeAttribute('aria-busy');
-    caja.scrollTop = 0;
-    if (cual === 'pendientes') {
-      // Antes iba todo en una sola línea gris (pedido, fecha, estado, mayoreo y
-      // forma de pago) y no se leía. El estado sube junto al nombre como
-      // etiqueta, y abajo quedan el pedido y la fecha; la forma de pago aparte.
-      caja.innerHTML = lista.length ? lista.map((r, i) => `
+  async function mostrar(cual) {
+    const yo = ++turno;
+    const q = texto();
+    try {
+      if (cual === 'pendientes' || !q) {
+        if (!traido[cual]) {
+          cargando(cual);
+          if (cual === 'pendientes') {
+            traido[cual] = (await api('/admin/pagos/pendientes')).pedidos || [];
+          } else {
+            const lista = (await api(ruta(cual)))[cual] || [];
+            traido[cual] = lista;
+            hayMas[cual] = lista.filter((v) => !v.ensayo).length >= POR_VEZ[cual];
+          }
+        }
+        if (yo !== turno) return;
+        if (cual === 'pendientes' && q) {
+          const n = norm(q);
+          const digitos = q.replace(/\D/g, '');
+          pintarLista(cual, traido[cual].filter((r) =>
+            norm(`${r.cliente} ${r.pedido}`).includes(n)
+            || (digitos.length >= 3 && (r.telefono || '').replace(/\D/g, '').includes(digitos))), q);
+        } else {
+          pintarLista(cual, traido[cual], '');
+        }
+        return;
+      }
+      const clave = `${cual}|${norm(q)}`;
+      if (!hallado[clave]) {
+        cargando(cual);
+        hallado[clave] = (await api(ruta(cual, { buscar: q })))[cual] || [];
+      }
+      if (yo !== turno) return;
+      pintarLista(cual, hallado[clave], q);
+    } catch (err) {
+      if (yo === turno) fallo(cual, err);
+    }
+  }
+
+  const filaPendiente = (r, i) => `
         <button class="venta venta--pend" data-fila="${i}" type="button">
           <span class="venta__txt">
             <span class="venta__cab">
@@ -1923,16 +1986,8 @@ async function verVentas() {
           </span>
           <span class="venta__imp">${L(r.saldo)}${r.saldo < r.total
             ? `<small class="venta__de">de ${L(r.total)}</small>` : ''}</span>
-        </button>`).join('')
-        : '<div class="vacio">No hay nada pendiente de cobrar.</div>';
-      return;
-    }
-    if (!lista.length) {
-      caja.innerHTML = `<div class="vacio">Todavía no hay ${
-        cual === 'ventas' ? 'ventas' : 'cotizaciones'}.</div>`;
-      return;
-    }
-    caja.innerHTML = lista.map((v, i) => `
+        </button>`;
+  const filaVenta = (cual, v, i) => `
       <button class="venta" data-fila="${i}" type="button">
         <span class="venta__txt">
           <span class="venta__nom">${esc(v.cliente || 'Sin clienta')}${
@@ -1942,22 +1997,72 @@ async function verVentas() {
             cual === 'cotizaciones' && !v.retomable ? ' · solo se puede ver' : ''}</span>
         </span>
         <span class="venta__imp">${L(v.total)}</span>
-      </button>`).join('');
+      </button>`;
+
+  function pintarLista(cual, lista, q) {
+    visible = lista;
+    caja.removeAttribute('aria-busy');
+    caja.scrollTop = 0;
+    if (!lista.length) {
+      caja.innerHTML = q
+        ? `<div class="vacio">No se encontró nada con «${esc(q)}» en ${QUE[cual]}.${
+            cual === 'pendientes' ? '' : '<br>Pruebe con el apellido o el número del pedido.'}</div>`
+        : cual === 'pendientes' ? '<div class="vacio">No hay nada pendiente de cobrar.</div>'
+        : `<div class="vacio">Todavía no hay ${cual === 'ventas' ? 'ventas' : 'cotizaciones'}.</div>`;
+      return;
+    }
+    const filas = lista.map((x, i) =>
+      cual === 'pendientes' ? filaPendiente(x, i) : filaVenta(cual, x, i)).join('');
+    // Al buscar se avisa cuántas salieron, y en ventas, que se buscó en todas
+    // las fechas (no solo en las de la lista).
+    const aviso = q ? `<div class="ventas-hallado">${lista.length === 1 ? 'Salió 1' : `Salieron ${
+      lista.length}${cual === 'ventas' && lista.length >= 50 ? ' (las más nuevas)' : ''}`}${
+      cual === 'pendientes' ? '' : ', de cualquier fecha'}</div>` : '';
+    const mas = !q && cual !== 'pendientes' && hayMas[cual]
+      ? '<button class="ventas-mas" data-accion-lista="mas" type="button">Ver más antiguas</button>' : '';
+    caja.innerHTML = aviso + filas + mas;
+  }
+
+  async function verMas(boton) {
+    const cual = activa();
+    const lista = traido[cual] || [];
+    const ultima = [...lista].reverse().find((v) => !v.ensayo);
+    if (!ultima) return;
+    boton.disabled = true;
+    boton.innerHTML = '<span class="giro" aria-hidden="true"></span> Cargando…';
+    try {
+      const antes = cual === 'ventas' ? ultima.fecha : ultima.creado;
+      const nuevas = (await api(ruta(cual, { antes })))[cual] || [];
+      traido[cual] = lista.concat(nuevas);
+      hayMas[cual] = nuevas.length >= POR_VEZ[cual] - 1;
+      if (activa() !== cual || texto()) return;
+      const arriba = caja.scrollTop;
+      pintarLista(cual, traido[cual], '');
+      caja.scrollTop = arriba;
+      if (!nuevas.length) flash('Ya no hay más', 'ok');
+    } catch (err) {
+      boton.disabled = false;
+      boton.textContent = 'Ver más antiguas';
+      flash(err.message || 'No se pudieron traer más', 'mal');
+    }
   }
 
   caja.addEventListener('click', async (e) => {
+    const masBtn = e.target.closest('[data-accion-lista="mas"]');
+    if (masBtn) { verMas(masBtn); return; }
     const b = e.target.closest('[data-fila]');
     if (!b) return;
-    const pest = fondo.querySelector('.pestana--activa').dataset.pest;
+    const pest = activa();
+    const v = visible[+b.dataset.fila];
+    if (!v) return;
     if (pest === 'pendientes') {
-      accionesPendiente(traido.pendientes[+b.dataset.fila], () => {
+      accionesPendiente(v, () => {
         traido.pendientes = null;
-        if (fondo.querySelector('.pestana--activa').dataset.pest === 'pendientes') mostrar('pendientes');
+        if (activa() === 'pendientes') mostrar('pendientes');
       });
       return;
     }
     const esCot = pest === 'cotizaciones';
-    const v = traido[esCot ? 'cotizaciones' : 'ventas'][+b.dataset.fila];
     if (caja.classList.contains('lista--ocupada')) return;
     // La fila no cambia de tamaño ni pierde lo que dice: el monto se vuelve un
     // círculo girando y las demás se apagan mientras se arma el recibo.

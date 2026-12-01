@@ -589,6 +589,19 @@
   /* Cada venta ya hecha, en la lista para reenviar su recibo. */
   .modal__lista { padding:0 1.1rem 1.1rem; max-height:60dvh; overflow-y:auto; }
 
+  /* El recibo de una venta ya hecha: las acciones (WhatsApp, imprimir…) quedaban
+     escondidas debajo de una vista previa alta, dentro de otra caja con su propio
+     scroll, y no se sabía que había más abajo. Ahora hay un solo scroll, la vista
+     previa es más baja para que los botones se vean sin bajar, y las acciones
+     arrancan con un título. */
+  .modal--recibo .modal__lista { max-height:none; overflow:visible; padding:0; }
+  .modal--recibo .recibo-previa {
+    max-height:min(34dvh, 300px); margin-bottom:0.4rem;
+  }
+  .modal--recibo .recibo-acciones { margin-top:0.6rem; }
+  .recibo-acciones__tit { margin:0 0 0.1rem; font-size:0.72rem; font-weight:700;
+                          letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); }
+
   /* Ventas y cotizaciones, una al lado de la otra. */
   .pestanas { display:flex; gap:0.4rem; padding:0 1.1rem 0.6rem; }
   .pestana {

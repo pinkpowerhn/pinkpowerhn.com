@@ -2506,7 +2506,7 @@ function accionesDeRecibo(v, cotizacion = null) {
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `
-    <div class="modal" role="dialog" aria-modal="true"
+    <div class="modal modal--recibo" role="dialog" aria-modal="true"
          aria-label="${esCot ? 'Cotización' : 'Recibo'}">
       <div class="modal__agarre"></div>
       <div class="modal__cab">
@@ -2521,6 +2521,7 @@ function accionesDeRecibo(v, cotizacion = null) {
           <div class="vacio"><span class="puntos">Armando ${QUE}</span></div>
         </div>
         <div class="recibo-acciones">
+          <p class="recibo-acciones__tit">¿Qué quiere hacer con ${QUE}?</p>
           ${cotizacion ? `<button class="btn btn--pink btn--ancho" data-accion="retomar"
             type="button">Pasar esta cotización a la caja</button>
             <p class="recibo-nota">Se cargan los mismos productos y la misma clienta;

@@ -461,7 +461,7 @@ async function openPedidosModal() {
   view.innerHTML = `
     <div class="my-modal__icon">📦</div>
     <h2 class="my-modal__title">${superCuenta ? 'Pedidos de clientas' : 'Mis pedidos'}</h2>
-    <p class="my-modal__sub">${superCuenta ? 'Cargando los pedidos pagados de las últimas 2 semanas…' : 'Elegí un pedido pagado para ver sus productos.'}</p>
+    <p class="my-modal__sub">${superCuenta ? 'Cargando los pedidos pagados de las últimas 2 semanas…' : 'Elige un pedido pagado para ver sus productos.'}</p>
     <div class="my-pedidos">
       <div class="my-ped-sk"></div><div class="my-ped-sk"></div><div class="my-ped-sk"></div>
     </div>`;
@@ -472,7 +472,7 @@ async function openPedidosModal() {
     renderListaPedidos(_pedidosCache);
   } catch (_) {
     const cont = view.querySelector('.my-pedidos');
-    if (cont) cont.innerHTML = '<p class="my-pedidos__msg">No se pudieron cargar tus pedidos. Probá de nuevo.</p>';
+    if (cont) cont.innerHTML = '<p class="my-pedidos__msg">No se pudieron cargar tus pedidos. Prueba de nuevo.</p>';
   }
 }
 
@@ -514,7 +514,7 @@ function renderListaPedidos(pedidos) {
   view.innerHTML = `
     <div class="my-modal__icon">📦</div>
     <h2 class="my-modal__title">${superCuenta ? 'Pedidos de clientas' : 'Mis pedidos'}</h2>
-    <p class="my-modal__sub">${superCuenta ? 'Pedidos pagados de las últimas 2 semanas. ' : ''}Abrí un pedido para ver sus productos, o marcá varios para juntarlos en un solo catálogo.</p>
+    <p class="my-modal__sub">${superCuenta ? 'Pedidos pagados de las últimas 2 semanas. ' : ''}Abre un pedido para ver sus productos, o marca varios para juntarlos en un solo catálogo.</p>
     ${superCuenta ? `<input class="my-ped-search" id="my-ped-search" type="search" placeholder="Buscar por clienta o número de pedido" autocomplete="off" />
     <p class="my-ped-count" id="my-ped-count"></p>` : ''}
     <div class="my-pedidos">${filas}</div>
@@ -612,7 +612,7 @@ function mostrarDetallePedido(pedido) {
       <button class="my-ped-back" data-back aria-label="Volver a mis pedidos">‹</button>
       <div class="my-ped-dethead__txt">
         <h2 class="my-modal__title my-modal__title--sm">${esc(pedido.name || 'Pedido')}${superCuenta && pedido.cliente ? ` · ${esc(pedido.cliente)}` : ''}</h2>
-        <p class="my-modal__sub">Desmarcá los que no quieras incluir.</p>
+        <p class="my-modal__sub">Desmarca los que no quieras incluir.</p>
       </div>
     </div>
     <div class="my-pedidos my-pedidos--items">${filas}</div>
@@ -697,7 +697,7 @@ async function descargarImagenesPedido(items, btn) {
   } catch (_) { files = []; }
 
   if (btn) { btn.disabled = false; btn.textContent = original; }
-  if (!files.length) { restaurar('No se pudieron descargar, probá de nuevo', 2200); return; }
+  if (!files.length) { restaurar('No se pudieron descargar, prueba de nuevo', 2200); return; }
 
   // 1) Hoja de compartir del celular (guarda en Fotos). Si NO se puede compartir
   //    archivos, o si share() falla (p. ej. se perdió el gesto), NO mostramos error:

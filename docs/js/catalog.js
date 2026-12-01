@@ -424,7 +424,7 @@ export function renderActiveFilters(collections) {
   if (sh) sh.addEventListener('click', () => {
     const q = getState().searchQuery;
     const url = `${location.origin}${location.pathname}#shop/search/${encodeURIComponent(q)}`;
-    shareLink(url, `Mirá estos productos (${q}) en PinkPower HN`);
+    shareLink(url, `Mira estos productos (${q}) en PinkPower HN`);
   });
 }
 

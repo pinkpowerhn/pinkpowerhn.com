@@ -152,8 +152,8 @@ export async function initBuilder() {
   if (!state.token) {
     root.innerHTML = `<div class="cb-empty">
       <div class="cb-empty__icon">🔒</div>
-      <h2>Necesitás iniciar sesión de mayoreo</h2>
-      <p>Volvé a la tienda y entrá con tu usuario de mayorista.</p>
+      <h2>Necesitas iniciar sesión de mayoreo</h2>
+      <p>Vuelve a la tienda y entra con tu usuario de mayorista.</p>
       <a class="cb-btn cb-btn--primary" href="/">Ir a la tienda</a>
     </div>`;
     return;
@@ -225,7 +225,7 @@ export async function initBuilder() {
     mostrarLista();
   } catch (e) {
     root.innerHTML = `<div class="cb-empty"><div class="cb-empty__icon">😕</div>
-      <h2>No se pudo cargar</h2><p>Revisá tu conexión e intentá de nuevo.</p>
+      <h2>No se pudo cargar</h2><p>Revisa tu conexión e intenta de nuevo.</p>
       <a class="cb-btn" href="/mi-catalogo/">Reintentar</a></div>`;
   }
 }
@@ -443,7 +443,7 @@ function renderProductos() {
     </div>
     <p class="cb-hint cb-otras" id="cb-otras" hidden></p>
     <p class="cb-hint">
-      ${state.sel.size} seleccionado${state.sel.size === 1 ? '' : 's'}. Tocá un producto para agregarlo o quitarlo.
+      ${state.sel.size} seleccionado${state.sel.size === 1 ? '' : 's'}. Toca un producto para agregarlo o quitarlo.
       ${state.sel.size ? '<button class="cb-link-btn" id="cb-quitar-todos">Quitar todos</button>' : ''}
     </p>
     <div class="cb-grid" id="cb-grid">
@@ -576,7 +576,7 @@ const moneyC = n => 'L.' + Math.round(Number(n));   // compacto, sin decimales
 
 // Texto y estilo de la ganancia según el precio de venta que puso la mayorista.
 function gananciaInfo(mayoreo, ventaStr) {
-  // La supercuenta vende AL precio de mayoreo: "Ganás L.0" solo la confundía.
+  // La supercuenta vende AL precio de mayoreo: "Ganas L.0" solo la confundía.
   if (state.superCuenta) return { txt: '', cls: '' };
   const may = parsePrecio(mayoreo);
   const venta = parsePrecio(ventaStr);
@@ -584,7 +584,7 @@ function gananciaInfo(mayoreo, ventaStr) {
   const g = venta - may;
   const pct = may > 0 ? Math.round(g / may * 100) : 0;
   if (g < 0) return { txt: `Pierde ${moneyC(-g)}`, cls: 'is-loss' };
-  return { txt: `Ganás ${moneyC(g)} · +${pct}%`, cls: '' };
+  return { txt: `Ganas ${moneyC(g)} · +${pct}%`, cls: '' };
 }
 
 // Agrupa los seleccionados por colección + precio de mayoreo + precio de detalle
@@ -659,7 +659,7 @@ function ponerPreciosMayoreo() {
     puestos++;
   }
   guardarBorrador();
-  const aviso = `Listo: ${puestos} producto${puestos === 1 ? '' : 's'} con su precio de mayoreo. Podés cambiar cualquiera.`
+  const aviso = `Listo: ${puestos} producto${puestos === 1 ? '' : 's'} con su precio de mayoreo. Puedes cambiar cualquiera.`
     + (sinPrecio ? ` ${sinPrecio} sin precio de mayoreo quedaron en blanco.` : '');
   renderPrecios(aviso);
 }
@@ -816,8 +816,8 @@ function renderDiseno() {
           <label class="cb-field"><span>Título del catálogo / negocio</span>
             <input class="cb-input" id="cb-titulo" type="text" maxlength="120" placeholder="Ej: Cosméticos Andrea" value="${esc(d.titulo)}"/></label>
           <label class="cb-field"><span>Subtítulo (opcional)</span>
-            <input class="cb-input" id="cb-subtitulo" type="text" maxlength="160" placeholder="Ej: Perfumes y cremas — hacé tu pedido" value="${esc(d.subtitulo)}"/></label>
-          ${state.soloPdf ? '' : '<p class="cb-hint" id="cb-titulo-aviso">Poné un título para poder generar el link.</p>'}
+            <input class="cb-input" id="cb-subtitulo" type="text" maxlength="160" placeholder="Ej: Perfumes y cremas — haz tu pedido" value="${esc(d.subtitulo)}"/></label>
+          ${state.soloPdf ? '' : '<p class="cb-hint" id="cb-titulo-aviso">Pon un título para poder generar el link.</p>'}
         </div>
 
         <div class="cb-group">
@@ -856,11 +856,11 @@ function renderDiseno() {
             </div>
           </label>
           <p class="cb-hint">No hace falta poner el +504: se agrega solo. Tus clientas verán un botón para escribirte y hacerte el pedido.</p>
-          <p class="cb-hint" id="cb-whatsapp-aviso" style="color:#c0392b;font-weight:600">Poné tu WhatsApp para poder generar el catálogo.</p>
+          <p class="cb-hint" id="cb-whatsapp-aviso" style="color:#c0392b;font-weight:600">Pon tu WhatsApp para poder generar el catálogo.</p>
         </div>`}
 
         ${state.soloPdf
-          ? '<p class="cb-hint">Elegí el logo, el título y los colores. Tu catálogo se descargará como archivo PDF.</p>'
+          ? '<p class="cb-hint">Elige el logo, el título y los colores. Tu catálogo se descargará como archivo PDF.</p>'
           : '<p class="cb-hint">Así se verá la página que abrirán tus clientas ↓</p>'}
       </div>
       ${state.soloPdf ? '' : `
@@ -1006,7 +1006,7 @@ function renderGenerar() {
     ? '<li>Se descarga en <b>PDF</b> (sin link para compartir)</li>'
     : `<li>Duración del link: <b>${editando ? 'se conserva la del catálogo' : (dias ? dias + ' días' : 'ilimitado (no vence)')}</b></li>`;
   const hint = soloPdf
-    ? 'Se abrirá el catálogo para descargarlo en PDF. Elegí "Guardar como PDF" en el cuadro de impresión.'
+    ? 'Se abrirá el catálogo para descargarlo en PDF. Elige "Guardar como PDF" en el cuadro de impresión.'
     : (editando
         ? 'Vas a guardar los cambios en el mismo link.'
         : (dias
@@ -1118,14 +1118,14 @@ async function generar() {
     }
     limpiarBorrador();
     const link = `${CATALOGO_BASE}/c/?c=${catToken}`;
-    const waText = encodeURIComponent(`Mirá mi catálogo 🛍️\n${link}`);
+    const waText = encodeURIComponent(`Mira mi catálogo 🛍️\n${link}`);
     $('#cb-resultado').innerHTML = `
       <div class="cb-ok">
         <div class="cb-ok__icon">✅</div>
         <h3>${editando ? '¡Cambios guardados!' : '¡Tu catálogo está listo!'}</h3>
         <p class="cb-hint">${editando
           ? 'Tu catálogo se actualizó en el mismo link:'
-          : (dias ? `Dura ${dias} días. Compartí este link con tus clientas:` : 'Compartí este link con tus clientas (no vence):')}</p>
+          : (dias ? `Dura ${dias} días. Comparte este link con tus clientas:` : 'Comparte este link con tus clientas (no vence):')}</p>
         <div class="cb-linkbox">
           <input id="cb-link" class="cb-input" readonly value="${esc(link)}"/>
           <button class="cb-btn" id="cb-copy">Copiar</button>
@@ -1164,14 +1164,14 @@ async function cargarLista() {
   const crearCard = `
     <button class="cb-newcard" id="cb-crear-nuevo">
       <span class="cb-newcard__plus">+</span>
-      <span class="cb-newcard__txt"><b>Crear catálogo nuevo</b><small>Armá un catálogo y compartí el link con tus clientas</small></span>
+      <span class="cb-newcard__txt"><b>Crear catálogo nuevo</b><small>Arma un catálogo y comparte el link con tus clientas</small></span>
     </button>`;
   try {
     const { catalogos } = await listarCatalogos(state.token);
     if (!catalogos.length) {
       cont.innerHTML = `${crearCard}
         <div class="cb-empty"><div class="cb-empty__icon">🛍️</div>
-          <p class="cb-hint">Todavía no has creado catálogos.<br>Tocá <b>“Crear catálogo nuevo”</b> para empezar.</p>
+          <p class="cb-hint">Todavía no has creado catálogos.<br>Toca <b>“Crear catálogo nuevo”</b> para empezar.</p>
         </div>`;
     } else {
       cont.innerHTML = `${crearCard}

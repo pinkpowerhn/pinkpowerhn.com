@@ -1004,9 +1004,9 @@ async function cobrar() {
       estado.error = 'Se agotaron: ' + lista + '. Corrija la venta e intente de nuevo.';
     } else if (err.status === 409 && !(err.detalle && err.detalle.agotados)) {
       estado.error = 'Ese cobro ya se está procesando. Espere unos segundos y '
-        + 'fijate en Shopify antes de volver a intentar.';
+        + 'revise en Shopify antes de volver a intentar.';
     } else if (err.message === 'Failed to fetch') {
-      estado.error = 'Sin conexión: no se pudo cobrar. La venta sigue armada, intentá de nuevo.';
+      estado.error = 'Sin conexión: no se pudo cobrar. La venta sigue armada, intente de nuevo.';
     } else if (err.message !== 'Sesión expirada') {
       estado.error = err.message || 'No se pudo cobrar';
     }
@@ -2913,7 +2913,7 @@ async function mandarReciboEnImagen() {
     try {
       datos = await (await fetch(`${API}/recibo/${encodeURIComponent(r.recibo)}`)).json();
     } catch (_) {
-      flash('No se pudo armar. Revisá la señal.', 'mal');
+      flash('No se pudo armar. Revise la señal.', 'mal');
       return;
     }
     try { hojas = await dibujarRecibo(datos); } catch (_) { hojas = null; }
@@ -3455,7 +3455,7 @@ function pedirClienta() {
       <div id="c-acceso" hidden style="margin-top:0.6rem">
         <p class="recibo-nota" style="margin:0 0 0.5rem">
           Para que entre a pinkpowerhn.com con precios de mayoreo, ponele usuario
-          y contraseña. Si lo dejás en blanco, queda solo la ficha.</p>
+          y contraseña. Si lo deja en blanco, queda solo la ficha.</p>
         <div style="display:flex; gap:0.7rem">
           <div class="campo" style="flex:1"><label for="c-user">Usuario</label>
             <input id="c-user" autocapitalize="none" spellcheck="false" /></div>
@@ -3708,7 +3708,7 @@ async function buscarDeNuevo(codigo) {
       }));
       indexarCatalogo();
     } catch (_) {
-      if (caja) fichaCamara(codigo, 'No se pudo consultar. Revisá la señal.');
+      if (caja) fichaCamara(codigo, 'No se pudo consultar. Revise la señal.');
       return;
     }
     v = estado.porBarcode.get(codigo);
@@ -4178,7 +4178,7 @@ async function abrirCamara() {
       <div class="camara__visor">
         <video class="camara__video" playsinline muted></video>
         <div class="camara__marco"><span></span><span></span><span></span><span></span></div>
-        <p class="camara__ayuda">Apuntá al código · si se ve borroso, alejá un poco</p>
+        <p class="camara__ayuda">Apunte al código · si se ve borroso, aléjese un poco</p>
       </div>
       <div class="camara__marcador" id="camara-marcador"></div>
       <button class="btn btn--ancho camara__cerrar" type="button">Listo</button>
@@ -4228,7 +4228,7 @@ async function abrirCamara() {
   } catch (err) {
     if (camara && camara.sesion === sesion) cerrarCamara();
     else { caja.remove(); document.removeEventListener('keydown', porTecla); }
-    flash('No se pudo abrir la cámara. Revisá el permiso.', 'mal');
+    flash('No se pudo abrir la cámara. Revise el permiso.', 'mal');
     return;
   }
   // La cerraron mientras se pedía el permiso: se apaga lo que llegó tarde.

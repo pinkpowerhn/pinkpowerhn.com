@@ -547,7 +547,7 @@ async function load() {
         return;
       }
     } catch (_) { /* dato inválido */ }
-    root.innerHTML = stateView('😕', 'No se pudo generar el PDF', 'Volvé a intentarlo desde tus pedidos.');
+    root.innerHTML = stateView('😕', 'No se pudo generar el PDF', 'Vuelve a intentarlo desde tus pedidos.');
     return;
   }
   const token = getToken();
@@ -566,7 +566,7 @@ async function load() {
     render(await res.json());
     if (quiereDescargar()) descargarPDF();
   } catch (_) {
-    root.innerHTML = stateView('😕', 'No se pudo cargar', 'Revisá tu conexión e intentá de nuevo.');
+    root.innerHTML = stateView('😕', 'No se pudo cargar', 'Revisa tu conexión e intenta de nuevo.');
   }
 }
 
@@ -604,7 +604,7 @@ function quiereDescargar() {
 function mostrarPdfListo() {
   document.title = 'PDF descargado';
   const root = document.getElementById('root');
-  if (root) root.innerHTML = stateView('✅', 'Tu PDF quedó listo', 'Ya lo podés cerrar. Si no lo guardaste, volvé a “Mis pedidos” y generalo de nuevo.');
+  if (root) root.innerHTML = stateView('✅', 'Tu PDF quedó listo', 'Ya lo puedes cerrar. Si no lo guardaste, vuelve a “Mis pedidos” y genéralo de nuevo.');
 }
 
 load();

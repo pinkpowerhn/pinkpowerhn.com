@@ -217,6 +217,10 @@
   .acceso__sub { margin: 0.35rem 0 1.4rem; font-size: 0.85rem; color: var(--muted); }
   .acceso__btn { width: 100%; margin-top: 0.3rem; min-height: 46px; font-family: inherit; font-weight: 700; }
   .acceso__pie { margin: 1.6rem 0 0; font-size: 0.72rem; color: var(--muted); text-align: center; }
+  .acceso__volver { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
+                    align-self: center; margin-top: 0.6rem; font-size: 0.8rem; font-weight: 600;
+                    color: var(--pink-dk); text-decoration: underline; text-underline-offset: 3px; }
+  .acceso__volver svg { width: 14px; height: 14px; }
   @media (max-width: 720px) {
     .acceso { padding: 1rem 0.9rem; }
     .acceso__caja { grid-template-columns: 1fr; border-radius: 22px; max-width: 420px; }
@@ -1202,6 +1206,14 @@
         <button class="btn acceso__btn" id="l-submit">Entrar</button>
       </form>
       <p class="acceso__pie">Pink Power HN · panel de administración</p>
+      <!-- Por si alguien llega aquí sin ser de la tienda: un camino de vuelta,
+           discreto, sin cargar la pantalla con una barra (David, 30/11). -->
+      <a class="acceso__volver" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Ir a la tienda</a>
       </div>
     </div>
   </div>

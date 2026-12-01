@@ -62,7 +62,9 @@
      entren como celdas propias del grid y se puedan repartir. */
   .top__marca { display: flex; align-items: center; text-decoration: none;
                 order: 2; justify-self: center; }
-  .top__marca img { height: 30px; width: auto; display: block; }
+  /* El mismo tamaño que en la caja (34 px), para que se vean iguales al pasar
+     de una a otra (David, 30/11). */
+  .top__marca img { height: 34px; width: auto; display: block; }
   .top__der { display: contents; }
   .top #ir-caja { order: 1; justify-self: start; }
   .top .cuenta { order: 3; justify-self: end; }
@@ -1069,7 +1071,7 @@
        display:contents disuelve el grupo de la derecha para que sus dos botones
        entren como celdas propias del grid y se puedan repartir. */
     .top { gap: 0.5rem; padding: 0.6rem 0.9rem; }
-    .top__marca img { height: 25px; }
+    .top__marca img { height: 34px; }
     .top .btn span { display: none; }
     .top .btn { padding: 0.5rem 0.65rem; }
     .cuenta__nom { display: none; }
@@ -1174,14 +1176,6 @@
         </svg>
         Mayoristas
       </button>
-      <button class="tab" data-tab="catalogos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
-        Catálogos
-      </button>
       <button class="tab" data-tab="reportes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1214,6 +1208,14 @@
           <path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path>
         </svg>
         Compras
+      </button>
+      <button class="tab" data-tab="catalogos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+        Catálogos
       </button>
       <button class="tab" data-tab="general">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -2236,6 +2238,43 @@ const GRAFICA_BASE = {
   noData: { text: 'Sin ventas en este período', style: { color: '#9b8491', fontSize: '13px' } },
 };
 
+// Barras acostadas en el teléfono (David, 30/11): los nombres largos se
+// comían media gráfica y los montos del eje de abajo se encimaban. Los nombres
+// tienen un ancho máximo y se cortan con "…" (el nombre completo sale en el
+// globito al tocar la barra), y el eje de abajo lleva pocas marcas y en miles.
+const grafAngosta = () => window.innerWidth < 760;
+
+function ejeDeMontos() {
+  const angosto = grafAngosta();
+  return {
+    tickAmount: angosto ? 3 : 6,
+    labels: { formatter: (v) => (angosto && Math.abs(v) >= 1000
+                ? 'L. ' + N(Math.round(v / 1000)) + 'k' : Lc(v)),
+              hideOverlappingLabels: true,
+              style: { colors: '#9b8491', fontSize: '11px' } },
+    axisBorder: { show: false }, axisTicks: { show: false },
+  };
+}
+
+function ejeDeCantidades() {
+  const angosto = grafAngosta();
+  return {
+    tickAmount: angosto ? 4 : 6,
+    labels: { formatter: (v) => N(Math.round(v)), hideOverlappingLabels: true,
+              style: { colors: '#9b8491', fontSize: '11px' } },
+    axisBorder: { show: false }, axisTicks: { show: false },
+  };
+}
+
+function ejeDeNombres(anchoEscritorio) {
+  return { labels: { maxWidth: grafAngosta() ? 112 : anchoEscritorio,
+                     style: { colors: '#6b5560', fontSize: grafAngosta() ? '11px' : '11.5px' } } };
+}
+
+// El nombre completo en el globito, aunque en el eje salga cortado.
+const tituloCompleto = (nombres) => ({ formatter: (v, o) =>
+  (o && nombres[o.dataPointIndex] != null ? nombres[o.dataPointIndex] : v) });
+
 let repDatos = null;
 let repCargando = false;
 let repRango = null;
@@ -2470,7 +2509,6 @@ function repPintar(r) {
       + `${N(marcasResto.length)} suman `
       + `${L(marcasResto.reduce((a, x) => a + x.monto, 0))}.`;
   }
-  const angosto = window.innerWidth < 760;
   repGrafica('rep-g-marcas', {
     ...GRAFICA_BASE,
     chart: { ...GRAFICA_BASE.chart, type: 'bar',
@@ -2479,15 +2517,9 @@ function repPintar(r) {
     colors: ['#e8437a'],
     plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '62%' } },
     // En el teléfono los montos del eje se encimaban unos con otros: van en
-    // miles y de cuatro en cuatro, que el número exacto está en el globito.
-    xaxis: { categories: marcasTop.map((m) => m.nombre),
-             tickAmount: angosto ? 4 : 6,
-             labels: { formatter: (v) => (angosto && v >= 1000
-                         ? 'L. ' + Math.round(v / 1000) + 'k' : Lc(v)),
-                       style: { colors: '#9b8491', fontSize: '11px' } },
-             axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { labels: { minWidth: 118, maxWidth: 170,
-                       style: { colors: '#6b5560', fontSize: '11.5px' } } },
+    // miles y con pocas marcas, que el número exacto está en el globito.
+    xaxis: { categories: marcasTop.map((m) => m.nombre), ...ejeDeMontos() },
+    yaxis: ejeDeNombres(170),
     // El globito dice lo vendido, cuánto pesa, las unidades y la ganancia. La
     // ganancia sale solo de lo que tiene costo puesto en Shopify: si no cubre
     // casi todo, se dice, porque si no un margen sacado de dos productos parece
@@ -2509,17 +2541,16 @@ function repPintar(r) {
 
   // 8. Qué se vende: barras horizontales, que los nombres son largos
   const top = (r.top_productos || []).slice(0, 12);
+  const topNombres = top.map((p) => p.producto + (p.variante ? ' · ' + p.variante : ''));
   repGrafica('rep-g-productos', {
     ...GRAFICA_BASE,
     chart: { ...GRAFICA_BASE.chart, type: 'bar', height: Math.max(220, top.length * 32 + 40) },
     series: [{ name: 'Unidades', data: top.map((p) => p.unidades) }],
     colors: ['#e8437a'],
     plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '62%' } },
-    xaxis: { categories: top.map((p) => p.producto + (p.variante ? ' · ' + p.variante : '')),
-             labels: { style: { colors: '#9b8491', fontSize: '11px' } },
-             axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { labels: { maxWidth: 270, style: { colors: '#6b5560', fontSize: '11.5px' } } },
-    tooltip: { ...GRAFICA_BASE.tooltip,
+    xaxis: { categories: topNombres, ...ejeDeCantidades() },
+    yaxis: ejeDeNombres(270),
+    tooltip: { ...GRAFICA_BASE.tooltip, x: tituloCompleto(topNombres),
                y: { formatter: (v, o) => {
                  const p = top[o.dataPointIndex];
                  return `${v} unidades · ${L(p ? p.monto : 0)}`;
@@ -2534,11 +2565,9 @@ function repPintar(r) {
     series: [{ name: 'Vendido', data: pagos.map((x) => x.monto) }],
     colors: ['#f58cb0'],
     plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '60%' } },
-    xaxis: { categories: pagos.map((x) => x.nombre),
-             labels: { formatter: (v) => Lc(v), style: { colors: '#9b8491', fontSize: '11px' } },
-             axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { labels: { maxWidth: 170, style: { colors: '#6b5560', fontSize: '11.5px' } } },
-    tooltip: { ...GRAFICA_BASE.tooltip,
+    xaxis: { categories: pagos.map((x) => x.nombre), ...ejeDeMontos() },
+    yaxis: ejeDeNombres(170),
+    tooltip: { ...GRAFICA_BASE.tooltip, x: tituloCompleto(pagos.map((x) => x.nombre)),
                y: { formatter: (v, o) => {
                  const x = pagos[o.dataPointIndex];
                  return `${L(v)} · ${x ? x.cuantos : 0} pedidos`;
@@ -2564,12 +2593,15 @@ function repEstado(texto, error) {
 // esto la pestana se quedaba vacia con un "cargando" chiquito arriba.
 function repEsqueleto() {
   $('rep-contenido').classList.remove('hidden');
-  PPEsqueleto.pintar('rep-kpis', 'kpis', { cuantos: 6 });
+  // Cada esqueleto con la forma y el alto de lo que va a salir (David, 30/11):
+  // antes eran genéricos y más chicos, y la página brincaba al llegar los datos.
+  PPEsqueleto.pintar('rep-kpis', 'kpis', { cuantos: 6, destacada: true });
   PPEsqueleto.pintar('rep-desglose', 'lista', { filas: 3 });
-  ['rep-g-dias', 'rep-g-marcas', 'rep-g-productos'].forEach(
-    (id) => PPEsqueleto.pintar(id, 'barras'));
+  PPEsqueleto.pintar('rep-g-dias', 'barras', { alto: 260, cuantas: 14 });
+  ['rep-g-marcas', 'rep-g-productos'].forEach(
+    (id) => PPEsqueleto.pintar(id, 'barrasH', { filas: 12 }));
   ['rep-g-canal', 'rep-g-canal-monto', 'rep-g-tipo'].forEach((id) => PPEsqueleto.pintar(id, 'dona'));
-  PPEsqueleto.pintar('rep-g-pago', 'barras');
+  PPEsqueleto.pintar('rep-g-pago', 'barrasH', { filas: 6 });
   ['rep-ganancia', 'rep-gastos', 'rep-banco', 'rep-clientas', 'rep-entrega']
     .forEach((id) => PPEsqueleto.pintar(id, 'lista', { filas: 4 }));
 }
@@ -2580,8 +2612,8 @@ function repEsqueleto() {
 let repIngTabla = null;
 
 async function repIngresosCargar(desde, hasta) {
-  PPEsqueleto.pintar('rep-ing-kpis', 'kpis', { cuantos: 4 });
-  PPEsqueleto.pintar('rep-g-ing-forma', 'barras');
+  PPEsqueleto.pintar('rep-ing-kpis', 'kpis', { cuantos: 4, destacada: true });
+  PPEsqueleto.pintar('rep-g-ing-forma', 'barrasH', { filas: 4 });
   PPEsqueleto.pintar('rep-ing-banco', 'lista', { filas: 3 });
   if (!repIngTabla) {
     repIngTabla = PPTabla.crear($('rep-ing-tabla'), {
@@ -2646,11 +2678,9 @@ function repIngresosPintar(r) {
     series: [{ name: 'Entró', data: formas.map((x) => x.monto) }],
     colors: ['#e8437a'],
     plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '60%' } },
-    xaxis: { categories: formas.map((x) => x.nombre),
-             labels: { formatter: (v) => Lc(v), style: { colors: '#9b8491', fontSize: '11px' } },
-             axisBorder: { show: false }, axisTicks: { show: false } },
-    yaxis: { labels: { maxWidth: 170, style: { colors: '#6b5560', fontSize: '11.5px' } } },
-    tooltip: { ...GRAFICA_BASE.tooltip,
+    xaxis: { categories: formas.map((x) => x.nombre), ...ejeDeMontos() },
+    yaxis: ejeDeNombres(170),
+    tooltip: { ...GRAFICA_BASE.tooltip, x: tituloCompleto(formas.map((x) => x.nombre)),
                y: { formatter: (v, o) => {
                  const x = formas[o.dataPointIndex];
                  return `${L(v)} · ${x ? x.cuantos : 0} pago${x && x.cuantos === 1 ? '' : 's'}`;

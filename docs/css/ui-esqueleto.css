@@ -3,6 +3,9 @@
    formas: tarjetas de números, dona, barras, listas y fichas. */
 
 .ppesq { display: block; }
+/* Si el destino ya es una grilla (las tarjetas de números lo son), el esqueleto
+   ocupaba solo una columna y salía a la mitad del ancho: va a lo ancho. */
+.ppesq { grid-column: 1 / -1; }
 
 /* ── Tarjetas de números ── */
 .ppesq-kpis {
@@ -28,12 +31,30 @@
 }
 .ppesq-leyenda { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; justify-content: center; }
 
+/* La primera tarjeta a lo ancho, como "Vendido" en los reportes. */
+.ppesq-kpi--grande { grid-column: 1 / -1; }
+
 /* ── Barras ── */
 .ppesq-barras {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   gap: 0.8rem; align-items: end; height: 190px; padding: 0.5rem 0;
 }
 .ppesq-barras .pp-sk { border-radius: 8px 8px 3px 3px; }
+
+/* ── Barras acostadas, con su nombre ── */
+.ppesq-barrash { display: grid; gap: 0; padding: 0.4rem 0 0; }
+.ppesq-barrash__f {
+  display: grid; grid-template-columns: minmax(0, 34%) 1fr; align-items: center;
+  gap: 0.8rem; height: 32px;
+}
+.ppesq-barrash__f > .pp-sk:first-child { justify-self: end; }
+.ppesq-barrash__b { height: 18px; border-radius: 5px; }
+.ppesq-barrash__eje {
+  display: flex; justify-content: space-between; margin: 0.7rem 0 0.4rem 38%;
+}
+
+/* La dona de verdad mide 260 px con su leyenda: el esqueleto, lo mismo. */
+.ppesq-dona { min-height: 260px; align-content: center; }
 
 /* ── Listas ── */
 .ppesq-lista { display: grid; gap: 0.1rem; }
@@ -52,7 +73,7 @@
 
 @media (max-width: 720px) {
   .ppesq-kpis { gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ppesq-kpi { padding: 0.9rem 0.8rem; border-radius: 15px; }
+  .ppesq-kpi { padding: 0.9rem 0.8rem; border-radius: 15px; min-height: 92px; align-content: center; }
   .ppesq-circulo { width: 140px; height: 140px; }
   .ppesq-circulo { -webkit-mask: radial-gradient(circle, transparent 0 50px, #000 51px);
                            mask: radial-gradient(circle, transparent 0 50px, #000 51px); }

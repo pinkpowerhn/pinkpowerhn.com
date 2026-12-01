@@ -15,7 +15,8 @@
  * Uso:
  *   PPEsqueleto.pintar(destino, 'kpis', { cuantos: 6 });
  *   PPEsqueleto.pintar(destino, 'dona');
- *   PPEsqueleto.pintar(destino, 'barras');
+ *   PPEsqueleto.pintar(destino, 'barras', { alto: 260, cuantas: 14 });
+ *   PPEsqueleto.pintar(destino, 'barrasH', { filas: 12 });   // acostadas, con nombre
  *   PPEsqueleto.pintar(destino, 'lista', { filas: 6 });
  *   PPEsqueleto.pintar(destino, 'ficha');
  *   PPEsqueleto.quitar(destino);   // lo deja vacío para pintar lo de verdad
@@ -26,11 +27,13 @@ window.PPEsqueleto = (function () {
 
   const FORMAS = {
     // Las tarjetas de números de arriba.
+    // Con `destacada`, la primera va a lo ancho y más grande, como la de
+    // "Vendido" de los reportes.
     kpis: (o) => `<div class="ppesq-kpis">${
-      Array.from({ length: o.cuantos || 4 }, () => `
-        <div class="ppesq-kpi">
+      Array.from({ length: o.cuantos || 4 }, (_, i) => `
+        <div class="ppesq-kpi${o.destacada && i === 0 ? ' ppesq-kpi--grande' : ''}">
           ${sk('52%', '9px')}
-          ${sk('74%', '20px')}
+          ${sk(o.destacada && i === 0 ? '58%' : '74%', o.destacada && i === 0 ? '28px' : '20px')}
           ${sk('62%', '8px')}
         </div>`).join('')}</div>`,
 
@@ -42,9 +45,23 @@ window.PPEsqueleto = (function () {
       </div>`,
 
     // Barras de distinto alto, como salen las de verdad.
-    barras: () => `<div class="ppesq-barras">${
-      [58, 86, 44, 72, 95, 38, 64].map((h) =>
-        `<span class="pp-sk" style="height:${h}%;width:100%"></span>`).join('')}</div>`,
+    barras: (o) => {
+      const altos = [58, 86, 44, 72, 95, 38, 64, 80, 52, 90, 47, 68, 76, 60];
+      return `<div class="ppesq-barras"${o.alto ? ` style="height:${o.alto}px"` : ''}>${
+        altos.slice(0, o.cuantas || 7).map((h) =>
+          `<span class="pp-sk" style="height:${h}%;width:100%"></span>`).join('')}</div>`;
+    },
+
+    // Barras acostadas con su nombre a la izquierda: el mismo alto por fila que
+    // las gráficas de marcas, productos y forma de pago.
+    barrasH: (o) => `<div class="ppesq-barrash">${
+      Array.from({ length: o.filas || 6 }, (_, i) => `
+        <div class="ppesq-barrash__f">
+          ${sk(`${[78, 64, 88, 56, 72, 60][i % 6]}%`, '8px')}
+          <span class="pp-sk ppesq-barrash__b" style="width:${Math.max(8, 92 - i * 9)}%"></span>
+        </div>`).join('')}
+        <div class="ppesq-barrash__eje">${sk('34px', '7px')}${sk('34px', '7px')}${sk('34px', '7px')}${sk('34px', '7px')}</div>
+      </div>`,
 
     // Un listado de renglones con su monto a la derecha.
     lista: (o) => `<div class="ppesq-lista">${

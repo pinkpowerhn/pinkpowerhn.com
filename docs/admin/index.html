@@ -9,24 +9,27 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<link rel="stylesheet" href="/css/ui-tabla.css" />
-<link rel="stylesheet" href="/css/ui-rango.css" />
-<link rel="stylesheet" href="/css/ui-menu.css" />
-<link rel="stylesheet" href="/css/ui-fecha.css" />
-<link rel="stylesheet" href="/css/ui-form.css" />
-<link rel="stylesheet" href="/css/ui-segmento.css" />
-<link rel="stylesheet" href="/css/ui-esqueleto.css" />
-<link rel="stylesheet" href="/css/ui-modal.css" />
-<link rel="stylesheet" href="/css/ui-select.css" />
-<script src="/js/ui-tabla.js" defer></script>
-<script src="/js/ui-rango.js" defer></script>
-<script src="/js/ui-menu.js" defer></script>
-<script src="/js/ui-fecha.js" defer></script>
-<script src="/js/ui-form.js" defer></script>
-<script src="/js/ui-segmento.js" defer></script>
-<script src="/js/ui-esqueleto.js" defer></script>
-<script src="/js/ui-modal.js" defer></script>
-<script src="/js/ui-select.js" defer></script>
+<!-- La versión en el enlace obliga al teléfono a bajar la pieza nueva cuando
+     cambia (si no, se quedaba con la vieja guardada y el arreglo no se veía).
+     Al cambiar una de estas piezas, subir la versión. -->
+<link rel="stylesheet" href="/css/ui-tabla.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-rango.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-menu.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-fecha.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-form.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-segmento.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
+<script src="/js/ui-tabla.js?v=20261130b" defer></script>
+<script src="/js/ui-rango.js?v=20261130b" defer></script>
+<script src="/js/ui-menu.js?v=20261130b" defer></script>
+<script src="/js/ui-fecha.js?v=20261130b" defer></script>
+<script src="/js/ui-form.js?v=20261130b" defer></script>
+<script src="/js/ui-segmento.js?v=20261130b" defer></script>
+<script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
+<script src="/js/ui-modal.js?v=20261130b" defer></script>
+<script src="/js/ui-select.js?v=20261130b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
@@ -388,6 +391,13 @@
     line-height: 1.1; white-space: nowrap;
   }
   .kpi__pie { font-size: 0.73rem; color: var(--muted); margin-top: 0.3rem; }
+  /* Una tarjeta que dice un nombre y no un número ("Compras de Producto"): en
+     un renglón no cabía y se salía de la tarjeta (David, 30/11). Se parte en dos
+     renglones como mucho y, si aun así no cabe, termina en "…". */
+  .kpi--texto { min-width: 0; }
+  .kpi--texto .kpi__nm { white-space: normal; overflow: hidden; overflow-wrap: anywhere;
+                         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+                         line-height: 1.2; }
   .kpis--ingresos { margin-bottom: 1.1rem; }
   .rep-ing-fila { margin-bottom: 1rem; }
   .rep-ing-fila > div { min-width: 0; }
@@ -2864,14 +2874,14 @@ function gasPintar(r) {
     { lb: 'Gastado', nm: L(r.total), rosa: true,
       pie: `en ${N(r.cuantos)} gasto${r.cuantos === 1 ? '' : 's'}`
          + (r.creditos ? ` · ya menos ${L(r.creditos)} de créditos` : '') },
-    { lb: 'En lo que más se fue', nm: mayor ? mayor.nombre : '—',
+    { lb: 'En lo que más se fue', nm: mayor ? mayor.nombre : '—', texto: true,
       pie: mayor ? L(mayor.monto) : '' },
     { lb: 'Categorías usadas', nm: N((r.por_categoria || []).length),
       pie: `de ${N(gasCats.length)} que tiene` },
   ].map((k) => `
-    <div class="kpi ${k.rosa ? 'kpi--rosa' : ''}">
+    <div class="kpi ${k.rosa ? 'kpi--rosa' : ''}${k.texto ? ' kpi--texto' : ''}">
       <div class="kpi__lb">${k.lb}</div>
-      <div class="kpi__nm">${esc(k.nm)}</div>
+      <div class="kpi__nm"${k.texto ? ` title="${esc(k.nm)}"` : ''}>${esc(k.nm)}</div>
       ${k.pie ? `<div class="kpi__pie">${esc(k.pie)}</div>` : ''}
     </div>`).join('');
 

@@ -1794,18 +1794,16 @@ function vistaExito() {
       El pedido queda pendiente de entregar.</div>` : ''}
     ${r.aviso ? `<div class="aviso-caja aviso-caja--amarilla">${esc(r.aviso)}</div>` : ''}
     ${r.recibo ? `
-      <div class="recibo-previa" id="recibo-previa">
-        <div class="vacio"><span class="puntos">Armando el recibo</span></div>
-      </div>
+      <div class="recibo-previa recibo-previa--cargando" id="recibo-previa">${esqueletoRecibo()}</div>
       <div class="recibo-acciones">
         <button class="btn btn--wa btn--ancho" data-accion="recibo-img" type="button">
           ${svg(IC.whatsapp, 0)} ${sePuedeCompartirArchivo()
             ? 'Mandar el recibo por WhatsApp' : 'Bajar la imagen del recibo'}</button>
+        ${botonTicket()}
         ${r.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto" type="button">
           Guardar el contacto de la clienta</button>
           <p class="recibo-nota">Si todavía no la tiene en la agenda, guárdela primero:
           WhatsApp solo deja mandar fotos a los contactos guardados.</p>` : ''}
-        ${botonTicket()}
         <div class="recibo-acciones__fila">
           <button class="btn" data-accion="recibo-ver" type="button">Ver el recibo</button>
           <button class="btn" data-accion="recibo-copiar" type="button">Copiar el enlace</button>
@@ -1836,7 +1834,7 @@ async function verVentas() {
   const fondo = document.createElement('div');
   fondo.className = 'modal-fondo';
   fondo.innerHTML = `
-    <div class="modal scroll-lindo" role="dialog" aria-modal="true" aria-label="Ventas">
+    <div class="modal modal--ventas scroll-lindo" role="dialog" aria-modal="true" aria-label="Ventas">
       <div class="modal__agarre"></div>
       <div class="modal__cab">
         <div style="flex:1"><h2>Ventas</h2>
@@ -1848,9 +1846,7 @@ async function verVentas() {
         <button class="pestana" data-pest="cotizaciones" type="button">Cotizaciones</button>
         <button class="pestana" data-pest="pendientes" type="button">Pendientes</button>
       </div>
-      <div class="modal__lista" id="lista-ventas">
-        <div class="vacio"><span class="puntos">Buscando las ventas</span></div>
-      </div>
+      <div class="modal__lista" id="lista-ventas" aria-busy="true">${esqueletoVentas()}</div>
     </div>`;
   document.body.appendChild(fondo);
   const cerrar = () => fondo.remove();
@@ -1874,7 +1870,9 @@ async function verVentas() {
 
   async function mostrar(cual) {
     if (traido[cual]) { pintarLista(cual); return; }
-    caja.innerHTML = `<div class="vacio"><span class="puntos">Buscando ${QUE[cual]}</span></div>`;
+    caja.innerHTML = esqueletoVentas(cual === 'pendientes');
+    caja.setAttribute('aria-busy', 'true');
+    caja.scrollTop = 0;
     try {
       if (cual === 'pendientes') {
         traido[cual] = (await api('/admin/pagos/pendientes')).pedidos || [];
@@ -1893,15 +1891,24 @@ async function verVentas() {
 
   function pintarLista(cual) {
     const lista = traido[cual];
+    caja.removeAttribute('aria-busy');
+    caja.scrollTop = 0;
     if (cual === 'pendientes') {
+      // Antes iba todo en una sola línea gris (pedido, fecha, estado, mayoreo y
+      // forma de pago) y no se leía. El estado sube junto al nombre como
+      // etiqueta, y abajo quedan el pedido y la fecha; la forma de pago aparte.
       caja.innerHTML = lista.length ? lista.map((r, i) => `
-        <button class="venta" data-fila="${i}" type="button">
+        <button class="venta venta--pend" data-fila="${i}" type="button">
           <span class="venta__txt">
-            <span class="venta__nom">${esc(r.cliente || 'Sin clienta')}</span>
-            <span class="venta__meta">${esc(r.pedido)} · ${esc(fechaCorta(r.fecha))} ·
-              <span class="ped-estado ped-estado--${r.tipo === 'borrador' ? 'pre'
-                : r.estado === 'Abonado' ? 'abo' : 'pen'}">${esc(estadoPendiente(r))}</span>${
-              r.mayoreo ? ' · Mayoreo' : ''}${r.pago ? ' · ' + esc(nombreDePago(r.pago)) : ''}</span>
+            <span class="venta__cab">
+              <span class="venta__nom">${esc(r.cliente || 'Sin clienta')}</span>
+              <span class="venta__pill venta__pill--${r.tipo === 'borrador' ? 'pre'
+                : r.estado === 'Abonado' ? 'abo' : 'pen'}">${esc(estadoPendiente(r))}</span>
+            </span>
+            <span class="venta__meta">${esc(r.pedido)} · ${esc(fechaCorta(r.fecha))}</span>
+            ${r.pago || r.mayoreo ? `<span class="venta__chips">${
+              r.pago ? `<span class="venta__chip">${esc(nombreDePago(r.pago))}</span>` : ''}${
+              r.mayoreo ? '<span class="venta__chip venta__chip--may">Mayoreo</span>' : ''}</span>` : ''}
           </span>
           <span class="venta__imp">${L(r.saldo)}${r.saldo < r.total
             ? `<small class="venta__de">de ${L(r.total)}</small>` : ''}</span>
@@ -1940,9 +1947,20 @@ async function verVentas() {
     }
     const esCot = pest === 'cotizaciones';
     const v = traido[esCot ? 'cotizaciones' : 'ventas'][+b.dataset.fila];
-    b.disabled = true;
-    const antes = b.innerHTML;
-    b.innerHTML = '<span class="venta__txt"><span class="puntos">Armando el recibo</span></span>';
+    if (caja.classList.contains('lista--ocupada')) return;
+    // La fila no cambia de tamaño ni pierde lo que dice: el monto se vuelve un
+    // círculo girando y las demás se apagan mientras se arma el recibo.
+    const imp = b.querySelector('.venta__imp');
+    const antes = imp.innerHTML;
+    b.classList.add('venta--cargando');
+    caja.classList.add('lista--ocupada');
+    imp.innerHTML = `<span class="giro" aria-hidden="true"></span><small class="venta__de">${
+      esCot ? 'Abriendo' : 'Armando el recibo'}</small>`;
+    const soltar = () => {
+      b.classList.remove('venta--cargando');
+      caja.classList.remove('lista--ocupada');
+      imp.innerHTML = antes;
+    };
     // Para una venta de verdad se le pregunta siempre al servidor: ahí se arma el
     // recibo si no existía y se pone al día si el pedido cambió después de
     // cobrar (una clienta que cambia lo que lleva y la venta se corrige en
@@ -1959,7 +1977,7 @@ async function verVentas() {
     } catch (err) {
       // Si ya había recibo, se sigue con ese: mejor el de antes que ninguno.
       if (!token) {
-        b.disabled = false; b.innerHTML = antes;
+        soltar();
         flash(err.message || 'No se pudo armar el recibo', 'mal');
         return;
       }
@@ -1976,6 +1994,37 @@ async function verVentas() {
   mostrar('ventas');
 }
 
+
+// Esqueletos de la ventana de Ventas: el mismo alto que las filas de verdad,
+// para que nada brinque cuando llega la lista.
+function esqueletoVentas(pendientes = false) {
+  const fila = (i) => `
+    <div class="sk-fila sk-fila--venta">
+      <div class="sk-txt">
+        <div class="sk sk-l1" style="width:${[58, 44, 66, 50, 38, 61, 47][i % 7]}%"></div>
+        <div class="sk sk-l2"></div>
+        ${pendientes ? '<div class="sk sk-chip"></div>' : ''}
+      </div>
+      <div class="sk sk-pre"></div>
+    </div>`;
+  return `<div class="sk-lista" aria-hidden="true">${
+    Array.from({ length: 8 }, (_, i) => fila(i)).join('')}</div>`;
+}
+
+// Un ticket de esqueleto mientras se arma la vista previa del recibo.
+function esqueletoRecibo() {
+  return `<div class="sk-ticket" aria-hidden="true">
+    <div class="sk sk-ticket__logo"></div>
+    <div class="sk sk-ticket__tit"></div>
+    <div class="sk sk-ticket__l" style="width:70%"></div>
+    <div class="sk sk-ticket__l" style="width:52%"></div>
+    <div class="sk-ticket__raya"></div>
+    <div class="sk-ticket__item"><div class="sk sk-ticket__l" style="width:64%"></div><div class="sk sk-ticket__m"></div></div>
+    <div class="sk-ticket__item"><div class="sk sk-ticket__l" style="width:48%"></div><div class="sk sk-ticket__m"></div></div>
+    <div class="sk-ticket__item"><div class="sk sk-ticket__l" style="width:57%"></div><div class="sk sk-ticket__m"></div></div>
+  </div>
+  <p class="recibo-previa__msg">Armando el recibo…</p>`;
+}
 
 // ── Pendientes: preliminares y pedidos por cobrar (Ailin, 11/11) ─────────────
 // Lo mismo que la pestaña Pagos del panel, pero en la caja, que es donde ella
@@ -2517,9 +2566,7 @@ function accionesDeRecibo(v, cotizacion = null) {
         <button class="modal__x" type="button" aria-label="Cerrar">×</button>
       </div>
       <div class="modal__lista">
-        <div class="recibo-previa" id="recibo-previa">
-          <div class="vacio"><span class="puntos">Armando ${QUE}</span></div>
-        </div>
+        <div class="recibo-previa recibo-previa--cargando" id="recibo-previa">${esqueletoRecibo()}</div>
         <div class="recibo-acciones">
           <p class="recibo-acciones__tit">¿Qué quiere hacer con ${QUE}?</p>
           ${cotizacion ? `<button class="btn btn--pink btn--ancho" data-accion="retomar"
@@ -2529,11 +2576,11 @@ function accionesDeRecibo(v, cotizacion = null) {
           <button class="btn btn--wa btn--ancho" data-accion="recibo-img" type="button">
             ${svg(IC.whatsapp, 0)} ${sePuedeCompartirArchivo()
               ? `Mandar ${QUE} por WhatsApp` : `Bajar la imagen de ${QUE}`}</button>
+          ${botonTicket()}
           ${v.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto"
             type="button">Guardar el contacto de la clienta</button>
             <p class="recibo-nota">Si todavía no la tiene en la agenda, guárdela primero:
             WhatsApp solo deja mandar fotos a los contactos guardados.</p>` : ''}
-          ${botonTicket()}
           <div class="recibo-acciones__fila">
             <button class="btn" data-accion="recibo-ver" type="button">Ver ${QUE}</button>
             <button class="btn" data-accion="recibo-copiar" type="button">Copiar el enlace</button>
@@ -2582,6 +2629,7 @@ async function previsualizarRecibo() {
     if (laVenta() !== r) return;          // cerraron y abrieron otra mientras tanto
     r.imagen = hojas;
     caja.innerHTML = '';
+    caja.classList.remove('recibo-previa--cargando');
     hojas.forEach((png) => {
       const img = document.createElement('img');
       img.alt = 'Recibo';
@@ -2590,6 +2638,7 @@ async function previsualizarRecibo() {
       caja.appendChild(img);
     });
   } catch (_) {
+    caja.classList.remove('recibo-previa--cargando');
     caja.innerHTML = '<div class="vacio">No se pudo mostrar, '
       + 'pero igual se puede mandar.</div>';
   }

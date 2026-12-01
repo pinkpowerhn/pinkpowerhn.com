@@ -598,6 +598,43 @@
   .modal--recibo .recibo-previa {
     max-height:min(34dvh, 300px); margin-bottom:0.4rem;
   }
+  /* Mientras se arma, el mismo alto que va a tener: no empuja los botones. */
+  .recibo-previa--cargando { height:min(34dvh, 300px); overflow:hidden; }
+  .sk-ticket { background:#fff; border-radius:10px; max-width:300px; margin:0 auto;
+               padding:1rem 1.1rem; display:flex; flex-direction:column; gap:0.55rem;
+               box-shadow:0 6px 18px -12px rgba(26,10,18,0.5); }
+  .sk-ticket__logo { width:92px; height:44px; margin:0 auto 0.2rem; border-radius:10px; }
+  .sk-ticket__tit { width:60%; height:14px; margin:0 auto 0.3rem; }
+  .sk-ticket__l { height:9px; }
+  .sk-ticket__raya { border-top:2px dashed #f0dbe5; margin:0.25rem 0; }
+  .sk-ticket__item { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+  .sk-ticket__m { width:54px; height:10px; flex:0 0 auto; }
+  .recibo-previa__msg { margin:0.6rem 0 0.1rem; text-align:center; font-size:0.74rem;
+                        font-weight:600; color:var(--muted); }
+
+  /* Ventana de Ventas: el alto no cambia mientras carga ni al cambiar de pestaña. */
+  .modal--ventas .modal__lista { height:min(60dvh, 560px); }
+  .sk-fila--venta { padding:0.75rem 0.2rem; min-height:59px; }
+  .sk-chip { height:16px; width:96px; border-radius:999px; }
+  .lista--ocupada .venta:not(.venta--cargando) { opacity:0.45; pointer-events:none; }
+  .venta--cargando { background:#fff7fa; }
+  .giro { width:20px; height:20px; border-radius:50%; display:inline-block;
+          border:2.5px solid #f6d3e2; border-top-color:var(--pink);
+          animation:giro 0.75s linear infinite; }
+  @keyframes giro { to { transform:rotate(360deg); } }
+
+  /* Pendientes: el estado como etiqueta junto al nombre; la forma de pago aparte. */
+  .venta__cab { display:flex; align-items:center; gap:0.45rem; min-width:0; }
+  .venta__cab .venta__nom { flex:0 1 auto; }
+  .venta__pill { flex:0 0 auto; font-size:0.62rem; font-weight:700; letter-spacing:0.03em;
+                 border-radius:999px; padding:0.12rem 0.5rem; white-space:nowrap; }
+  .venta__pill--pre { background:#fff4d6; color:#8a6d12; }
+  .venta__pill--pen { background:#ffe3ee; color:var(--pink-dk); }
+  .venta__pill--abo { background:#e3f5ea; color:#2a7a4b; }
+  .venta__chips { display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.15rem; }
+  .venta__chip { font-size:0.66rem; font-weight:600; color:#6b5560; background:#f6eef2;
+                 border-radius:6px; padding:0.1rem 0.45rem; }
+  .venta__chip--may { background:#efe9fb; color:#5b3fa0; }
   .modal--recibo .recibo-acciones { margin-top:0.6rem; }
   .recibo-acciones__tit { margin:0 0 0.1rem; font-size:0.72rem; font-weight:700;
                           letter-spacing:0.04em; text-transform:uppercase; color:var(--muted); }

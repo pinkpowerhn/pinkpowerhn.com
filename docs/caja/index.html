@@ -1127,6 +1127,10 @@
      ventana no se pasa a la página al llegar al final. */
   html.con-ventana, html.con-ventana body { overflow:hidden; }
   .modal-fondo, .modal, .modal__lista, .recibo-previa { overscroll-behavior:contain; }
+  /* La parte oscura de afuera no responde al dedo: ni desliza la página de atrás
+     ni la hace rebotar. Dentro de la ventana se desliza normal. */
+  .modal-fondo { touch-action:none; }
+  .modal-fondo .modal { touch-action:pan-y; }
   .modal {
     width:100%; max-width:440px; background:#fff; border-radius:26px 26px 0 0;
     padding:1.5rem 1.4rem max(1.4rem, env(safe-area-inset-bottom));

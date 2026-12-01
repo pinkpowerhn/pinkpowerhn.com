@@ -3597,6 +3597,16 @@ function hayModalAbierto() {
   };
   new MutationObserver(revisar).observe(document.body, { childList: true });
   revisar();
+  // En el teléfono, deslizar el dedo sobre la parte oscura de afuera movía la
+  // página de atrás aunque estuviera bloqueada (Chrome no siempre respeta el
+  // overflow del body con el dedo). Se corta el gesto ahí: solo se desliza lo
+  // que está DENTRO de la ventana.
+  document.addEventListener('touchmove', (e) => {
+    if (!hayModalAbierto()) return;
+    const t = e.target;
+    if (t && t.closest && (t.closest('.modal') || t.closest('.camara'))) return;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
 })();
 
 function esCampoDeTexto(el) {

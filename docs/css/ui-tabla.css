@@ -46,6 +46,12 @@
   animation: ppTablaIn .16s ease;
 }
 .pp-tabla__filtro .pp-select__menu[hidden] { display: none; }
+/* Sin lugar abajo, se abre hacia arriba (lo decide ui-tabla.js). */
+.pp-tabla__filtro .pp-select__menu { overflow-y: auto; overscroll-behavior: contain; }
+.pp-tabla__filtro .pp-select__menu--arriba {
+  top: auto; bottom: calc(100% + 7px); animation-name: ppTablaArriba;
+}
+@keyframes ppTablaArriba { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .pp-tabla__filtro .pp-select__opt {
   display: block; width: 100%; text-align: left; background: none; border: none;
   padding: 0.6rem 0.75rem; border-radius: 10px; cursor: pointer; font-family: inherit;

@@ -232,6 +232,24 @@ window.PPTabla = (function () {
       pintar();
     });
 
+    // El menú del filtro se abre hacia donde hay lugar (David, 30/11): con la
+    // lista al final de la pantalla, hacia abajo se salía y no se veían las
+    // opciones. Si abajo no cabe y arriba hay más espacio, se abre hacia
+    // arriba; y si no cabe entero en ningún lado, se desliza por dentro.
+    function colocarFiltro(btn, menu) {
+      menu.classList.remove('pp-select__menu--arriba');
+      menu.style.maxHeight = '';
+      const r = btn.getBoundingClientRect();
+      const margen = 12;
+      const alto = menu.scrollHeight;
+      const abajo = window.innerHeight - r.bottom - margen;
+      const arriba = r.top - margen;
+      const haciaArriba = alto > abajo && arriba > abajo;
+      menu.classList.toggle('pp-select__menu--arriba', haciaArriba);
+      const lugar = Math.max(140, (haciaArriba ? arriba : abajo) - 8);
+      if (alto > lugar) menu.style.maxHeight = lugar + 'px';
+    }
+
     destino.addEventListener('click', (e) => {
       const btnFiltro = e.target.closest('.pp-tabla__filtro .pp-select__btn');
       if (btnFiltro) {
@@ -241,6 +259,7 @@ window.PPTabla = (function () {
         destino.querySelectorAll('.pp-select__btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
         menu.hidden = !abrir;
         btnFiltro.setAttribute('aria-expanded', String(abrir));
+        if (abrir) colocarFiltro(btnFiltro, menu);
         return;
       }
       const opt = e.target.closest('.pp-tabla__filtro .pp-select__opt');

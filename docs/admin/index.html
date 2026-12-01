@@ -191,42 +191,38 @@
               radial-gradient(circle at 12% 18%, rgba(232,67,122,0.16), transparent 42%),
               radial-gradient(circle at 88% 85%, rgba(245,140,176,0.22), transparent 45%), #fff5fa; }
   .acceso.hidden { display: none; }
-  .acceso__caja { width: 100%; max-width: 860px; display: grid; grid-template-columns: 1fr 1fr;
+  .acceso__caja { width: 100%; max-width: 780px; display: grid; grid-template-columns: 1fr 1fr;
                   background: #fff; border-radius: 26px; overflow: hidden;
                   box-shadow: 0 30px 70px -30px rgba(150,30,80,0.45);
                   animation: accesoIn .45s cubic-bezier(.22,1,.36,1); }
   @keyframes accesoIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-  .acceso__marca { position: relative; padding: 2.4rem 2.2rem; color: #fff;
+  .acceso__marca { position: relative; overflow: hidden; padding: 2.4rem 2.2rem; color: #fff;
+                   display: flex; flex-direction: column; justify-content: center;
                    background: linear-gradient(150deg, #f05a8d 0%, #e8437a 45%, #b8336a 100%); }
   .acceso__marca::after { content: ''; position: absolute; right: -60px; bottom: -60px; width: 220px;
                           height: 220px; border-radius: 50%; background: rgba(255,255,255,0.10); }
-  .acceso__logo { height: 46px; width: auto; display: block; margin-bottom: 1.8rem;
+  .acceso__logo { height: 46px; width: auto; max-width: none; display: block; margin-bottom: 1.8rem;
+                  align-self: flex-start; flex: 0 0 auto; object-fit: contain;
                   filter: brightness(0) invert(1); }
   .acceso__tit { font-size: 1.55rem; line-height: 1.2; margin: 0 0 0.7rem; font-weight: 700; }
   .acceso__txt { margin: 0 0 1.4rem; font-size: 0.88rem; line-height: 1.6; opacity: 0.92; }
-  .acceso__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
-  .acceso__lista li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.86rem; font-weight: 600; }
-  .acceso__lista span { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
-                        background: rgba(255,255,255,0.18); flex: 0 0 auto; }
-  .acceso__lista svg { width: 16px; height: 16px; }
   .acceso__form { padding: 2.6rem 2.2rem 2rem; display: flex; flex-direction: column; justify-content: center; }
   .acceso__hola { margin: 0; font-size: 1.45rem; color: var(--ink); }
   .acceso__sub { margin: 0.35rem 0 1.4rem; font-size: 0.85rem; color: var(--muted); }
   .acceso__btn { width: 100%; margin-top: 0.3rem; min-height: 46px; font-family: inherit; font-weight: 700; }
   .acceso__pie { margin: 1.6rem 0 0; font-size: 0.72rem; color: var(--muted); text-align: center; }
   @media (max-width: 720px) {
-    .acceso { padding: 1rem 0.9rem; align-items: start; }
-    .acceso__caja { grid-template-columns: 1fr; border-radius: 22px; margin-top: 2vh; }
-    .acceso__marca { padding: 1.5rem 1.4rem 1.3rem; }
-    .acceso__logo { height: 36px; margin-bottom: 1rem; }
-    .acceso__tit { font-size: 1.2rem; }
-    .acceso__txt { margin-bottom: 1rem; font-size: 0.82rem; }
-    .acceso__lista { grid-template-columns: 1fr 1fr; gap: 0.45rem 0.7rem; }
-    .acceso__lista li { font-size: 0.76rem; }
-    .acceso__lista span { width: 26px; height: 26px; }
-    .acceso__lista svg { width: 14px; height: 14px; }
-    .acceso__form { padding: 1.5rem 1.4rem 1.4rem; }
+    .acceso { padding: 1rem 0.9rem; }
+    .acceso__caja { grid-template-columns: 1fr; border-radius: 22px; max-width: 420px; }
+    /* En el teléfono la parte rosada es solo una franja con el logo. */
+    .acceso__marca { padding: 1.3rem 1.4rem; display: flex; justify-content: center; }
+    .acceso__marca::after { width: 140px; height: 140px; right: -40px; bottom: -70px; }
+    .acceso__logo { height: 40px; margin: 0; align-self: center; }
+    .acceso__tit, .acceso__txt { display: none; }
+    .acceso__form { padding: 1.5rem 1.4rem 1.3rem; }
+    .acceso__pie { margin-top: 1.1rem; }
   }
+
 
   /* ── Cerrando sesión ── */
   .saliendo { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center;
@@ -1173,23 +1169,16 @@
 <body>
 
   <!-- LOGIN -->
-  <!-- Ya no es solo el panel de mayoreo: es toda la tienda (caja, reportes,
-       pagos, gastos, compras…). A la izquierda la marca, a la derecha la
-       entrada; en el teléfono la marca va arriba, más corta. -->
+  <!-- Ya no es solo el panel de mayoreo: es toda la tienda. Sencillo a
+       propósito (David, 30/11): la marca y el formulario, nada más. En la
+       computadora la marca va a un lado; en el teléfono, solo el logo arriba
+       y todo cabe sin desplazarse. -->
   <div id="login-view" class="acceso">
     <div class="acceso__caja">
       <aside class="acceso__marca">
         <img class="acceso__logo" src="/img/logo.png" alt="Pink Power HN" />
         <h1 class="acceso__tit">Toda su tienda,<br />en un solo lugar</h1>
-        <p class="acceso__txt">Cobre, revise cuánto entró, siga sus compras y atienda a sus
-          mayoristas desde aquí.</p>
-        <ul class="acceso__lista">
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></span>Caja y recibos</li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span>Reportes de ventas</li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2.5"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg></span>Pagos y gastos</li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path></svg></span>Compras y envíos</li>
-          <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9.5" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path></svg></span>Mayoristas y catálogos</li>
-        </ul>
+        <p class="acceso__txt">El panel de administración de Pink Power HN.</p>
       </aside>
       <div class="acceso__form">
       <h2 class="acceso__hola">Bienvenida</h2>

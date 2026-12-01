@@ -1797,6 +1797,18 @@ const TOKEN_KEY = 'pinkpower_admin_token';
 const USER_KEY = 'pinkpower_admin_usuario';
 let token = localStorage.getItem(TOKEN_KEY);
 
+// ¿La sesión ya venció? La llave trae adentro hasta cuándo vale (dura 12
+// horas). Se mira aquí para no abrir la pantalla con una llave muerta: el
+// panel seguía abierto en el teléfono desde el día anterior y, al pasar a la
+// caja, esta pedía entrar sin decir por qué (David, 1/12).
+function sesionVencida(t) {
+  try {
+    const cuerpo = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const exp = JSON.parse(atob(cuerpo + '==='.slice((cuerpo.length + 3) % 4))).exp;
+    return !exp || exp * 1000 < Date.now() + 60000;
+  } catch (_) { return true; }
+}
+
 const $ = (id) => document.getElementById(id);
 
 async function api(path, opts = {}) {
@@ -6656,6 +6668,17 @@ pintarCuenta();
   window.addEventListener('resize', bordesTabs);
   bordesTabs();
 })();
+// Una llave vencida no abre el panel: va directo al login diciendo por qué.
+if (token && sesionVencida(token)) logout('vencida');
+// Y si el panel quedó abierto (el teléfono lo guarda de un día para otro), se
+// revisa al volver a él y antes de pasar a la caja: así la caja nunca recibe
+// una sesión muerta.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && token && sesionVencida(token)) logout('vencida');
+});
+$('ir-caja').addEventListener('click', (e) => {
+  if (token && sesionVencida(token)) { e.preventDefault(); logout('vencida'); }
+});
 if (token) {
   show('panel');
   loadAll();

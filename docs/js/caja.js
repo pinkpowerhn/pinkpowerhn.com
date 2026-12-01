@@ -25,6 +25,18 @@ const TIENDA = {
 const TOKEN_KEY = 'pinkpower_admin_token';
 let token = localStorage.getItem(TOKEN_KEY);
 
+// ¿La sesión ya venció? La llave trae adentro hasta cuándo vale (dura 12
+// horas). Se mira aquí para no abrir la pantalla con una llave muerta: el
+// panel seguía abierto en el teléfono desde el día anterior y, al pasar a la
+// caja, esta pedía entrar sin decir por qué (David, 1/12).
+function sesionVencida(t) {
+  try {
+    const cuerpo = t.split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const exp = JSON.parse(atob(cuerpo + '==='.slice((cuerpo.length + 3) % 4))).exp;
+    return !exp || exp * 1000 < Date.now() + 60000;
+  } catch (_) { return true; }
+}
+
 const $ = (id) => document.getElementById(id);
 const L = (n) => 'L. ' + (Number(n) || 0).toLocaleString('es-HN',
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -202,7 +214,7 @@ async function api(path, opts = {}) {
     // La venta armada NO se pierde: queda en memoria y vuelve tras el login.
     token = null;
     localStorage.removeItem(TOKEN_KEY);
-    mostrarLogin();
+    mostrarLogin('vencida');
     throw new Error('Sesión expirada');
   }
   if (!res.ok) {
@@ -220,13 +232,23 @@ async function api(path, opts = {}) {
 }
 
 // ── Login ────────────────────────────────────────────────────────────────────
-function mostrarLogin() {
+// Mientras carga la caja con una sesión abierta no se ve el login (lo esconde
+// el HTML con `con-sesion`): antes se asomaba unos segundos en el teléfono y
+// parecía que pedía entrar. Al decidir, se quita esa marca.
+function mostrarLogin(motivo) {
+  document.documentElement.classList.remove('con-sesion');
   $('login-view').classList.remove('hidden');
   $('caja-view').classList.add('hidden');
+  if (motivo === 'vencida') {
+    const msg = $('login-msg');
+    msg.textContent = 'Su sesión venció (dura 12 horas). Vuelva a entrar, por favor.';
+    msg.classList.remove('hidden');
+  }
   setTimeout(() => $('l-user').focus(), 60);
 }
 
 function mostrarCaja() {
+  document.documentElement.classList.remove('con-sesion');
   $('login-view').classList.add('hidden');
   $('caja-view').classList.remove('hidden');
 }
@@ -4817,4 +4839,12 @@ function arrancar() {
   }
 }
 
-if (token) arrancar(); else mostrarLogin();
+if (token && sesionVencida(token)) {
+  token = null;
+  localStorage.removeItem(TOKEN_KEY);
+  mostrarLogin('vencida');
+} else if (token) {
+  arrancar();
+} else {
+  mostrarLogin();
+}

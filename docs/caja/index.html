@@ -160,6 +160,18 @@
   .btn--cobrar.solo-escritorio { margin-top:1rem; }
   .btn--sm { min-height:40px; padding:0 0.9rem; font-size:0.72rem; }
 
+  /* Con sesión abierta, mientras baja la caja: el logo y un círculo, no el login. */
+  html.con-sesion #login-view { display:none; }
+  .arrancando { display:none; }
+  html.con-sesion .arrancando {
+    position:fixed; inset:0; z-index:5; display:grid; place-content:center; justify-items:center;
+    gap:1rem; background:#fff8fb;
+  }
+  .arrancando img { height:44px; width:auto; }
+  .arrancando span { width:28px; height:28px; border-radius:50%; border:3px solid #f6d3e2;
+                     border-top-color:#e8437a; animation:arrGiro .75s linear infinite; }
+  @keyframes arrGiro { to { transform:rotate(360deg); } }
+
   /* ── Login ───────────────────────────────────────────────────────────── */
   .login-wrap {
     min-height:100dvh; display:flex; align-items:center; justify-content:center;
@@ -1266,6 +1278,12 @@
 </style>
 </head>
 <body>
+<script>
+  // Antes de pintar nada: si hay sesión guardada, el login no se asoma.
+  try { if (localStorage.getItem('pinkpower_admin_token'))
+          document.documentElement.classList.add('con-sesion'); } catch (e) {}
+</script>
+<div class="arrancando" aria-hidden="true"><img src="/img/logo.png" alt="" /><span></span></div>
 
 <div id="login-view" class="login-wrap">
   <form class="login-card" id="login-form">
@@ -1348,6 +1366,6 @@
 
 <!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
      cambia esta página (si no, podía quedarse con el viejo guardado). -->
-<script type="module" src="/js/caja.js?v=20261201a"></script>
+<script type="module" src="/js/caja.js?v=20261201b"></script>
 </body>
 </html>

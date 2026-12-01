@@ -142,7 +142,12 @@
     display: block; width: 100%;
   }
   .pp-tabla__tabla thead { display: none; }
+  /* La tarjeta es una columna para poder subir el título (el dato principal)
+     arriba de todo aunque en la tabla no sea la primera columna: en Gastos la
+     primera es la fecha y en Compras el número de orden, y quedaban arriba,
+     justo debajo de los tres puntos, que se les montaban encima (David, 30/11). */
   .pp-tabla__tabla tbody tr {
+    display: flex !important; flex-direction: column;
     position: relative; background: #fff; border: 1px solid var(--pp-t-linea);
     border-radius: 16px; padding: 0.85rem 1rem; margin-bottom: 0.7rem;
     box-shadow: 0 6px 18px -12px rgba(150,30,80,0.4);
@@ -165,6 +170,7 @@
      columna y la fila se partía en tres. */
   .pp-tabla__vl { flex: 0 1 auto; min-width: 0; text-align: right; }
   .pp-tabla__td-ppal {
+    order: -1;
     font-size: 0.92rem !important; font-weight: 700; padding: 0 3rem 0.5rem 0 !important;
     margin-bottom: 0.4rem; border-bottom: 1px solid var(--pp-t-linea) !important;
     /* El panel alinea las celdas a la derecha en su CSS viejo; el titulo de la
@@ -173,7 +179,9 @@
   }
   /* Los tres puntos van a la esquina de la tarjeta: las acciones dejan de ser
      una hilera de botones que la llenaba. */
-  .pp-tabla__td-acc { position: absolute; top: 0.6rem; right: 0.6rem; width: auto; padding: 0 !important; }
+  .pp-tabla__td-acc { position: absolute; top: 0.6rem; right: 0.6rem; width: auto !important; padding: 0 !important; }
+  /* Si la tabla no tiene título, el primer dato deja el hueco de los puntos. */
+  .pp-tabla__tabla tbody tr:not(:has(.pp-tabla__td-ppal)) > td:first-child { padding-right: 2.6rem; }
   .pp-tabla__barra { gap: 0.5rem; }
   .pp-tabla__buscar { flex: 1 1 100%; max-width: none; }
   .pp-tabla__filtro { flex: 1 1 auto; }

@@ -1025,8 +1025,27 @@
     /* El conmutador de vistas ocupa el ancho: su CSS ya lo estira, pero el
        hueco donde vive se encogía al tamaño del contenido. */
     #com-vista { width:100%; }
+    /* Debajo de las pestañas, una sola fila: el dólar, el botón de nuevo y los
+       tres puntos. Antes el dólar iba solo en una fila y los puntos en otra, y
+       en Rastrear los puntos quedaban flotando solos (David, 30/11). */
+    .com-barra { padding:0.85rem 0.85rem 0.75rem; }
+    .com-barra .rep-barra__fila { gap:0.55rem; }
+    .com-barra .rep-barra__acciones--dos { flex:1 1 0; min-width:0; }
+    .com-barra .rep-barra__acciones--dos .btn { min-width:0; }
+    .com-barra .ppseg__op { padding:0.6rem 0.35rem; font-size:0.88rem; }
   }
+  /* En Rastrear no se crea nada ni se usa el dólar: solo las pestañas. */
+  .com-barra.es-rastrear #com-dolar, .com-barra.es-rastrear .rep-barra__acciones { display:none !important; }
 
+  /* Leyenda de una dona en lista: color, nombre y porcentaje a la derecha. */
+  .dona-ley { list-style:none; margin:0.4rem 0 0; padding:0; display:grid; gap:0.1rem 1.4rem;
+              grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
+  .dona-ley li { display:flex; align-items:center; gap:0.55rem; padding:0.38rem 0;
+                 border-bottom:1px solid #f7eaf1; font-size:0.8rem; min-width:0; }
+  .dona-ley__c { width:10px; height:10px; border-radius:3px; flex:0 0 auto; }
+  .dona-ley__n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+                 color:var(--ink); }
+  .dona-ley__p { font-weight:700; color:var(--muted); font-size:0.78rem; }
   .gcred-pie { font-size: 0.72rem; color: var(--muted); font-weight: 500; margin-top: 0.1rem; }
   .gcred-cab {
     text-align: left; background: #fdf4f8; border-radius: 12px;
@@ -1510,7 +1529,7 @@
     <!-- TAB: Compras (ordenes de compra; los trackings y las cajas vienen despues) -->
     <section class="tab-panel" data-tab="compras">
 
-      <div class="card rep-barra">
+      <div class="card rep-barra com-barra" id="com-barra">
         <div class="rep-barra__fila">
           <div id="com-vista"></div>
           <p class="rep-estado" id="com-estado"></p>
@@ -2316,7 +2335,22 @@ function repLista(id, filas, opciones = {}) {
 
 // Con `pedidos` la dona cuenta pedidos en vez de lempiras (Ailin, 30/10: los
 // canales los quiere ver por cantidad de pedidos y porcentaje).
-function repDona(id, filas, vacio, pedidos = false) {
+function repLeyendaDe(id) {
+  const g = document.getElementById(id);
+  return g && g.nextElementSibling && g.nextElementSibling.classList.contains('dona-ley')
+    ? g.nextElementSibling : null;
+}
+function repLeyendaNueva(id) {
+  const ul = document.createElement('ul');
+  ul.className = 'dona-ley';
+  document.getElementById(id).after(ul);
+  return ul;
+}
+
+// Con `leyendaEnLista`, la leyenda va debajo como lista ordenada (color,
+// nombre y porcentaje alineado a la derecha) en vez de la de la gráfica, que
+// con nombres largos se partía en renglones desparejos.
+function repDona(id, filas, vacio, pedidos = false, leyendaEnLista = false) {
   // El porcentaje va junto al monto: se pidió ver cuánto pesa cada pedazo sin
   // tener que sacar la cuenta.
   const valor = (x) => Number(pedidos ? x.cuantos : x.monto) || 0;
@@ -2334,7 +2368,7 @@ function repDona(id, filas, vacio, pedidos = false) {
     // total quepa adentro) el anillo queda fino y los números se montaban en
     // el borde, cortados. La leyenda de abajo ya dice el % de cada pedazo.
     dataLabels: { enabled: false },
-    legend: { position: 'bottom', fontSize: '12px', markers: { radius: 4 },
+    legend: { show: !leyendaEnLista, position: 'bottom', fontSize: '12px', markers: { radius: 4 },
               formatter: (nombre, o) => {
                 const v = o.w.globals.series[o.seriesIndex];
                 return `${nombre} · ${pedidos ? N(v) + ' · ' : ''}${pct(v)}`;
@@ -2356,6 +2390,13 @@ function repDona(id, filas, vacio, pedidos = false) {
       return `${fmt(v)} · ${pct(v)} · ${L(x ? x.monto : 0)}`;
     } } },
   });
+  const ley = repLeyendaDe(id);
+  if (!leyendaEnLista) { if (ley) ley.remove(); return; }
+  const lista = ley || repLeyendaNueva(id);
+  lista.innerHTML = filas.map((x, i) => `
+    <li><span class="dona-ley__c" style="background:${ROSA[i % ROSA.length]}"></span>
+      <span class="dona-ley__n">${esc(x.nombre)}</span>
+      <b class="dona-ley__p">${pct(valor(x))}</b></li>`).join('');
 }
 
 // Los canales del reporte, en los tres que cuenta Ailin. Lo que se hace a mano
@@ -2834,7 +2875,18 @@ function gasPintar(r) {
       ${k.pie ? `<div class="kpi__pie">${esc(k.pie)}</div>` : ''}
     </div>`).join('');
 
-  repDona('gas-g-categorias', r.por_categoria || [], 'Sin gastos en este período');
+  // Con trece categorías la dona repetía colores y la leyenda se regaba por
+  // toda la tarjeta (David, 30/11). Van las cinco que más pesan y el resto
+  // junto en "Otras"; el detalle de cada una está en "Lo más caro".
+  const gcats = r.por_categoria || [];
+  const gTope = 5;
+  const gDona = gcats.length > gTope + 1
+    ? [...gcats.slice(0, gTope), {
+        nombre: `Otras (${gcats.length - gTope})`,
+        monto: gcats.slice(gTope).reduce((a, x) => a + x.monto, 0),
+        cuantos: gcats.slice(gTope).reduce((a, x) => a + x.cuantos, 0) }]
+    : gcats;
+  repDona('gas-g-categorias', gDona, 'Sin gastos en este período', false, true);
   repLista('gas-categorias', (r.por_categoria || []).map((x) => ({
     nombre: x.nombre, extra: x.cuantos + (x.cuantos === 1 ? ' gasto' : ' gastos'),
     valor: x.monto })));
@@ -4315,6 +4367,7 @@ function comMostrarVista(cual, desdeRuta) {
   ver('com-caj', cual === 'cajas' && !comCajAbierta);
   ver('com-caj-ficha', cual === 'cajas' && !!comCajAbierta);
   $('com-nueva').classList.toggle('hidden', cual === 'buscar');
+  $('com-barra').classList.toggle('es-rastrear', cual === 'buscar');
   $('com-nueva-txt').textContent = cual === 'ordenes' ? 'Nueva orden'
     : cual === 'envios' ? 'Nuevo envío' : 'Nueva caja';
   comContador();
@@ -6324,6 +6377,9 @@ function comIniciarBotones() {
   });
   $('com-dolar').addEventListener('click', comTipoDeCambio);
   comTasaCargar();
+  // Los tres puntos son los ajustes de Compras: proveedores, tarjetas y dólar.
+  $('com-mas').setAttribute('aria-label', 'Ajustes de compras');
+  $('com-mas').title = 'Proveedores, tarjetas y tipo de cambio';
   PPMenu.colgar($('com-mas'), () => [
     { texto: 'Proveedores', al: () => comListaAdmin('proveedor') },
     { texto: 'Tarjetas', al: () => comListaAdmin('tarjeta') },

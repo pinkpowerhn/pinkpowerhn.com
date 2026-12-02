@@ -2823,7 +2823,9 @@ async function dibujarRecibo(d) {
   const altoCabecera = 150 + (d.ensayo ? 16 : 0) + Math.ceil(cuantosDatos / 2) * 38 + 36;
   const altoCierre = 22 + ((hayDesc || conFlete || conComision ? 1 : 0) + (hayDesc ? 1 : 0)
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
-                   + 56 + (d.recibido ? 44 : 0) + 136;
+                   + 56 + (d.recibido ? 44 : 0) + 136
+                   + (d.pagos && d.pagos.length > 1 ? d.pagos.length * 22 : 0)
+                   + (d.pendiente > 0 ? 56 : 0);
 
   // Se reparten los productos en hojas: la primera lleva la cabecera y la
   // última los totales, así que cada una tiene su propio espacio disponible.
@@ -2913,8 +2915,10 @@ async function dibujarHoja(d, items, logo, o) {
     datos.push(['FECHA', fechaCorta(d.fecha)]);
     if (d.cliente) datos.push(['CLIENTA', d.cliente]);
     if (!d.cotizacion) {
-      const forma = PAGOS_TEXTO[d.pago] || d.pago || '';
-      datos.push(['PAGO', forma
+      const mixto = d.pagos && d.pagos.length > 1;
+      const forma = mixto ? d.pagos.map((p) => p.forma).join(' + ')
+                          : (PAGOS_TEXTO[d.pago] || d.pago || '');
+      datos.push(['PAGO', mixto ? forma + (d.pagado === false ? ' · pendiente' : '') : forma
         ? forma + (d.banco ? ' · ' + d.banco : '') + (d.pagado === false ? ' · pendiente' : '')
         : (d.pagado === false ? 'Pendiente' : 'Pagado')]);
     }
@@ -2992,6 +2996,7 @@ async function dibujarHoja(d, items, logo, o) {
   if (o.conComision) fila('Comisión (5%)', L(d.comision.monto));
   fila('TOTAL', L(d.total), true);
   if (d.recibido) { fila('Recibido', L(d.recibido)); fila('Cambio', L(d.cambio || 0)); }
+  for (const p of (d.pagos && d.pagos.length > 1 ? d.pagos : [])) fila(p.forma, L(p.monto));
   // Pedido corregido después de cobrar: hay que decir cuánto falta, si no la
   // clienta se queda con un recibo que parece pagado del todo.
   if (d.pendiente > 0) {

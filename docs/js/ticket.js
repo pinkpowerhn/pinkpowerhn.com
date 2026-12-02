@@ -23,6 +23,11 @@ function fecha(iso) {
 function textoDePago(r) {
   // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
   // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
+  // Pago mixto (efectivo + tarjeta): las dos formas; cuánto entró por cada
+  // una va abajo del total (#2065).
+  if (r.pagos && r.pagos.length > 1) {
+    return r.pagos.map((p) => p.forma).join(' + ') + (r.pagado === false ? ' · pendiente' : '');
+  }
   const forma = PAGOS[r.pago] || r.pago || (r.banco ? 'Transferencia' : '');
   const banco = r.banco ? ' · ' + r.banco : '';
   if (!forma) return r.pagado === false ? 'Pendiente' : 'Pagado';
@@ -162,6 +167,7 @@ export async function dibujarTicket(r) {
   fila('TOTAL', L(r.total), 23, 700, 32);
   if (r.recibido) fila('Recibido', L(r.recibido), 17, 500, 23);
   if (r.cambio) fila('Cambio', L(r.cambio), 17, 500, 23);
+  for (const p of (r.pagos && r.pagos.length > 1 ? r.pagos : [])) fila(p.forma, L(p.monto), 17, 500, 23);
   if (r.pendiente > 0) {
     fila('Abonado', L(Math.max(0, (Number(r.total) || 0) - Number(r.pendiente))), 17, 500, 23);
     fila('PENDIENTE', L(r.pendiente), 19, 700, 27);

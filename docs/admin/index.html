@@ -6628,14 +6628,20 @@ async function pagFormulario(r) {
       { id: 'banco', tipo: 'select', etiqueta: 'Banco', mitad: true, valor: '',
         opciones: [{ v: '', t: 'Sin banco' }].concat(PAG_BANCOS.map((b) => ({ v: b, t: b }))),
         obligatorioSi: (v) => v.forma === 'Transferencia', mensaje: 'Elija el banco de la transferencia' },
-    ],
+    ].concat(/cr[eé]dito/i.test(r.pago || '') ? [
+      // Crédito que se usó solo para apartar (Ailin, #2081): al pagar, que deje
+      // de decir crédito.
+      { id: 'apartado', tipo: 'si-no', valor: false,
+        etiqueta: 'Era solo para apartar: el pedido deja de decir crédito' },
+    ] : []),
     validar: (v) => (Number(v.monto) > r.saldo + 0.005 ? `Solo falta pagar ${L(r.saldo)}` : null),
   });
   if (!datos) return;
   try {
     const res = await api(`/admin/pagos/${r.tipo}/${r.id}`, {
       method: 'POST',
-      body: JSON.stringify({ monto: datos.monto, forma: datos.forma, banco: datos.banco || '' }),
+      body: JSON.stringify({ monto: datos.monto, forma: datos.forma, banco: datos.banco || '',
+                             apartado: !!datos.apartado }),
     });
     panelMsg(res.saldo > 0
       ? `${res.pedido || r.pedido}: abono registrado, falta ${L(res.saldo)}`

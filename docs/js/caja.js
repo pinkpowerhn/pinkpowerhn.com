@@ -2292,6 +2292,9 @@ function registrarPagoPendiente(r, alCambiar) {
   let forma = /transfer/i.test(r.pago) ? 'Transferencia'
     : /efectivo|contra/i.test(r.pago) ? 'Efectivo' : /tarjeta/i.test(r.pago) ? 'Tarjeta' : 'Transferencia';
   let banco = '';
+  // Crédito que se usó solo para apartar (Ailin, #2081): al pagar, que deje de
+  // decir crédito.
+  const esCredito = /cr[eé]dito/i.test(r.pago || '');
   const { el, cerrar } = modal({
     titulo: `Registrar pago · ${r.pedido}`,
     sub: `${r.cliente || 'Sin clienta'} · falta ${L(r.saldo)}`,
@@ -2305,6 +2308,10 @@ function registrarPagoPendiente(r, alCambiar) {
       <div class="campo"><label>Forma de pago</label><div class="fletes" id="pp-formas"></div></div>
       <div class="campo" id="pp-banco-campo"><label>Banco</label>
         <div class="fletes ped-bancos" id="pp-bancos"></div></div>
+      ${esCredito ? `<label class="pp-apartar">
+        <input type="checkbox" id="pp-apartado" />
+        <span><b>Era solo para apartar</b><br>El pedido deja de decir crédito y queda
+        con esta forma de pago.</span></label>` : ''}
       <div class="aviso-caja aviso-caja--roja" id="pp-err" hidden></div>`,
   });
   const pintarOpciones = () => {
@@ -2334,7 +2341,9 @@ function registrarPagoPendiente(r, alCambiar) {
     boton.textContent = 'Registrando…';
     try {
       const res = await api(`/admin/pagos/${r.tipo}/${encodeURIComponent(r.id)}`, {
-        method: 'POST', body: JSON.stringify({ monto, forma, banco }) });
+        method: 'POST', body: JSON.stringify({
+          monto, forma, banco,
+          apartado: !!(el.querySelector('#pp-apartado') || {}).checked }) });
       cerrar();
       flash(res.saldo > 0
         ? `${res.pedido || r.pedido}: abono registrado, falta ${L(res.saldo)}`

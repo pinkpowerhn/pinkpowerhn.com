@@ -191,7 +191,10 @@ function pintar(r) {
       <div class="datos">
         <div class="dato"><span>Fecha</span><b>${esc(fecha(r.fecha))}</b></div>
         ${r.cliente ? `<div class="dato"><span>Clienta</span><b>${esc(r.cliente)}</b></div>` : ''}
-        ${r.cotizacion ? '' : `<div class="dato"><span>Pago</span><b>${esc(textoDePago(r))}</b></div>`}
+        ${r.cotizacion
+          // En la cotización, en vez del pago: con qué precios se armó (Ailin, 2/12).
+          ? `<div class="dato"><span>Precios</span><b>${r.mayoreo ? 'De mayoreo' : 'De detalle'}</b></div>`
+          : `<div class="dato"><span>Pago</span><b>${esc(textoDePago(r))}</b></div>`}
       </div>
       <div class="items">${items}</div>
       <div class="suma">

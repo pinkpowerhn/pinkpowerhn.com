@@ -2819,7 +2819,7 @@ async function dibujarRecibo(d) {
   const hayDesc = d.descuento && d.descuento.monto > 0;
   const conFlete = d.flete && d.flete.monto > 0;
   const conComision = d.comision && d.comision.monto > 0;
-  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + (d.cotizacion ? 0 : 1);
+  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + 1;   // + PAGO, o PRECIOS en la cotización
   const altoCabecera = 150 + (d.ensayo ? 16 : 0) + Math.ceil(cuantosDatos / 2) * 38 + 36;
   const altoCierre = 22 + ((hayDesc || conFlete || conComision ? 1 : 0) + (hayDesc ? 1 : 0)
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
@@ -2914,6 +2914,8 @@ async function dibujarHoja(d, items, logo, o) {
     const datos = [];
     datos.push(['FECHA', fechaCorta(d.fecha)]);
     if (d.cliente) datos.push(['CLIENTA', d.cliente]);
+    // En la cotización, en vez del pago: con qué precios se armó (Ailin, 2/12).
+    if (d.cotizacion) datos.push(['PRECIOS', d.mayoreo ? 'De mayoreo' : 'De detalle']);
     if (!d.cotizacion) {
       const mixto = d.pagos && d.pagos.length > 1;
       const forma = mixto ? d.pagos.map((p) => p.forma).join(' + ')

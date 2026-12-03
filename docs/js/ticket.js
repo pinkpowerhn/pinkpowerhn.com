@@ -141,6 +141,7 @@ export async function dibujarTicket(r) {
   izq('Fecha: ' + fecha(r.fecha), 16, 500, 21);
   if (r.cliente) izq('Clienta: ' + r.cliente, 16, 500, 21);
   if (!r.cotizacion) izq('Pago: ' + textoDePago(r), 16, 500, 21);
+  else izq('Precios: ' + (r.mayoreo ? 'de mayoreo' : 'de detalle'), 16, 700, 21);
 
   y += 6; raya(); y += 4;
   for (const it of (r.items || [])) {

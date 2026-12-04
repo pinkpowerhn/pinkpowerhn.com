@@ -2005,6 +2005,9 @@ async function verVentas() {
             ${r.pago || r.mayoreo ? `<span class="venta__chips">${
               r.pago ? `<span class="venta__chip">${esc(nombreDePago(r.pago))}</span>` : ''}${
               r.mayoreo ? '<span class="venta__chip venta__chip--may">Mayoreo</span>' : ''}</span>` : ''}
+            ${r.stock ? `<span class="venta__chips"><span class="venta__chip venta__chip--${
+              (r.stock.agotados || []).length ? 'agot">Lleva productos que ya no hay'
+                                               : 'ojo">Otro preliminar pide la última pieza'}</span></span>` : ''}
           </span>
           <span class="venta__imp">${L(r.saldo)}${r.saldo < r.total
             ? `<small class="venta__de">de ${L(r.total)}</small>` : ''}</span>
@@ -2180,6 +2183,27 @@ function nombreDePago(p) {
   return fijo[s.toLowerCase()] || s;
 }
 
+// Lo que ya no alcanza en un preliminar (Ailin, #2104): los preliminares no
+// apartan el producto, y completarlo en Shopify sin existencias deja el
+// inventario en negativo. Se avisa antes, para hablarlo con la clienta.
+function avisoDeExistencias(r) {
+  const s = r && r.stock;
+  if (!s) return '';
+  const pz = (n) => `${n} pieza${n === 1 ? '' : 's'}`;
+  const lineas = (s.agotados || []).map((a) => a.hay > 0
+    ? `<li><b>${esc(a.titulo)}</b>: pide ${pz(a.pide)} y solo hay ${a.hay}.</li>`
+    : `<li><b>${esc(a.titulo)}</b>: ya no hay.</li>`)
+    .concat((s.compite || []).map((c) => `<li><b>${esc(c.titulo)}</b>: queda${
+      c.hay === 1 ? '' : 'n'} ${c.hay} y también lo pide ${esc(c.otros.join(', '))}.</li>`));
+  if (!lineas.length) return '';
+  const grave = (s.agotados || []).length > 0;
+  return `<div class="aviso-stock${grave ? '' : ' aviso-stock--ojo'}">
+    <b>${grave ? 'Este preliminar lleva productos que ya no hay' : 'Ojo con la última pieza'}</b>
+    <ul>${lineas.join('')}</ul>
+    <span>Shopify deja completarlo igual y el inventario queda en negativo: hable con la clienta antes.</span>
+  </div>`;
+}
+
 function accionesPendiente(r, alCambiar) {
   const pre = r.tipo === 'borrador';
   const { el, cerrar } = modal({
@@ -2191,6 +2215,7 @@ function accionesPendiente(r, alCambiar) {
         ${r.saldo < r.total ? `<div><span>Ya pagó</span><b>${L(r.total - r.saldo)}</b></div>` : ''}
         <div class="ped-resumen__falta"><span>Falta</span><b>${L(r.saldo)}</b></div>
       </div>
+      ${avisoDeExistencias(r)}
       <div class="ped-acciones">
         <button class="btn btn--pink btn--ancho" data-acc="pago" type="button">Registrar pago</button>
         <button class="btn btn--ancho" data-acc="editar" type="button">Editar pedido</button>
@@ -2299,7 +2324,7 @@ function registrarPagoPendiente(r, alCambiar) {
     titulo: `Registrar pago · ${r.pedido}`,
     sub: `${r.cliente || 'Sin clienta'} · falta ${L(r.saldo)}`,
     ok: 'Registrar pago',
-    cuerpo: `
+    cuerpo: `${avisoDeExistencias(r)}
       <div class="campo"><label for="pp-monto">Monto</label>
         <input id="pp-monto" type="number" inputmode="decimal" step="0.01" min="0.01"
                value="${r.saldo.toFixed(2)}" /></div>

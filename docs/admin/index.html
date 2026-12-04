@@ -183,6 +183,13 @@
   .pill { font-size: 0.66rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; }
   .pill--on { background: #e3f9ec; color: #1c9e54; }
   .pill--off { background: #ffe6ec; color: #d61f4a; }
+  .pill--agot { background: #fde4e4; color: #a32020; }
+  .pill--ojo { background: #fff1d6; color: #8a5a00; }
+  .aviso-stock { margin: .6rem 0 0; padding: .65rem .8rem; border-radius: 10px;
+                 background: #fde4e4; color: #7d1717; font-size: .85rem; line-height: 1.4; text-align: left; }
+  .aviso-stock--ojo { background: #fff1d6; color: #6e4800; }
+  .aviso-stock ul { margin: .35rem 0 .35rem 1.1rem; padding: 0; }
+  .aviso-stock span { font-size: .78rem; opacity: .9; }
   .msg { font-size: 0.82rem; padding: 0.6rem 0.8rem; border-radius: 9px; margin-bottom: 0.9rem; }
   .msg--err { background: #ffeaf0; color: #d61f4a; }
   .msg--ok { background: #e3f9ec; color: #1c9e54; }
@@ -6535,7 +6542,10 @@ function pagIniciar() {
     const texto = r.estado === 'Borrador' ? 'Preliminar'
       : r.estado === 'Sin pagar' ? 'Pendiente de pago' : r.estado;
     return `<span class="pill ${r.estado === 'Borrador' ? '' : clase}">${esc(texto)}</span>`
-      + (r.mayoreo ? ' <span class="pill">Mayoreo</span>' : '');
+      + (r.mayoreo ? ' <span class="pill">Mayoreo</span>' : '')
+      + (r.stock ? ((r.stock.agotados || []).length
+        ? ' <span class="pill pill--agot" title="Lleva productos que ya no hay">Sin existencias</span>'
+        : ' <span class="pill pill--ojo" title="Otro preliminar pide la última pieza">Última pieza</span>') : '');
   };
   tablaPagos = PPTabla.crear($('tabla-pagos'), {
     porPagina: 15,
@@ -6573,7 +6583,7 @@ async function pagPasarAPedido(r) {
     titulo: `¿Pasar ${r.pedido} a pedido?`,
     cuerpo: `<p class="ppform__nota"><b>${esc(r.cliente)}</b> · ${esc(L(r.total))}<br>`
       + 'Queda como pedido <b>pendiente de pago</b>, para contra entrega. Cuando la clienta '
-      + 'pague, regístrelo aquí mismo en Pagos.</p>',
+      + 'pague, regístrelo aquí mismo en Pagos.</p>' + avisoDeExistencias(r),
     confirmar: 'Pasar a pedido',
   });
   if (!si) return;
@@ -6608,6 +6618,27 @@ async function pagCargar() {
   }
 }
 
+// Lo que ya no alcanza en un preliminar (Ailin, #2104): los preliminares no
+// apartan el producto, y completarlo en Shopify sin existencias deja el
+// inventario en negativo. Se avisa antes, para hablarlo con la clienta.
+function avisoDeExistencias(r) {
+  const s = r && r.stock;
+  if (!s) return '';
+  const pz = (n) => `${n} pieza${n === 1 ? '' : 's'}`;
+  const lineas = (s.agotados || []).map((a) => a.hay > 0
+    ? `<li><b>${esc(a.titulo)}</b>: pide ${pz(a.pide)} y solo hay ${a.hay}.</li>`
+    : `<li><b>${esc(a.titulo)}</b>: ya no hay.</li>`)
+    .concat((s.compite || []).map((c) => `<li><b>${esc(c.titulo)}</b>: queda${
+      c.hay === 1 ? '' : 'n'} ${c.hay} y también lo pide ${esc(c.otros.join(', '))}.</li>`));
+  if (!lineas.length) return '';
+  const grave = (s.agotados || []).length > 0;
+  return `<div class="aviso-stock${grave ? '' : ' aviso-stock--ojo'}">
+    <b>${grave ? 'Este preliminar lleva productos que ya no hay' : 'Ojo con la última pieza'}</b>
+    <ul>${lineas.join('')}</ul>
+    <span>Shopify deja completarlo igual y el inventario queda en negativo: hable con la clienta antes.</span>
+  </div>`;
+}
+
 async function pagFormulario(r) {
   const formaInicial = /transfer/i.test(r.pago) ? 'Transferencia'
     : /efectivo|contra/i.test(r.pago) ? 'Efectivo' : /tarjeta/i.test(r.pago) ? 'Tarjeta' : 'Transferencia';
@@ -6620,7 +6651,8 @@ async function pagFormulario(r) {
       { id: 'aviso', tipo: 'nota', html: `<b>${esc(r.cliente)}</b> · Total ${esc(L(r.total))}`
           + (r.saldo < r.total ? ` · ya abonó ${esc(L(r.total - r.saldo))}` : '')
           + `<br>Falta <b>${esc(L(r.saldo))}</b>. Si paga menos, queda como abono.`
-          + (r.tipo === 'borrador' ? '<br>Es un pedido preliminar: al registrar el pago se convierte en pedido.' : '') },
+          + (r.tipo === 'borrador' ? '<br>Es un pedido preliminar: al registrar el pago se convierte en pedido.' : '')
+          + avisoDeExistencias(r) },
       { id: 'monto', tipo: 'dinero', etiqueta: 'Monto', prefijo: 'L.', min: 0.01,
         valor: r.saldo, obligatorio: 'Ponga cuánto pagó' },
       { id: 'forma', tipo: 'select', etiqueta: 'Forma de pago', mitad: true, valor: formaInicial,

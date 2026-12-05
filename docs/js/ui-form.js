@@ -24,7 +24,12 @@
  *   });
  *   // datos === null si se cerró sin guardar
  *
- * Tipos: texto · texto-largo · numero · dinero · fecha · select · si-no · nota
+ * Tipos: texto · texto-largo · numero · dinero · fecha · select · si-no · nota · opciones
+ *
+ * `opciones` es una elección múltiple en tarjetas tocables (dos por fila):
+ *   { id, tipo: 'opciones', etiqueta, opciones: [{ v, t, sub }], valor: [v...],
+ *     todos: true }   // `todos` pone el enlace "Marcar todo"
+ * Devuelve la lista de `v` marcadas; `obligatorio` exige al menos una.
  *
  * Un `select` puede traer `buscar` (texto del filtro que sale arriba del menú)
  * y `accion` ({ texto, al }) para crear ahí mismo lo que falta en la lista.
@@ -55,6 +60,21 @@ window.PPForm = (function () {
       case 'fecha':
         return `<label class="ppform__campo">${etiquetaHTML(c)}
           <span class="ppform__monta" id="${id}"></span></label>`;
+
+      // Varias a la vez, en tarjetas: con el pulgar se acierta mejor que con
+      // una casilla de 16 px, y cada una explica qué abre (usuarios, 5/12).
+      case 'opciones': {
+        const marcadas = Array.isArray(c.valor) ? c.valor : [];
+        const todos = c.todos ? `<button type="button" class="ppform__lnk ppform__todos"
+            data-todos="${id}">Marcar todo</button>` : '';
+        return `<div class="ppform__campo"><div class="ppform__cab">${etiquetaHTML(c)}${todos}</div>
+          <div class="ppform__opciones" id="${id}">${(c.opciones || []).map((o) => `
+            <label class="ppform__opc">
+              <input type="checkbox" value="${esc(o.v)}"${marcadas.includes(o.v) ? ' checked' : ''} />
+              <span class="ppform__opc-t">${esc(o.t)}</span>
+              ${o.sub ? `<span class="ppform__opc-s">${esc(o.sub)}</span>` : ''}
+            </label>`).join('')}</div></div>`;
+      }
 
       case 'si-no':
         return `<label class="ppform__check">
@@ -117,6 +137,8 @@ window.PPForm = (function () {
         v[c.id] = montados[c.id] ? montados[c.id].valor() : '';
       } else if (c.tipo === 'si-no') {
         v[c.id] = !!(el && el.checked);
+      } else if (c.tipo === 'opciones') {
+        v[c.id] = el ? [...el.querySelectorAll('input:checked')].map((i) => i.value) : [];
       } else if (c.tipo === 'numero' || c.tipo === 'dinero') {
         const t = el ? el.value.trim() : '';
         v[c.id] = t === '' ? null : Number(t);
@@ -130,7 +152,8 @@ window.PPForm = (function () {
   function revisar(campos, v) {
     for (const c of campos) {
       if (c.oculto || c.tipo === 'nota' || c.tipo === 'si-no') continue;
-      const vacio = v[c.id] === '' || v[c.id] == null;
+      const vacio = v[c.id] === '' || v[c.id] == null
+        || (Array.isArray(v[c.id]) && !v[c.id].length);
       const obligatorio = c.obligatorio || (c.obligatorioSi && c.obligatorioSi(v));
       if (obligatorio && vacio) {
         return (typeof c.obligatorio === 'string' && c.obligatorio)
@@ -188,6 +211,22 @@ window.PPForm = (function () {
               accion: c.accion || null });
           }
         }
+        // "Marcar todo" de las tarjetas: si ya están todas, las quita.
+        const pintarTodos = () => caja.querySelectorAll('[data-todos]').forEach((b) => {
+          const caj = [...document.getElementById(b.dataset.todos).querySelectorAll('input')];
+          b.textContent = caj.length && caj.every((i) => i.checked) ? 'Quitar todo' : 'Marcar todo';
+        });
+        caja.addEventListener('click', (ev) => {
+          const b = ev.target.closest('[data-todos]');
+          if (!b) return;
+          const caj = [...document.getElementById(b.dataset.todos).querySelectorAll('input')];
+          const poner = !caj.every((i) => i.checked);
+          caj.forEach((i) => { i.checked = poner; });
+          caja.dispatchEvent(new Event('change', { bubbles: true }));
+          pintarTodos();
+        });
+        caja.addEventListener('change', pintarTodos);
+        pintarTodos();
         if (cfg.alCambiar) {
           const ayuda = {
             nota: (id, html) => {

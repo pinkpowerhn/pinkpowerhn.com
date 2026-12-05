@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="/css/ui-rango.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-menu.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-fecha.css?v=20261130b" />
-<link rel="stylesheet" href="/css/ui-form.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-form.css?v=20261205b" />
 <link rel="stylesheet" href="/css/ui-segmento.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
@@ -25,7 +25,7 @@
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
 <script src="/js/ui-fecha.js?v=20261130b" defer></script>
-<script src="/js/ui-form.js?v=20261205a" defer></script>
+<script src="/js/ui-form.js?v=20261205b" defer></script>
 <script src="/js/ui-segmento.js?v=20261130b" defer></script>
 <script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
 <script src="/js/ui-modal.js?v=20261130b" defer></script>
@@ -379,8 +379,15 @@
   .sin-acceso h2 { margin: 0 0 0.5rem; }
   .sin-acceso p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.1rem; }
   .usu-intro { margin: 0 0 1rem; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
-  .usu-puede { font-size: 0.8rem; color: var(--ink); line-height: 1.4; }
-  .usu-puede--nada { color: var(--muted); font-style: italic; }
+  /* Lo que puede ver cada usuaria, en etiquetas chicas (5/12). En la tarjeta
+     del teléfono van a la derecha y saltan de línea si no caben. */
+  .usu-chips { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; justify-content: flex-end; }
+  .usu-chip { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 999px;
+              background: #fdeef4; color: #b2295f; font-size: 0.74rem; font-weight: 600;
+              white-space: nowrap; }
+  .usu-chip--todo { background: #e9f8ef; color: #1c8a4c; }
+  .usu-chip--nada { background: #f4eff1; color: var(--muted); font-style: italic; font-weight: 500; }
+  @media (min-width: 761px) { .usu-chips { justify-content: flex-start; } }
   @keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* ── Reportes ──
@@ -1876,7 +1883,7 @@ async function api(path, opts = {}) {
     // con su propio mensaje (5/12): se le enseña ese en el login en vez de
     // "su sesión venció", que no le explicaría por qué ya no puede entrar.
     let d = ''; try { d = (await res.json()).detail || ''; } catch (_) {}
-    logout('vencida', /no tiene acceso/i.test(d) ? d : '');
+    logout('vencida', /no tiene acceso|acceso cambió/i.test(d) ? d : '');
     throw new Error('Sesión expirada');
   }
   // Usuarios con permisos (5/12): el servidor bloquea lo que no le toca. El
@@ -1896,14 +1903,20 @@ async function api(path, opts = {}) {
 // pestañas que le van a decir "no tiene permiso".
 const YO_KEY = 'pinkpower_admin_yo';
 // En el orden en que salen en el formulario (el del contrato con el servidor).
+// `sub`: la línea chica de la tarjeta al elegir permisos (qué abre).
 const PERMISOS = [
-  { clave: 'caja', etiqueta: 'Caja (vender, cotizar y cobrar pendientes)', corto: 'Caja' },
-  { clave: 'pagos', etiqueta: 'Pagos pendientes (panel)', corto: 'Pagos' },
-  { clave: 'mayoristas', etiqueta: 'Mayoristas y catálogos', corto: 'Mayoristas' },
-  { clave: 'compras', etiqueta: 'Compras', corto: 'Compras' },
-  { clave: 'reportes', etiqueta: 'Reportes de ventas y ganancias', corto: 'Reportes' },
-  { clave: 'gastos', etiqueta: 'Gastos', corto: 'Gastos' },
-  { clave: 'config', etiqueta: 'Configuración y contenido de la tienda', corto: 'Configuración' },
+  { clave: 'caja', etiqueta: 'Caja (vender, cotizar y cobrar pendientes)', corto: 'Caja',
+    sub: 'Vender, cotizar y cobrar' },
+  { clave: 'pagos', etiqueta: 'Pagos pendientes (panel)', corto: 'Pagos',
+    sub: 'Pendientes del panel' },
+  { clave: 'mayoristas', etiqueta: 'Mayoristas y catálogos', corto: 'Mayoristas',
+    sub: 'Cuentas y catálogos' },
+  { clave: 'compras', etiqueta: 'Compras', corto: 'Compras', sub: 'Pedidos al proveedor' },
+  { clave: 'reportes', etiqueta: 'Reportes de ventas y ganancias', corto: 'Reportes',
+    sub: 'Ventas y ganancias' },
+  { clave: 'gastos', etiqueta: 'Gastos', corto: 'Gastos', sub: 'Gastos del negocio' },
+  { clave: 'config', etiqueta: 'Configuración y contenido de la tienda', corto: 'Configuración',
+    sub: 'Ajustes y la página' },
 ];
 // Qué permiso abre cada pestaña. Usuarios no es un permiso: solo la dueña.
 const PERMISO_DE_TAB = { mayoristas: 'mayoristas', catalogos: 'mayoristas', reportes: 'reportes',
@@ -6881,21 +6894,26 @@ let tablaUsuarios = null;
 const USU_RE = /^[a-z0-9._-]{3,30}$/;
 
 // "Caja, Pagos, Compras": corto para que quepa en la tarjeta del teléfono.
+// Etiquetas chicas ("Caja", "Pagos"...): en la tarjeta del teléfono se leen de
+// un vistazo, mejor que una frase con comas.
 function usuResumen(permisos) {
   const tiene = PERMISOS.filter((p) => (permisos || []).includes(p.clave));
-  if (!tiene.length) return '<span class="usu-puede usu-puede--nada">Nada todavía</span>';
-  if (tiene.length === PERMISOS.length) return '<span class="usu-puede">Todo</span>';
-  return `<span class="usu-puede">${esc(tiene.map((p) => p.corto).join(', '))}</span>`;
+  if (!tiene.length) return '<span class="usu-chip usu-chip--nada">Nada todavía</span>';
+  if (tiene.length === PERMISOS.length) return '<span class="usu-chip usu-chip--todo">Todo</span>';
+  return `<span class="usu-chips">${tiene.map((p) =>
+    `<span class="usu-chip">${esc(p.corto)}</span>`).join('')}</span>`;
 }
 
-// Una casilla por permiso, con la etiqueta completa: es lo que Ailin lee para
-// decidir, así que dice qué abre cada una.
+// Los permisos en tarjetas tocables (tipo `opciones` de PPForm), dos por fila:
+// cada una dice qué abre, y caben los siete sin desplazarse en el teléfono.
+// Se probó partir el formulario en dos pestañas (datos / permisos), pero todo
+// cabe en una pantalla y así Ailin ve lo que marca antes de guardar.
 function usuCamposPermisos(actuales) {
-  return [{ id: 'p_titulo', tipo: 'nota', html: '<b>Qué puede ver</b> · marque una o varias' }]
-    .concat(PERMISOS.map((p) => ({ id: 'p_' + p.clave, tipo: 'si-no', etiqueta: p.etiqueta,
-                                   valor: (actuales || []).includes(p.clave) })));
+  return [{ id: 'permisos', tipo: 'opciones', etiqueta: 'Qué puede ver',
+            todos: true, valor: actuales || [], obligatorio: 'Marque al menos una cosa que pueda ver',
+            opciones: PERMISOS.map((p) => ({ v: p.clave, t: p.corto, sub: p.sub })) }];
 }
-const usuPermisosDe = (v) => PERMISOS.filter((p) => v['p_' + p.clave]).map((p) => p.clave);
+const usuPermisosDe = (v) => PERMISOS.map((p) => p.clave).filter((k) => (v.permisos || []).includes(k));
 const usuSinPermisos = (v) => (usuPermisosDe(v).length ? null
   : 'Marque al menos una cosa que pueda ver');
 

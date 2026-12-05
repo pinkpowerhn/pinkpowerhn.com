@@ -160,6 +160,8 @@ window.PPForm = (function () {
       // alAbrir(caja) corre una vez, con el formulario ya montado. Para lo que
       // el componente no cubre: un botón dentro de una nota, por ejemplo.
       alAbrir: null,
+      // alGuardar(valores) → promesa: ver alConfirmar más abajo.
+      alGuardar: null,
     }, opciones || {});
     const campos = cfg.campos.filter(Boolean);
     const montados = {};
@@ -205,10 +207,18 @@ window.PPForm = (function () {
         const el = primero && document.getElementById(`ppf-${primero}`);
         if (el && el.focus) el.focus();
       },
-      alConfirmar: (_caja, api) => {
+      alConfirmar: async (_caja, api) => {
         const v = leer(campos, montados);
         const problema = revisar(campos, v) || (cfg.validar && cfg.validar(v));
         if (problema) { api.avisar(problema); return false; }
+        // alGuardar(valores) guarda con la ventana todavía abierta: si el
+        // servidor dice que no ("Ese usuario ya existe"), el aviso sale ahí
+        // mismo y no se pierde lo escrito (5/12). Si lanza, la ventana muestra
+        // el mensaje y vuelve a habilitar el botón.
+        if (cfg.alGuardar) {
+          const r = await cfg.alGuardar(v);
+          return r === undefined ? v : r;
+        }
         return v;
       },
     });

@@ -25,7 +25,7 @@
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
 <script src="/js/ui-fecha.js?v=20261130b" defer></script>
-<script src="/js/ui-form.js?v=20261130b" defer></script>
+<script src="/js/ui-form.js?v=20261205a" defer></script>
 <script src="/js/ui-segmento.js?v=20261130b" defer></script>
 <script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
 <script src="/js/ui-modal.js?v=20261130b" defer></script>
@@ -369,6 +369,18 @@
   }
   .tab-panel { display: none; }
   .tab-panel.is-active { display: block; animation: tabIn 0.22s ease; }
+  /* Usuarios y permisos (5/12): cada colaboradora ve solo sus pestañas. El
+     atributo hidden solo no basta: .tab tiene display propio y le gana. */
+  .tabs .tab[hidden], .tabs.hidden { display: none; }
+  /* Sin permiso de caja el botón se vuelve invisible pero conserva su celda:
+     con display:none el logo se corría a la izquierda de la barra. */
+  .top #ir-caja.sin-permiso { visibility: hidden; pointer-events: none; }
+  .sin-acceso { max-width: 460px; margin: 2rem auto; text-align: center; }
+  .sin-acceso h2 { margin: 0 0 0.5rem; }
+  .sin-acceso p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.1rem; }
+  .usu-intro { margin: 0 0 1rem; color: var(--muted); font-size: 0.86rem; line-height: 1.5; }
+  .usu-puede { font-size: 0.8rem; color: var(--ink); line-height: 1.4; }
+  .usu-puede--nada { color: var(--muted); font-style: italic; }
   @keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
   /* ── Reportes ──
@@ -1269,7 +1281,7 @@
             <span class="cuenta__ini cuenta__ini--gr" id="cuenta-ini2">P</span>
             <div>
               <b id="cuenta-nom2">Cuenta</b>
-              <span>Administradora</span>
+              <span id="cuenta-rol">Administradora</span>
             </div>
           </div>
           <button class="cuenta__op" id="logout" type="button" role="menuitem">
@@ -1349,7 +1361,26 @@
         </svg>
         General
       </button>
+      <!-- Solo la dueña (5/12): nace escondida para que a una colaboradora no
+           se le asome ni un instante mientras se leen sus permisos. -->
+      <button class="tab" data-tab="usuarios" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <polyline points="9 12 11 14 15 10"></polyline>
+        </svg>
+        Usuarios
+      </button>
     </nav>
+
+    <!-- Un usuario sin nada habilitado (ni panel ni caja) no se queda viendo
+         una pantalla vacía: se le dice qué pasa y cómo salir (5/12). -->
+    <div class="card sin-acceso hidden" id="sin-acceso">
+      <h2>Todavía no tiene acceso</h2>
+      <p>Su usuario no tiene ninguna sección habilitada. Pídale a Ailin que le dé
+         permiso a lo que necesite y vuelva a entrar.</p>
+      <button class="btn" type="button" id="sin-acceso-salir">Cerrar sesión</button>
+    </div>
 
     <!-- TAB: Mayoristas (lista con buscador + paginación) -->
     <section class="tab-panel is-active" data-tab="mayoristas">
@@ -1758,6 +1789,16 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB: Usuarios (solo la dueña). Una cuenta para cada colaboradora y lo
+         que puede ver cada una (5/12). -->
+    <section class="tab-panel" data-tab="usuarios">
+      <div class="card">
+        <p class="usu-intro">Cree un usuario para cada colaboradora y marque qué puede ver.
+          Usted siempre ve todo y es la única que entra aquí.</p>
+        <div id="tabla-usuarios"></div>
+      </div>
+    </section>
   </div>
 
   <!-- MODAL: crear / editar mayorista (compartido) -->
@@ -1830,7 +1871,17 @@ async function api(path, opts = {}) {
     // a nadie, y si se queda chiquito en una esquina parece que sí se guardó.
     throw new Error('No se pudo conectar con el servidor. Intente de nuevo.');
   }
-  if (res.status === 401) { logout('vencida'); throw new Error('Sesión expirada'); }
+  if (res.status === 401) {
+    // Un usuario desactivado o borrado con la sesión abierta también da 401,
+    // con su propio mensaje (5/12): se le enseña ese en el login en vez de
+    // "su sesión venció", que no le explicaría por qué ya no puede entrar.
+    let d = ''; try { d = (await res.json()).detail || ''; } catch (_) {}
+    logout('vencida', /no tiene acceso/i.test(d) ? d : '');
+    throw new Error('Sesión expirada');
+  }
+  // Usuarios con permisos (5/12): el servidor bloquea lo que no le toca. El
+  // mensaje se fija aquí para que sea el mismo aunque venga sin detalle.
+  if (res.status === 403) throw new Error('Su usuario no tiene permiso para esto');
   if (!res.ok) {
     let d = 'Error'; try { d = (await res.json()).detail || d; } catch (_) {}
     throw new Error(d);
@@ -1838,12 +1889,120 @@ async function api(path, opts = {}) {
   return res.status === 204 ? null : res.json();
 }
 
+// ══ Quién entró y qué puede ver (5/12) ════════════════════════════════════
+// Antes Ailin y sus colaboradoras entraban con el mismo usuario y veían todo.
+// Ahora cada una tiene el suyo y Ailin marca qué puede ver. El servidor es el
+// que bloquea (403); aquí solo se esconde lo que no le toca, para que no vea
+// pestañas que le van a decir "no tiene permiso".
+const YO_KEY = 'pinkpower_admin_yo';
+// En el orden en que salen en el formulario (el del contrato con el servidor).
+const PERMISOS = [
+  { clave: 'caja', etiqueta: 'Caja (vender, cotizar y cobrar pendientes)', corto: 'Caja' },
+  { clave: 'pagos', etiqueta: 'Pagos pendientes (panel)', corto: 'Pagos' },
+  { clave: 'mayoristas', etiqueta: 'Mayoristas y catálogos', corto: 'Mayoristas' },
+  { clave: 'compras', etiqueta: 'Compras', corto: 'Compras' },
+  { clave: 'reportes', etiqueta: 'Reportes de ventas y ganancias', corto: 'Reportes' },
+  { clave: 'gastos', etiqueta: 'Gastos', corto: 'Gastos' },
+  { clave: 'config', etiqueta: 'Configuración y contenido de la tienda', corto: 'Configuración' },
+];
+// Qué permiso abre cada pestaña. Usuarios no es un permiso: solo la dueña.
+const PERMISO_DE_TAB = { mayoristas: 'mayoristas', catalogos: 'mayoristas', reportes: 'reportes',
+                         pagos: 'pagos', gastos: 'gastos', compras: 'compras', general: 'config' };
+// "La primera permitida" es la primera que se VE en la barra, no la de la lista.
+const ordenTabs = () => [...document.querySelectorAll('.tabs .tab')].map((t) => t.dataset.tab);
+
+function leerYo() {
+  try { const y = JSON.parse(localStorage.getItem(YO_KEY) || 'null'); return y && y.usuario ? y : null; }
+  catch (_) { return null; }
+}
+let yo = leerYo();
+
+// Un servidor viejo (sin usuarios) no manda duena/permisos: esa sesión es la
+// única que existía, la de Ailin, así que se toma como dueña. Lo que no le
+// toque igual lo bloquea el servidor.
+function guardarYo(d) {
+  const duena = d.duena === undefined ? true : !!d.duena;
+  yo = {
+    usuario: d.usuario || localStorage.getItem(USER_KEY) || '',
+    nombre: d.nombre || d.usuario || localStorage.getItem(USER_KEY) || '',
+    duena,
+    permisos: duena ? PERMISOS.map((p) => p.clave)
+                    : (Array.isArray(d.permisos) ? d.permisos : []),
+  };
+  try {
+    localStorage.setItem(YO_KEY, JSON.stringify(yo));
+    if (yo.usuario) localStorage.setItem(USER_KEY, yo.usuario);
+  } catch (_) {}
+  return yo;
+}
+
+const puede = (clave) => !!yo && (yo.duena || yo.permisos.includes(clave));
+const tabPermitida = (tab) => !!yo && (tab === 'usuarios' ? yo.duena : puede(PERMISO_DE_TAB[tab]));
+
+// Pide al servidor los permisos al día: si Ailin cambió algo, se ve sin tener
+// que volver a entrar. Si el servidor todavía no conoce /admin/yo (404), se
+// sigue con lo que hay; un 401 ya lo maneja api() mandando al login.
+let yoPedido = 0;
+async function traerYo() {
+  yoPedido = Date.now();
+  try {
+    return guardarYo(await api('/admin/yo'));
+  } catch (ex) {
+    if (!token) return null;
+    if (!yo) guardarYo({ usuario: localStorage.getItem(USER_KEY) || '' });
+    return yo;
+  }
+}
+
 // ── Menú de la cuenta ──
+// Lo que se ve es el nombre de quien entró (discreto: en el teléfono solo la
+// inicial; el nombre completo al abrir el menú).
 function pintarCuenta() {
-  const nombre = localStorage.getItem(USER_KEY) || 'Cuenta';
+  const nombre = (yo && yo.nombre) || localStorage.getItem(USER_KEY) || 'Cuenta';
   const inicial = nombre.trim().charAt(0) || 'P';
   ['cuenta-nom', 'cuenta-nom2'].forEach(id => { const e = $(id); if (e) e.textContent = nombre; });
   ['cuenta-ini', 'cuenta-ini2'].forEach(id => { const e = $(id); if (e) e.textContent = inicial; });
+  const rol = $('cuenta-rol');
+  if (rol) rol.textContent = !yo || yo.duena ? 'Administradora' : 'Colaboradora';
+  const btn = $('cuenta-btn');
+  if (btn) btn.title = 'Conectada: ' + nombre;
+}
+
+// Esconde lo que no le toca y la deja en una pestaña que sí puede ver.
+// Devuelve false si no hay panel para ella (se fue a la caja o no tiene nada).
+function aplicarPermisos(provisional) {
+  pintarCuenta();
+  document.querySelectorAll('.tabs .tab').forEach((t) => { t.hidden = !tabPermitida(t.dataset.tab); });
+  $('ir-caja').classList.toggle('sin-permiso', !puede('caja'));
+  // La pestaña que venía abierta (Mayoristas, de fábrica) se apaga ya si no le
+  // toca, para que no se asome vacía mientras se abre la suya.
+  document.querySelectorAll('.tab-panel.is-active').forEach((p) => {
+    if (!tabPermitida(p.dataset.tab)) p.classList.remove('is-active');
+  });
+  const permitidas = ordenTabs().filter(tabPermitida);
+  const nada = !permitidas.length;
+  document.querySelector('.tabs').classList.toggle('hidden', nada);
+  $('sin-acceso').classList.toggle('hidden', !nada || puede('caja'));
+  if (nada) {
+    document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('is-active'));
+    // Solo vende: el panel no le sirve, va directo a la caja.
+    // (Con lo guardado de antes todavía no: se espera a que el servidor confirme.)
+    if (puede('caja') && !provisional) { location.replace('/caja/'); }
+    return false;
+  }
+  bordesTabs();
+  return true;
+}
+
+// La pestaña abierta tiene que ser una permitida; si no, la primera que sí.
+function asegurarTabPermitida() {
+  const activa = (document.querySelector('.tab.is-active') || {}).dataset;
+  const actual = activa && activa.tab;
+  if (actual && tabPermitida(actual)) return;
+  const primera = ordenTabs().find(tabPermitida);
+  if (!primera) return;
+  setTab(primera, true);
+  irA([primera], true);
 }
 
 document.addEventListener('click', (e) => {
@@ -1895,12 +2054,19 @@ $('login-form').addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error('Usuario o contraseña incorrectos');
     $('login-aviso').classList.add('hidden');
     const data = await res.json();
+    const antes = localStorage.getItem(USER_KEY) || '';
     token = data.token; localStorage.setItem(TOKEN_KEY, token);
-    // El nombre se guarda para el menu de la cuenta (el login es el unico
-    // momento en que el servidor lo dice).
-    if (data.usuario) localStorage.setItem(USER_KEY, data.usuario);
-    pintarCuenta();
-    show('panel'); loadAll();
+    // El usuario, el nombre y los permisos se guardan para el menú de la
+    // cuenta y para saber qué pestañas enseñar (5/12).
+    guardarYo(data);
+    // Si entró otra persona en esta misma ventana, las pestañas que ya se
+    // habían cargado tienen datos de la anterior: se empieza de cero.
+    const cargoAlgo = tablaMayoristas || tablaPagos || repRango || gasRango || comArrancada || tablaUsuarios;
+    if (cargoAlgo && antes && antes.toLowerCase() !== String(yo.usuario).toLowerCase()) {
+      location.reload();
+      return;
+    }
+    arrancarPanel(true);
   } catch (ex) {
     msg.textContent = ex.message; msg.classList.remove('hidden');
   } finally {
@@ -1912,9 +2078,11 @@ $('login-form').addEventListener('submit', async (e) => {
 // golpe y parecía un error. Ahora sale "Cerrando sesión…" un momento y el
 // login dice que la sesión se cerró. Si fue porque venció (401), lo dice así.
 let saliendo = false;
-function logout(motivo) {
+function logout(motivo, texto) {
   const vencida = motivo === 'vencida';
   token = null; localStorage.removeItem(TOKEN_KEY);
+  // Los permisos son de esta sesión: quien entre después trae los suyos.
+  try { localStorage.removeItem(YO_KEY); } catch (_) {}
   const menu = $('cuenta-menu');
   if (menu) { menu.hidden = true; $('cuenta-btn').setAttribute('aria-expanded', 'false'); }
   const terminar = () => {
@@ -1922,7 +2090,7 @@ function logout(motivo) {
     show('login');
     window.scrollTo(0, 0);
     const aviso = $('login-aviso');
-    aviso.textContent = vencida ? 'Su sesión venció. Vuelva a entrar, por favor.'
+    aviso.textContent = texto ? texto : vencida ? 'Su sesión venció. Vuelva a entrar, por favor.'
                                 : 'Cerró sesión. ¡Hasta pronto!';
     aviso.className = 'msg ' + (vencida ? 'msg--err' : 'msg--ok');
     $('l-pass').value = '';
@@ -1934,6 +2102,7 @@ function logout(motivo) {
   setTimeout(terminar, 900);
 }
 $('logout').addEventListener('click', () => logout());
+$('sin-acceso-salir').addEventListener('click', () => logout());
 
 // ── Tabs ──
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
@@ -1973,7 +2142,7 @@ function bordesTabs() {
 // Recargar deja a uno donde estaba, y el botón de volver del teléfono va a la
 // pantalla anterior en vez de salirse del panel.
 const TABS_VALIDAS = ['mayoristas', 'catalogos', 'reportes', 'pagos', 'gastos',
-                      'compras', 'general'];
+                      'compras', 'general', 'usuarios'];
 let aplicandoRuta = false;
 
 const rutaPartes = () =>
@@ -1996,10 +2165,13 @@ function irA(partes, reemplazar) {
 async function aplicarRuta() {
   const [tab, vista, id] = rutaPartes();
   // Una dirección que no existe no se deja en la barra diciendo mentiras: se
-  // corrige a la pantalla que de verdad quedó abierta.
-  if (!TABS_VALIDAS.includes(tab)) {
-    setTab('mayoristas', true);
-    irA(['mayoristas'], true);
+  // corrige a la pantalla que de verdad quedó abierta. Lo mismo si es una
+  // pestaña que este usuario no puede ver (5/12): va a la primera que sí.
+  if (!TABS_VALIDAS.includes(tab) || !tabPermitida(tab)) {
+    const primera = ordenTabs().find(tabPermitida);
+    if (!primera) return;
+    setTab(primera, true);
+    irA([primera], true);
     return;
   }
   setTab(tab, true);
@@ -2041,6 +2213,7 @@ function setTab(name, desdeRuta) {
   if (name === 'pagos') pagIniciar();
   if (name === 'gastos') gasIniciar();
   if (name === 'compras') comIniciar();
+  if (name === 'usuarios') usuIniciar();
 }
 
 // ── Datos ──
@@ -2051,7 +2224,9 @@ async function loadAll() {
     setDiasUI(cfg.catalogo_dias);
     setCatalogoHabUI(cfg.catalogo_habilitado !== false);
     setOcultarUI(!!cfg.ocultar_agotados);
-    await reloadCuentas();
+    // La lista de mayoristas solo si las puede ver: si no, el servidor
+    // contesta 403 y saldría un aviso rojo nada más entrar (5/12).
+    if (puede('mayoristas')) await reloadCuentas();
   } catch (ex) { panelMsg(ex.message, false); }
 }
 
@@ -2905,6 +3080,7 @@ async function repBajar(formato) {
     const res = await fetch(`${API}/admin/reportes/excel?desde=${desde}&hasta=${hasta}&formato=${formato}`,
                             { headers: { 'Authorization': 'Bearer ' + token } });
     if (res.status === 401) { logout('vencida'); return; }
+    if (res.status === 403) throw new Error('Su usuario no tiene permiso para esto');
     if (!res.ok) throw new Error('No se pudo armar el reporte');
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
@@ -6698,6 +6874,223 @@ function gasIniciar() {
   gasCargar();
 }
 
+// ══ Usuarios del panel (solo la dueña, 5/12) ═════════════════════════════
+// Ailin crea una cuenta para cada colaboradora y marca qué puede ver. El
+// servidor guarda y hace cumplir; aquí se administra la lista.
+let tablaUsuarios = null;
+const USU_RE = /^[a-z0-9._-]{3,30}$/;
+
+// "Caja, Pagos, Compras": corto para que quepa en la tarjeta del teléfono.
+function usuResumen(permisos) {
+  const tiene = PERMISOS.filter((p) => (permisos || []).includes(p.clave));
+  if (!tiene.length) return '<span class="usu-puede usu-puede--nada">Nada todavía</span>';
+  if (tiene.length === PERMISOS.length) return '<span class="usu-puede">Todo</span>';
+  return `<span class="usu-puede">${esc(tiene.map((p) => p.corto).join(', '))}</span>`;
+}
+
+// Una casilla por permiso, con la etiqueta completa: es lo que Ailin lee para
+// decidir, así que dice qué abre cada una.
+function usuCamposPermisos(actuales) {
+  return [{ id: 'p_titulo', tipo: 'nota', html: '<b>Qué puede ver</b> · marque una o varias' }]
+    .concat(PERMISOS.map((p) => ({ id: 'p_' + p.clave, tipo: 'si-no', etiqueta: p.etiqueta,
+                                   valor: (actuales || []).includes(p.clave) })));
+}
+const usuPermisosDe = (v) => PERMISOS.filter((p) => v['p_' + p.clave]).map((p) => p.clave);
+const usuSinPermisos = (v) => (usuPermisosDe(v).length ? null
+  : 'Marque al menos una cosa que pueda ver');
+
+function usuFallo(titulo, ex) {
+  PPModal.abrir({ titulo, cuerpo: `<p class="ppform__nota">${esc(ex.message)}</p>`,
+                  confirmar: 'Entendido', cancelar: null, ancho: 420 });
+}
+
+function usuIniciar() {
+  if (tablaUsuarios) return;
+  tablaUsuarios = PPTabla.crear($('tabla-usuarios'), {
+    porPagina: 12,
+    buscarTexto: 'Buscar por nombre o usuario',
+    vacio: 'Todavía no hay usuarios. Cree uno para cada colaboradora.',
+    accionPrincipal: { texto: '＋ Nuevo usuario', al: usuNuevo },
+    columnas: [
+      { clave: 'nombre', titulo: 'Nombre', principal: true },
+      { clave: 'usuario', titulo: 'Usuario' },
+      { titulo: 'Puede ver', html: (r) => usuResumen(r.permisos) },
+      { titulo: 'Estado', html: (r) => `<span class="pill ${r.activo ? 'pill--on' : 'pill--off'}">${
+        r.activo ? 'Activa' : 'Inactiva'}</span>` },
+    ],
+    filtros: [
+      { clave: 'activo', titulo: 'Estado',
+        opciones: [{ v: 'si', t: 'Activas' }, { v: 'no', t: 'Inactivas' }],
+        aplica: (r, v) => (v === 'si' ? !!r.activo : !r.activo) },
+    ],
+    buscar: (r, t) => [r.nombre, r.usuario].some((x) => String(x || '').toLowerCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').includes(t)),
+    alTocarFila: (r) => usuEditar(r),
+    acciones: (r) => [
+      { texto: 'Editar nombre y permisos', al: () => usuEditar(r) },
+      { texto: 'Cambiar contraseña', al: () => usuClave(r) },
+      { texto: r.activo ? 'Desactivar' : 'Activar', peligro: !!r.activo, al: () => usuEstado(r) },
+      { texto: 'Eliminar', peligro: true, al: () => usuEliminar(r) },
+    ],
+  });
+  usuCargar();
+}
+
+async function usuCargar() {
+  if (!tablaUsuarios) return;
+  tablaUsuarios.cargando();
+  try {
+    const r = await api('/admin/usuarios');
+    tablaUsuarios.datos((r && r.usuarios) || []);
+  } catch (ex) {
+    tablaUsuarios.datos([]);
+    panelMsg(ex.message, false);
+  }
+}
+
+async function usuNuevo() {
+  const hecho = await PPForm.abrir({
+    titulo: 'Nuevo usuario',
+    sub: 'Para una colaboradora. Con esto entra al panel o a la caja.',
+    confirmar: 'Crear usuario',
+    ancho: 480,
+    campos: [
+      { id: 'usuario', tipo: 'texto', etiqueta: 'Usuario', ayuda: 'para entrar', max: 30,
+        placeholder: 'Ej: karla', obligatorio: 'Escriba el usuario con el que va a entrar' },
+      { id: 'nombre', tipo: 'texto', etiqueta: 'Nombre', ayuda: 'el que se ve en los pedidos', max: 60,
+        placeholder: 'Ej: Karla', obligatorio: 'Escriba su nombre' },
+      { id: 'password', tipo: 'texto', etiqueta: 'Contraseña', max: 80,
+        placeholder: 'Mínimo 6 caracteres', obligatorio: 'Escriba una contraseña' },
+    ].concat(usuCamposPermisos([])),
+    validar: (v) => {
+      if (!USU_RE.test(v.usuario.toLowerCase())) {
+        return 'El usuario lleva de 3 a 30 letras o números, sin espacios ni tildes (puede usar . _ -)';
+      }
+      if (v.password.length < 6) return 'La contraseña debe tener al menos 6 caracteres';
+      return usuSinPermisos(v);
+    },
+    // Se guarda con la ventana abierta: si el usuario ya existe, el aviso sale
+    // ahí y no se pierde lo escrito.
+    alGuardar: (v) => api('/admin/usuarios', { method: 'POST', body: JSON.stringify({
+      usuario: v.usuario.toLowerCase(), nombre: v.nombre, password: v.password,
+      permisos: usuPermisosDe(v) }) }),
+  });
+  if (!hecho) return;
+  panelMsg(`Usuario "${hecho.usuario || ''}" creado.`);
+  usuCargar();
+}
+
+async function usuEditar(r) {
+  const hecho = await PPForm.abrir({
+    titulo: 'Editar usuario',
+    sub: `Entra como ${r.usuario}`,
+    ancho: 480,
+    campos: [
+      { id: 'nombre', tipo: 'texto', etiqueta: 'Nombre', max: 60, valor: r.nombre || '',
+        obligatorio: 'Escriba su nombre' },
+    ].concat(usuCamposPermisos(r.permisos)),
+    validar: usuSinPermisos,
+    alGuardar: (v) => api(`/admin/usuarios/${encodeURIComponent(r.usuario)}`, {
+      method: 'PATCH', body: JSON.stringify({ nombre: v.nombre, permisos: usuPermisosDe(v) }) }),
+  });
+  if (!hecho) return;
+  panelMsg(`Cambios de "${r.usuario}" guardados.`);
+  usuCargar();
+}
+
+async function usuClave(r) {
+  const hecho = await PPForm.abrir({
+    titulo: 'Nueva contraseña',
+    sub: `Para ${r.nombre || r.usuario} (${r.usuario})`,
+    ancho: 420,
+    campos: [
+      { id: 'clave', tipo: 'texto', etiqueta: 'Contraseña', max: 80,
+        placeholder: 'Mínimo 6 caracteres', obligatorio: 'Escriba la contraseña' },
+    ],
+    validar: (v) => (v.clave.length < 6 ? 'Debe tener al menos 6 caracteres' : null),
+    alGuardar: (v) => api(`/admin/usuarios/${encodeURIComponent(r.usuario)}`, {
+      method: 'PATCH', body: JSON.stringify({ password: v.clave }) }),
+  });
+  if (hecho) panelMsg(`Contraseña de "${r.usuario}" actualizada.`);
+}
+
+async function usuEstado(r) {
+  const nuevo = !r.activo;
+  if (!nuevo) {
+    const si = await PPModal.confirmar({
+      titulo: `¿Desactivar a "${r.nombre || r.usuario}"?`,
+      cuerpo: '<p class="ppform__nota">No podrá entrar al panel ni a la caja hasta que la '
+        + 'vuelva a activar. Si tiene la sesión abierta, se le cierra.</p>',
+      confirmar: 'Sí, desactivar', peligro: true,
+    });
+    if (!si) return;
+  }
+  try {
+    await api(`/admin/usuarios/${encodeURIComponent(r.usuario)}`, {
+      method: 'PATCH', body: JSON.stringify({ activo: nuevo }) });
+    panelMsg(`Usuario "${r.usuario}" ${nuevo ? 'activado' : 'desactivado'}.`);
+    usuCargar();
+  } catch (ex) { usuFallo(nuevo ? 'No se pudo activar' : 'No se pudo desactivar', ex); }
+}
+
+async function usuEliminar(r) {
+  const si = await PPModal.confirmar({
+    titulo: `¿Eliminar a "${r.nombre || r.usuario}"?`,
+    cuerpo: `<p class="ppform__nota">El usuario <b>${esc(r.usuario)}</b> se borra por completo y ya `
+      + 'no podrá entrar. Lo que vendió o cobró queda registrado con su nombre. '
+      + 'Si solo quiere quitarle el acceso por un tiempo, mejor desactívelo.</p>',
+    confirmar: 'Sí, eliminar', peligro: true,
+  });
+  if (!si) return;
+  try {
+    await api(`/admin/usuarios/${encodeURIComponent(r.usuario)}`, { method: 'DELETE' });
+    panelMsg(`Usuario "${r.usuario}" eliminado.`);
+    usuCargar();
+  } catch (ex) { usuFallo('No se pudo eliminar', ex); }
+}
+
+// ══ Arranque con sesión (5/12) ════════════════════════════════════════════
+// Primero se sabe quién es y qué puede ver; después se carga solo lo suyo.
+// Lo guardado de la vez anterior sirve para pintar la barra al instante, pero
+// no se carga nada hasta que el servidor confirme: si Ailin le quitó algo,
+// abrir esa pestaña con lo viejo daba un 403 nada más entrar. Recién salido
+// del login no hace falta preguntar: el login ya lo dijo.
+const alListo = (fn) => (document.readyState === 'loading'
+  ? document.addEventListener('DOMContentLoaded', fn) : fn());
+
+async function arrancarPanel(recienEntro) {
+  show('panel');
+  if (yo) aplicarPermisos(true);
+  else document.querySelector('.tabs').classList.add('hidden');
+  if (!recienEntro) {
+    await traerYo();
+    if (!token) return;
+  }
+  if (!aplicarPermisos()) return;
+  loadAll();
+  // Si la dirección trae algo, se va para allá; si no, a la primera pestaña
+  // permitida. Se espera a que carguen los componentes (van con defer, o sea
+  // justo antes de DOMContentLoaded): sin eso, el conmutador de vistas todavía
+  // no existe y la ficha no se abría al recargar.
+  alListo(() => {
+    if (rutaPartes().length) aplicarRuta();
+    else asegurarTabPermitida();
+  });
+}
+
+// Vuelve a pedir los permisos y, si cambiaron, reacomoda las pestañas.
+async function refrescarYo() {
+  const antes = JSON.stringify(yo);
+  await traerYo();
+  if (!token || JSON.stringify(yo) === antes) return;
+  if (!aplicarPermisos()) return;
+  alListo(asegurarTabPermitida);
+  // Le acaban de dar Mayoristas: la lista no se pidió al arrancar.
+  if (puede('mayoristas') && !tablaMayoristas) {
+    reloadCuentas().catch((ex) => panelMsg(ex.message, false));
+  }
+}
+
 pintarCuenta();
 (() => {
   const barra = document.querySelector('.tabs');
@@ -6713,24 +7106,15 @@ if (token && sesionVencida(token)) logout('vencida');
 // una sesión muerta.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && token && sesionVencida(token)) logout('vencida');
+  // Al volver al panel (el teléfono lo deja abierto días) se revisan los
+  // permisos, a lo sumo una vez por minuto: si Ailin cambió algo, se ve (5/12).
+  else if (!document.hidden && token && yo && Date.now() - yoPedido > 60000) refrescarYo();
 });
 $('ir-caja').addEventListener('click', (e) => {
   if (token && sesionVencida(token)) { e.preventDefault(); logout('vencida'); }
 });
 if (token) {
-  show('panel');
-  loadAll();
-  // Si la dirección trae algo, se va para allá; si no, queda en Mayoristas.
-  // Se espera a que carguen los componentes (van con defer, o sea justo antes
-  // de DOMContentLoaded): sin eso, el conmutador de vistas todavía no existe y
-  // la ficha no se abría al recargar.
-  if (rutaPartes().length) {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', aplicarRuta);
-    } else {
-      aplicarRuta();
-    }
-  }
+  arrancarPanel();
 } else {
   show('login');
 }

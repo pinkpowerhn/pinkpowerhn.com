@@ -25,6 +25,46 @@ const TIENDA = {
 const TOKEN_KEY = 'pinkpower_admin_token';
 let token = localStorage.getItem(TOKEN_KEY);
 
+// Quién entró y qué puede ver (5/12). Ailin ya no es la única: cada
+// colaboradora tiene su usuario y la dueña elige qué abre cada una. Se guarda lo
+// que devuelve el login ({usuario, nombre, duena, permisos}) para poder decidir
+// sin esperar al servidor si /admin/yo no contesta (mala señal en la tienda).
+const PERFIL_KEY = 'pinkpower_admin_yo';
+const USER_KEY = 'pinkpower_admin_usuario';   // el mismo que guarda el panel
+let perfil = leerPerfil();
+
+function leerPerfil() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PERFIL_KEY) || 'null');
+    return p && typeof p === 'object' ? p : null;
+  } catch (_) { return null; }
+}
+
+function guardarPerfil(p) {
+  if (!p || typeof p !== 'object') return;
+  perfil = {
+    usuario: p.usuario || '', nombre: p.nombre || p.usuario || '',
+    duena: !!p.duena, permisos: Array.isArray(p.permisos) ? p.permisos : [],
+  };
+  try {
+    localStorage.setItem(PERFIL_KEY, JSON.stringify(perfil));
+    if (perfil.usuario) localStorage.setItem(USER_KEY, perfil.usuario);
+  } catch (_) { /* en privado: se queda en memoria y la caja sigue */ }
+}
+
+function olvidarPerfil() {
+  perfil = null;
+  try { localStorage.removeItem(PERFIL_KEY); } catch (_) {}
+}
+
+// ¿Puede abrir la caja? Sin perfil conocido (una sesión de antes del cambio y
+// sin señal para preguntar) se deja pasar: hasta hoy todas entraban, y el
+// servidor igual bloquea con 403 lo que no le toca.
+function puedeCaja(p) {
+  if (!p) return true;
+  return !!p.duena || (Array.isArray(p.permisos) && p.permisos.includes('caja'));
+}
+
 // ¿La sesión ya venció? La llave trae adentro hasta cuándo vale (dura 12
 // horas). Se mira aquí para no abrir la pantalla con una llave muerta: el
 // panel seguía abierto en el teléfono desde el día anterior y, al pasar a la
@@ -214,6 +254,7 @@ async function api(path, opts = {}) {
     // La venta armada NO se pierde: queda en memoria y vuelve tras el login.
     token = null;
     localStorage.removeItem(TOKEN_KEY);
+    olvidarPerfil();
     mostrarLogin('vencida');
     throw new Error('Sesión expirada');
   }
@@ -226,6 +267,18 @@ async function api(path, opts = {}) {
     const err = new Error(typeof detalle === 'string' ? detalle : 'Error');
     err.status = res.status;
     err.detalle = detalle;
+    // 403 = la sesión sirve, pero a este usuario no le toca eso (5/12). No se
+    // cierra la sesión como con el 401: se dice por qué y se sigue en la caja.
+    // El aviso flota por encima de los modales, así que se ve aunque haya uno
+    // abierto. Y se vuelve a preguntar quién es: si la dueña le quitó la caja
+    // mientras tanto, se cambia a la pantalla de "sin acceso".
+    if (res.status === 403) {
+      if (typeof detalle !== 'string' || detalle === 'Error' || detalle === 'Forbidden') {
+        err.message = 'Su usuario no tiene permiso para esto';
+      }
+      flash(err.message, 'mal');
+      revisarPermisos();
+    }
     throw err;
   }
   return res.status === 204 ? null : res.json();
@@ -239,6 +292,7 @@ function mostrarLogin(motivo) {
   document.documentElement.classList.remove('con-sesion');
   $('login-view').classList.remove('hidden');
   $('caja-view').classList.add('hidden');
+  $('sin-acceso-view').classList.add('hidden');
   if (motivo === 'vencida') {
     const msg = $('login-msg');
     msg.textContent = 'Su sesión venció (dura 12 horas). Vuelva a entrar, por favor.';
@@ -250,7 +304,89 @@ function mostrarLogin(motivo) {
 function mostrarCaja() {
   document.documentElement.classList.remove('con-sesion');
   $('login-view').classList.add('hidden');
+  $('sin-acceso-view').classList.add('hidden');
   $('caja-view').classList.remove('hidden');
+  pintarQuien();
+}
+
+// Entró bien, pero la dueña no le dio la caja (5/12). No se abre nada de la
+// caja (ni catálogo ni relojes): solo el aviso, el camino al panel y salir.
+// También quita la marca `con-sesion`, o el círculo de "cargando" se queda
+// tapando la pantalla para siempre.
+function mostrarSinAcceso() {
+  document.documentElement.classList.remove('con-sesion');
+  $('login-view').classList.add('hidden');
+  $('caja-view').classList.add('hidden');
+  // Si le quitaron la caja con una ventana abierta (Ventas, un recibo…), esa
+  // ventana quedaba encima del aviso. Se cierran todas; el observador de
+  // ventanas suelta solo el bloqueo del fondo.
+  document.querySelectorAll('.modal-fondo').forEach((m) => m.remove());
+  if (camara) cerrarCamara();
+  const quien = $('sin-acceso-quien');
+  const nombre = perfil && (perfil.nombre || perfil.usuario);
+  quien.textContent = nombre ? `Entró como ${nombre}.` : '';
+  quien.classList.toggle('hidden', !nombre);
+  $('sin-acceso-view').classList.remove('hidden');
+}
+
+// "Atiende: Karla" en la barra de arriba, para saber de un vistazo con qué
+// usuario se está vendiendo (la venta queda a su nombre).
+function pintarQuien() {
+  const el = $('top-quien');
+  if (!el) return;
+  const nombre = perfil && (perfil.nombre || perfil.usuario);
+  el.hidden = !nombre;
+  el.title = nombre ? `Atiende: ${nombre}` : '';
+  const b = el.querySelector('b');
+  if (b) b.textContent = nombre || '';
+}
+
+// Cerrar la sesión a propósito (desde la pantalla de sin acceso): se borra
+// todo lo de la sesión para que otra persona pueda entrar con su usuario.
+function salir() {
+  token = null;
+  try { localStorage.removeItem(TOKEN_KEY); } catch (_) {}
+  olvidarPerfil();
+  $('login-msg').classList.add('hidden');
+  $('l-user').value = '';
+  mostrarLogin();
+}
+$('sin-acceso-salir').addEventListener('click', salir);
+
+// Los permisos al día al abrir (5/12): si la dueña cambió algo, se nota sin
+// volver a entrar. Si /admin/yo no contesta (sin señal, o el servidor todavía
+// no lo tiene) se sigue con lo guardado del login: la caja no se puede quedar
+// trabada en el círculo de carga. Un 401 ya lo atiende api() (vuelve al login).
+async function traerPerfil() {
+  const espera = new Promise((_, no) => setTimeout(() => no(new Error('tarda')), 6000));
+  try {
+    const yo = await Promise.race([api('/admin/yo'), espera]);
+    if (yo && typeof yo === 'object' && (yo.usuario || yo.permisos)) guardarPerfil(yo);
+  } catch (err) {
+    if (err && err.message === 'Sesión expirada') throw err;
+  }
+  return perfil;
+}
+
+async function entrar() {
+  try {
+    await traerPerfil();
+  } catch (_) { return; }   // la sesión venció: ya está el login a la vista
+  if (!token) return;
+  if (puedeCaja(perfil)) arrancar();
+  else mostrarSinAcceso();
+}
+
+// Tras un 403: ¿le quitaron la caja? Una vez cada 30 s como mucho, para no
+// preguntar en cada llamada que falle.
+let ultimaRevision = 0;
+async function revisarPermisos() {
+  if (Date.now() - ultimaRevision < 30000) return;
+  ultimaRevision = Date.now();
+  await traerPerfil().catch(() => {});
+  if (!token) return;
+  if (!puedeCaja(perfil)) mostrarSinAcceso();
+  else pintarQuien();
 }
 
 $('login-form').addEventListener('submit', async (e) => {
@@ -269,8 +405,13 @@ $('login-form').addEventListener('submit', async (e) => {
     const data = await res.json();
     token = data.token;
     localStorage.setItem(TOKEN_KEY, token);
+    // El login ya trae quién es y qué puede: no hace falta preguntar /admin/yo.
+    // Si es otra persona que la de antes, lo de antes se olvida.
+    olvidarPerfil();
+    if (data.permisos || data.nombre || data.duena !== undefined) guardarPerfil(data);
     $('l-pass').value = '';
-    arrancar();
+    if (puedeCaja(perfil)) arrancar();
+    else mostrarSinAcceso();
   } catch (err) {
     msg.textContent = err.message || 'No se pudo entrar';
     msg.classList.remove('hidden');
@@ -4865,15 +5006,18 @@ function arrancar() {
     relojesPuestos = true;
     // Lo cambiado hace poco: son 0,3 s contra los 17 que cuesta el catálogo
     // entero, así que se puede preguntar cada minuto.
-    setInterval(repasarNovedades, 60000);
+    // Solo con la caja a la vista (5/12): si después se cerró la sesión o se
+    // quedó sin permiso, los relojes seguían llamando y cada 403 sacaba un aviso.
+    const cajaVisible = () => !$('caja-view').classList.contains('hidden');
+    setInterval(() => { if (cajaVisible()) repasarNovedades(); }, 60000);
     // Y al volver a la caja, de una. Es justo el momento: fue a Shopify a
     // subir la cantidad de lo que acaba de llegar y vuelve a cobrarlo.
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) repasarNovedades();
+      if (!document.hidden && cajaVisible()) repasarNovedades();
     });
     // El catálogo entero, de vez en cuando: es el único que se entera de lo
     // que desapareció de Shopify sin dejar rastro.
-    setInterval(repasarCatalogo, 600000);
+    setInterval(() => { if (cajaVisible()) repasarCatalogo(); }, 600000);
   }
   if (recuperada) {
     setTimeout(() => flash('Retomamos la venta que tenías a medias', 'ok'), 800);
@@ -4883,9 +5027,12 @@ function arrancar() {
 if (token && sesionVencida(token)) {
   token = null;
   localStorage.removeItem(TOKEN_KEY);
+  olvidarPerfil();
   mostrarLogin('vencida');
 } else if (token) {
-  arrancar();
+  // Antes de abrir, quién es y qué puede (5/12). Mientras tanto se ve el
+  // círculo de carga (`con-sesion`), no el login ni la caja.
+  entrar();
 } else {
   mostrarLogin();
 }

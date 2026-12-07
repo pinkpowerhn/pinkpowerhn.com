@@ -60,6 +60,11 @@
   .fila--total span { color: var(--tinta); font-weight: 700; font-size: 0.66rem;
                       letter-spacing: 0.16em; text-transform: uppercase; }
   .fila--total b { font-size: 1.5rem; color: var(--pink-dk); }
+  .fila--estado { align-items: center; }
+  .estado { font-size: 0.82rem; font-weight: 700; padding: 0.22rem 0.7rem; border-radius: 999px; }
+  .estado--pagado { color: #157a43; background: #e6f6ec; }
+  .estado--parcial { color: #9a4b00; background: #fff2dc; }
+  .estado--pendiente { color: #b3261e; background: #fdeceb; }
   .fila--pend span { color: #9a4b00; font-weight: 700; }
   .fila--pend b { color: #9a4b00; }
 
@@ -146,6 +151,18 @@ function fecha(iso) {
 
 // De las ventas viejas no se guardaba la forma de pago, asi que ahi se dice al
 // menos si quedo pagada: un "· pendiente" suelto no significaba nada.
+// El estado del pago, de un vistazo debajo del total (Ailin, 7/12): pagado,
+// abono parcial (pagó una parte y queda saldo) o pendiente (no ha pagado nada:
+// crédito, contra entrega).
+function estadoDePago(r) {
+  const total = Number(r.total) || 0, pend = Number(r.pendiente) || 0;
+  if (pend > 0.009 && pend < total - 0.009) return 'parcial';
+  if (pend > 0.009 || r.pagado === false) return 'pendiente';
+  return 'pagado';
+}
+const ESTADO_TEXTO = { pagado: '✓ Pagado', parcial: 'Abono parcial',
+                       pendiente: 'Pendiente de pago' };
+
 function textoDePago(r) {
   // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
   // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
@@ -211,6 +228,8 @@ function pintar(r) {
         ${r.flete && r.flete.monto > 0
           ? `<div class="fila"><span>${esc(r.flete.titulo)}</span><b>${L(r.flete.monto)}</b></div>` : ''}
         <div class="fila fila--total"><span>Total</span><b>${L(r.total)}</b></div>
+        ${r.cotizacion ? '' : `<div class="fila fila--estado"><span>Estado</span><b class="estado estado--${
+          estadoDePago(r)}">${ESTADO_TEXTO[estadoDePago(r)]}</b></div>`}
         ${r.recibido ? `<div class="fila"><span>Recibido</span><b>${L(r.recibido)}</b></div>` : ''}
         ${r.cambio ? `<div class="fila"><span>Cambio</span><b>${L(r.cambio)}</b></div>` : ''}
         ${(r.pagos && r.pagos.length > 1 ? r.pagos : []).map((p) =>

@@ -20,6 +20,16 @@ function fecha(iso) {
     + ' · ' + d.toLocaleTimeString('es-HN', { hour: '2-digit', minute: '2-digit' });
 }
 
+// El estado del pago, de un vistazo debajo del total (Ailin, 7/12): pagado,
+// abono parcial (pagó una parte y queda saldo) o pendiente (no ha pagado nada:
+// crédito, contra entrega).
+function estadoDePago(r) {
+  const total = Number(r.total) || 0, pend = Number(r.pendiente) || 0;
+  if (pend > 0.009 && pend < total - 0.009) return 'parcial';
+  if (pend > 0.009 || r.pagado === false) return 'pendiente';
+  return 'pagado';
+}
+
 function textoDePago(r) {
   // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
   // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
@@ -169,6 +179,10 @@ export async function dibujarTicket(r) {
   if (conFlete) fila(r.flete.titulo, L(r.flete.monto), 17, 500, 23);
   y += 2;
   fila('TOTAL', L(r.total), 23, 700, 32);
+  if (!r.cotizacion) {
+    fila('Estado', { pagado: '✓ PAGADO', parcial: 'ABONO PARCIAL',
+                     pendiente: 'PENDIENTE DE PAGO' }[estadoDePago(r)], 18, 700, 27);
+  }
   if (r.recibido) fila('Recibido', L(r.recibido), 17, 500, 23);
   if (r.cambio) fila('Cambio', L(r.cambio), 17, 500, 23);
   for (const p of (r.pagos && r.pagos.length > 1 ? r.pagos : [])) fila(p.forma, L(p.monto), 17, 500, 23);

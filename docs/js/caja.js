@@ -3010,7 +3010,8 @@ async function dibujarRecibo(d) {
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
                    + 56 + (d.recibido ? 44 : 0) + 136
                    + (d.pagos && d.pagos.length > 1 ? d.pagos.length * 22 : 0)
-                   + (d.pendiente > 0 ? 56 : 0);
+                   + (d.pendiente > 0 ? 56 : 0)
+                   + (d.cotizacion ? 0 : 30);   // el estado del pago
 
   // Se reparten los productos en hojas: la primera lleva la cabecera y la
   // última los totales, así que cada una tiene su propio espacio disponible.
@@ -3191,6 +3192,24 @@ async function dibujarHoja(d, items, logo, o) {
   if (o.conFlete) fila(d.flete.titulo, L(d.flete.monto));
   if (o.conComision) fila('Comisión (5%)', L(d.comision.monto));
   fila('TOTAL', L(d.total), true);
+  // El estado del pago, en su pastilla de color (Ailin, 7/12).
+  if (!d.cotizacion) {
+    const est = estadoDePago(d);
+    const [texto, tinta, fondo] = {
+      pagado: ['✓ Pagado', '#157a43', '#e6f6ec'],
+      parcial: ['Abono parcial', '#9a4b00', '#fff2dc'],
+      pendiente: ['Pendiente de pago', '#b3261e', '#fdeceb'] }[est];
+    x.textAlign = 'left'; x.fillStyle = '#8a6f7c'; x.font = '500 12px Montserrat, sans-serif';
+    x.fillText('Estado', M, y + 4);
+    x.font = '700 12px Montserrat, sans-serif';
+    const w = x.measureText(texto).width + 22;
+    x.fillStyle = fondo;
+    redondeado(x, A - M - w, y - 11, w, 22, 11);
+    x.fill();
+    x.fillStyle = tinta; x.textAlign = 'right';
+    x.fillText(texto, A - M - 11, y + 4);
+    y += 30;
+  }
   if (d.recibido) { fila('Recibido', L(d.recibido)); fila('Cambio', L(d.cambio || 0)); }
   for (const p of (d.pagos && d.pagos.length > 1 ? d.pagos : [])) fila(p.forma, L(p.monto));
   // Pedido corregido después de cobrar: hay que decir cuánto falta, si no la
@@ -3230,6 +3249,16 @@ const PAGOS_TEXTO = { efectivo: 'Efectivo', tarjeta: 'Tarjeta',
 function linea(x, x1, y, x2) {
   x.strokeStyle = 'rgba(26,10,18,0.12)'; x.lineWidth = 1;
   x.beginPath(); x.moveTo(x1, y); x.lineTo(x2, y); x.stroke();
+}
+
+// El estado del pago, de un vistazo debajo del total (Ailin, 7/12): pagado,
+// abono parcial (pagó una parte y queda saldo) o pendiente (no ha pagado nada:
+// crédito, contra entrega).
+function estadoDePago(r) {
+  const total = Number(r.total) || 0, pend = Number(r.pendiente) || 0;
+  if (pend > 0.009 && pend < total - 0.009) return 'parcial';
+  if (pend > 0.009 || r.pagado === false) return 'pendiente';
+  return 'pagado';
 }
 
 function partirTexto(c, texto, ancho, maximo = 2) {

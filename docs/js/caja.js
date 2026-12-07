@@ -3009,7 +3009,7 @@ async function dibujarRecibo(d) {
   const altoCierre = 22 + ((hayDesc || conFlete || conComision ? 1 : 0) + (hayDesc ? 1 : 0)
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
                    + 56 + (d.recibido ? 44 : 0) + 136
-                   + (d.pagos && d.pagos.length > 1 ? d.pagos.length * 22 : 0)
+                   + filasDePago(d).length * 22
                    + (d.pendiente > 0 ? 56 : 0)
                    + (d.cotizacion ? 0 : 30);   // el estado del pago
 
@@ -3105,7 +3105,8 @@ async function dibujarHoja(d, items, logo, o) {
     if (!d.cotizacion) {
       const mixto = d.pagos && d.pagos.length > 1;
       // Mixto: el detalle por forma ya va abajo del total (Ailin, 7/12).
-      const forma = mixto ? 'Mixto' : (PAGOS_TEXTO[d.pago] || d.pago || '');
+      const forma = mixto ? 'Mixto'
+        : (PAGOS_TEXTO[d.pago] || d.pago || (d.banco ? 'Transferencia' : ''));
       datos.push(['PAGO', mixto ? forma + (d.pagado === false ? ' · pendiente' : '') : forma
         ? forma + (d.banco ? ' · ' + d.banco : '') + (d.pagado === false ? ' · pendiente' : '')
         : (d.pagado === false ? 'Pendiente' : 'Pagado')]);
@@ -3211,7 +3212,7 @@ async function dibujarHoja(d, items, logo, o) {
     y += 30;
   }
   if (d.recibido) { fila('Recibido', L(d.recibido)); fila('Cambio', L(d.cambio || 0)); }
-  for (const p of (d.pagos && d.pagos.length > 1 ? d.pagos : [])) fila(p.forma, L(p.monto));
+  for (const p of filasDePago(d)) fila(p.forma, L(p.monto));
   // Pedido corregido después de cobrar: hay que decir cuánto falta, si no la
   // clienta se queda con un recibo que parece pagado del todo.
   if (d.pendiente > 0) {
@@ -3259,6 +3260,19 @@ function estadoDePago(r) {
   if (pend > 0.009 && pend < total - 0.009) return 'parcial';
   if (pend > 0.009 || r.pagado === false) return 'pendiente';
   return 'pagado';
+}
+
+// Las filas del desglose, debajo del Estado (#2165, Ailin 7/12): con varias
+// formas, cuánto entró por cada una; con una sola y ya pagado, esa forma por
+// el total (antes no salía nada y parecía que se había quitado). Crédito y
+// contra entrega no dicen con qué se pagó al final: ahí no se inventa.
+function filasDePago(r) {
+  if (r.pagos && r.pagos.length > 1) return r.pagos;
+  if (estadoDePago(r) !== 'pagado') return [];
+  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' })[r.pago]
+    || (!r.pago && r.banco ? 'Transferencia' : '');
+  if (!forma) return [];
+  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Number(r.total) || 0 }];
 }
 
 function partirTexto(c, texto, ancho, maximo = 2) {

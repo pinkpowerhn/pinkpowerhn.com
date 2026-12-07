@@ -30,6 +30,19 @@ function estadoDePago(r) {
   return 'pagado';
 }
 
+// Las filas del desglose, debajo del Estado (#2165, Ailin 7/12): con varias
+// formas, cuánto entró por cada una; con una sola y ya pagado, esa forma por
+// el total (antes no salía nada y parecía que se había quitado). Crédito y
+// contra entrega no dicen con qué se pagó al final: ahí no se inventa.
+function filasDePago(r) {
+  if (r.pagos && r.pagos.length > 1) return r.pagos;
+  if (estadoDePago(r) !== 'pagado') return [];
+  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' })[r.pago]
+    || (!r.pago && r.banco ? 'Transferencia' : '');
+  if (!forma) return [];
+  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Number(r.total) || 0 }];
+}
+
 function textoDePago(r) {
   // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
   // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
@@ -185,7 +198,7 @@ export async function dibujarTicket(r) {
   }
   if (r.recibido) fila('Recibido', L(r.recibido), 17, 500, 23);
   if (r.cambio) fila('Cambio', L(r.cambio), 17, 500, 23);
-  for (const p of (r.pagos && r.pagos.length > 1 ? r.pagos : [])) fila(p.forma, L(p.monto), 17, 500, 23);
+  for (const p of filasDePago(r)) fila(p.forma, L(p.monto), 17, 500, 23);
   if (r.pendiente > 0) {
     fila('Abonado', L(Math.max(0, (Number(r.total) || 0) - Number(r.pendiente))), 17, 500, 23);
     fila('PENDIENTE', L(r.pendiente), 19, 700, 27);

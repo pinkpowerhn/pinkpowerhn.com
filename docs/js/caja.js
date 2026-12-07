@@ -3103,8 +3103,8 @@ async function dibujarHoja(d, items, logo, o) {
     if (d.cotizacion) datos.push(['PRECIOS', d.mayoreo ? 'De mayoreo' : 'De detalle']);
     if (!d.cotizacion) {
       const mixto = d.pagos && d.pagos.length > 1;
-      const forma = mixto ? d.pagos.map((p) => p.forma).join(' + ')
-                          : (PAGOS_TEXTO[d.pago] || d.pago || '');
+      // Mixto: el detalle por forma ya va abajo del total (Ailin, 7/12).
+      const forma = mixto ? 'Mixto' : (PAGOS_TEXTO[d.pago] || d.pago || '');
       datos.push(['PAGO', mixto ? forma + (d.pagado === false ? ' · pendiente' : '') : forma
         ? forma + (d.banco ? ' · ' + d.banco : '') + (d.pagado === false ? ' · pendiente' : '')
         : (d.pagado === false ? 'Pendiente' : 'Pagado')]);

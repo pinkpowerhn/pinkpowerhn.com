@@ -149,10 +149,10 @@ function fecha(iso) {
 function textoDePago(r) {
   // Hay recibos viejos con el banco anotado pero sin la forma de pago (#1823):
   // con banco, fue transferencia; decir solo "Pagado" quedaba raro.
-  // Pago mixto (efectivo + tarjeta): las dos formas; cuánto entró por cada
-  // una va abajo del total (#2065).
+  // Pago mixto (efectivo + tarjeta): arriba solo "Mixto"; cuánto entró por
+  // cada forma va abajo del total (#2065; Ailin, 7/12).
   if (r.pagos && r.pagos.length > 1) {
-    return r.pagos.map((p) => p.forma).join(' + ') + (r.pagado === false ? ' · pendiente' : '');
+    return 'Mixto' + (r.pagado === false ? ' · pendiente' : '');
   }
   const forma = PAGOS[r.pago] || r.pago || (r.banco ? 'Transferencia' : '');
   const banco = r.banco ? ' · ' + r.banco : '';

@@ -142,6 +142,9 @@ export async function dibujarTicket(r) {
   if (r.cliente) izq('Clienta: ' + r.cliente, 16, 500, 21);
   if (!r.cotizacion) izq('Pago: ' + textoDePago(r), 16, 500, 21);
   else izq('Precios: ' + (r.mayoreo ? 'de mayoreo' : 'de detalle'), 16, 700, 21);
+  // Para quien empaca: normal o de regalo, y a dónde va (Ailin, 7/12).
+  if ('regalo' in r) izq('Empaque: ' + (r.regalo ? 'REGALO' : 'normal'), 16, r.regalo ? 700 : 500, 21);
+  if (r.direccion) izq('Envío a: ' + r.direccion, 16, 500, 21);
 
   y += 6; raya(); y += 4;
   for (const it of (r.items || [])) {

@@ -1064,6 +1064,9 @@ async function cotizar() {
     flete: elFlete().monto > 0
       ? { titulo: elFlete().titulo, monto: elFlete().monto } : null,
     comision: comision() > 0 ? { monto: comision() } : null,
+    // Empaque y a dónde va, igual que en la venta (Ailin, 7/12).
+    regalo: !!estado.regalo,
+    direccion: elFlete().monto > 0 ? estado.direccion.trim() : '',
     total: total(),
     ensayo: MODO_PRUEBA,
     // Con qué se armó, para poder retomarla tal cual desde la lista de
@@ -2994,8 +2997,15 @@ async function dibujarRecibo(d) {
   const hayDesc = d.descuento && d.descuento.monto > 0;
   const conFlete = d.flete && d.flete.monto > 0;
   const conComision = d.comision && d.comision.monto > 0;
-  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + 1;   // + PAGO, o PRECIOS en la cotización
-  const altoCabecera = 150 + (d.ensayo ? 16 : 0) + Math.ceil(cuantosDatos / 2) * 38 + 36;
+  // + PAGO (o PRECIOS en la cotización) + EMPAQUE (los recibos de antes del
+  // 7/12 no lo traen y no se inventa).
+  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + 1 + ('regalo' in d ? 1 : 0);
+  // La dirección de envío va a lo ancho, debajo de los datos: es larga.
+  medidor.font = '600 12px Montserrat, sans-serif';
+  const dirLineas = d.direccion
+    ? partirTexto(medidor, d.direccion, HOJA_ANCHO - MARGEN * 2, 3) : [];
+  const altoCabecera = 150 + (d.ensayo ? 16 : 0) + Math.ceil(cuantosDatos / 2) * 38 + 36
+                     + (dirLineas.length ? 18 + dirLineas.length * 16 + 6 : 0);
   const altoCierre = 22 + ((hayDesc || conFlete || conComision ? 1 : 0) + (hayDesc ? 1 : 0)
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
                    + 56 + (d.recibido ? 44 : 0) + 136
@@ -3028,7 +3038,7 @@ async function dibujarRecibo(d) {
     salida.push(await dibujarHoja(d, hojas[n], logo, {
       primera: n === 0, ultima: n === hojas.length - 1,
       numero: n + 1, total: hojas.length,
-      altoCabecera, altoCierre, hayDesc, conFlete, conComision, cuantosDatos,
+      altoCabecera, altoCierre, hayDesc, conFlete, conComision, cuantosDatos, dirLineas,
     }));
   }
   return salida.filter(Boolean);
@@ -3099,6 +3109,8 @@ async function dibujarHoja(d, items, logo, o) {
         ? forma + (d.banco ? ' · ' + d.banco : '') + (d.pagado === false ? ' · pendiente' : '')
         : (d.pagado === false ? 'Pendiente' : 'Pagado')]);
     }
+    // Para quien empaca: normal o de regalo (Ailin, 7/12).
+    if ('regalo' in d) datos.push(['EMPAQUE', d.regalo ? 'Regalo' : 'Normal']);
     datos.forEach(([etiqueta, valor], i) => {
       const px = (i % 2) ? A / 2 : M;
       const py = y + Math.floor(i / 2) * 38;
@@ -3108,6 +3120,13 @@ async function dibujarHoja(d, items, logo, o) {
       x.fillText(recortar(x, valor, A / 2 - M - 10), px, py + 15);
     });
     y += Math.ceil(datos.length / 2) * 38;
+    if (o.dirLineas.length) {
+      x.fillStyle = '#8a6f7c'; x.font = '700 8px Montserrat, sans-serif';
+      x.fillText('DIRECCIÓN DE ENVÍO', M, y);
+      x.fillStyle = '#1a0a12'; x.font = '600 12px Montserrat, sans-serif';
+      o.dirLineas.forEach((t, j) => x.fillText(t, M, y + 15 + j * 16));
+      y += 18 + o.dirLineas.length * 16 + 6;
+    }
     linea(x, M, y, A - M); y += 18;
   }
 
@@ -3213,7 +3232,7 @@ function linea(x, x1, y, x2) {
   x.beginPath(); x.moveTo(x1, y); x.lineTo(x2, y); x.stroke();
 }
 
-function partirTexto(c, texto, ancho) {
+function partirTexto(c, texto, ancho, maximo = 2) {
   const palabras = String(texto || '').split(/\s+/);
   const lineas = []; let actual = '';
   for (const p of palabras) {
@@ -3222,7 +3241,7 @@ function partirTexto(c, texto, ancho) {
     else actual = probar;
   }
   if (actual) lineas.push(actual);
-  return lineas.slice(0, 2);
+  return lineas.slice(0, maximo);
 }
 
 function recortar(x, texto, ancho) {

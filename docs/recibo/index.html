@@ -33,6 +33,7 @@
 
   .datos { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin-bottom: 1.1rem; }
   .dato { flex: 1 1 42%; }
+  .dato--ancho { flex-basis: 100%; }
   .dato span { display: block; font-size: 0.6rem; letter-spacing: 0.14em;
                text-transform: uppercase; color: var(--muted); font-weight: 700; }
   .dato b { font-weight: 600; font-size: 0.92rem; }
@@ -195,6 +196,10 @@ function pintar(r) {
           // En la cotización, en vez del pago: con qué precios se armó (Ailin, 2/12).
           ? `<div class="dato"><span>Precios</span><b>${r.mayoreo ? 'De mayoreo' : 'De detalle'}</b></div>`
           : `<div class="dato"><span>Pago</span><b>${esc(textoDePago(r))}</b></div>`}
+        ${'regalo' in r
+          ? `<div class="dato"><span>Empaque</span><b>${r.regalo ? 'Regalo 🎁' : 'Normal'}</b></div>` : ''}
+        ${r.direccion ? `<div class="dato dato--ancho"><span>Dirección de envío</span><b>${
+          esc(r.direccion)}</b></div>` : ''}
       </div>
       <div class="items">${items}</div>
       <div class="suma">

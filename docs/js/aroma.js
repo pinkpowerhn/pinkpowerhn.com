@@ -97,6 +97,15 @@ export function aromaKey(title) {
   return palabras.join(' ');
 }
 
+// El nombre del aroma tal como se escribe ("A Thousand Wishes Splash" →
+// "A Thousand Wishes"): las palabras del nombre que forman la clave. Lo usa
+// "Regalos por presupuesto" para titular cada set de splash y crema (9/12).
+export function nombreDeAroma(title) {
+  const keyWords = new Set(aromaKey(title).split(' ').filter(Boolean));
+  const out = sinMarca(title).split(/\s+/).filter(w => w && keyWords.has(norm(w)));
+  return out.join(' ').trim() || title;
+}
+
 // Etiqueta del formato (lo que NO es aroma), conservando acentos/mayúsculas.
 function formatoLabel(title) {
   const keyWords = new Set(aromaKey(title).split(' ').filter(Boolean));

@@ -1,0 +1,387 @@
+// ── Regalos por presupuesto (Ailin, 9/12) ─────────────────
+// Página propia (#regalos), con el mismo patrón que la de mayoreo: va en el
+// flujo del documento, deja el header fijo visible arriba y oculta la landing
+// mientras está abierta.
+//
+// Arriba, siempre visibles, Hombre / Mujer. Debajo, los rangos de precio. Cada
+// rango muestra SOLO su franja (en "Menos de L 1,000" va lo de L 600 a L 1,000)
+// para que nada se repita; primero los sets y abajo los productos sueltos.
+// En "Menos de L 600" y "Menos de L 1,000" hay además un botón "Set de splash y
+// crema": junta el splash y la crema del mismo aroma (minis en el de 600, de
+// tamaño normal en el de 1,000) con el precio de los dos sumado.
+//
+// Todo sale del índice ligero del catálogo (llega completo de una vez): nada se
+// configura a mano, y lo que Ailin agregue en Shopify aparece en su rango solo.
+//
+// Ruta: #regalos[/<hombre|mujer>[/<rango>[/set]]]. Cambiar de género o de rango
+// reemplaza la entrada del historial (el botón atrás no recorre cada toque);
+// abrir el set o un producto sí apila, para volver con atrás.
+import { getState } from './state.js';
+import { fetchProductsIndex, fetchProductById } from './api.js';
+import { addToCart, canAddNow } from './cart.js';
+import { onAdded, aromaKey, nombreDeAroma } from './aroma.js';
+import { tieneVariantesReales } from './catalog.js';
+import { showToast } from './toast.js';
+
+const PAGE_ID = 'regalos-page';
+const POR_PAGINA = 48;
+
+// `min` exclusivo y `max` inclusivo: lo de L 600 exacto va en "Menos de L 600".
+const RANGOS = [
+  { k: '300',  t: 'Menos de L 300',   min: 0,    max: 300 },
+  { k: '600',  t: 'Menos de L 600',   min: 300,  max: 600,  set: 'mini' },
+  { k: '1000', t: 'Menos de L 1,000', min: 600,  max: 1000, set: 'normal' },
+  { k: '2500', t: 'Menos de L 2,500', min: 1000, max: 2500 },
+  { k: 'mas',  t: 'Más de L 2,500',   min: 2500, max: Infinity },
+];
+
+// Lo que cuenta como set de regalo: la colección de sets, sus etiquetas, o
+// "Set"/"Kit"/"Calendario" en el nombre (hay sets de minis que solo dicen eso).
+const ETIQUETAS_SET = ['Sets Mini', 'Sets Body Care', 'Sets de Perfume', 'Set de Lencería',
+                       'Calendarios de Adviento'];
+const esSet = p => (p.collectionHandles || []).includes('sets-y-regalos')
+  || (p.tags || []).some(t => ETIQUETAS_SET.includes(t))
+  || /\b(set|kit|calendario)\b/i.test(p.title);
+
+// Splash y crema corporal (no la de manos, ni el antibacterial, ni el perfume).
+const NO_PAR = /\b(set|kit|antibacterial|perfume|ambiental|carro|manos|afeitar|pies)\b/i;
+const esSplash = p => /\b(splash|mist|bruma)\b/i.test(p.title) && !NO_PAR.test(p.title);
+const esCrema = p => /\b(crema hidratante|loci[oó]n hidratante|body lotion|crema corporal)\b/i
+  .test(p.title) && !NO_PAR.test(p.title);
+const esMini = p => /\bmini\b/i.test(p.title) || (p.tags || []).includes('Mini Body Care');
+const esHombre = p => (p.tags || []).includes('Hombre');
+
+let _indice = null;          // promesa del índice, si no estaba ya en el estado
+let _vinoDeAdentro = false;  // se llegó tocando el menú: "Volver" usa el historial
+let _vista = null;           // { genero, rango, set } que está dibujada
+let _mostrar = POR_PAGINA;   // cuántos productos sueltos se ven ("Ver más")
+let _setApilado = false;     // el set se abrió con su botón (atrás vuelve al rango)
+
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const L = n => 'L ' + Number(n).toLocaleString('es-HN', { maximumFractionDigits: 2 });
+
+// ── Ruta ──────────────────────────────────────────────────
+function leerRuta(hash) {
+  const [, g, r, s] = String(hash || '').replace(/^#/, '').split('/');
+  const genero = g === 'hombre' ? 'hombre' : 'mujer';
+  const rango = RANGOS.find(x => x.k === r) || null;
+  return { genero, rango, set: !!(rango && rango.set && s === 'set') };
+}
+const rutaDe = v => '#regalos/' + v.genero + (v.rango ? '/' + v.rango.k + (v.set ? '/set' : '') : '');
+
+export function isRegalosOpen() {
+  return !!document.getElementById(PAGE_ID);
+}
+
+// Tocar "Regalos por presupuesto" en el menú: desde ahí "Volver" regresa atrás.
+document.addEventListener('click', e => {
+  if (e.target.closest('a[href^="#regalos"]') && !isRegalosOpen()) _vinoDeAdentro = true;
+}, true);
+
+export function openRegalos(hash) {
+  const v = leerRuta(hash);
+  let page = document.getElementById(PAGE_ID);
+  if (!page) {
+    page = document.createElement('div');
+    page.id = PAGE_ID;
+    page.className = 'rg-page';
+    altoDelHeader(page);
+    document.body.appendChild(page);
+    document.body.classList.add('rg-open');
+    page.addEventListener('click', onClick);
+    _vista = null;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }
+  // Volver de una ficha a la misma vista: se deja como estaba (y su scroll).
+  if (_vista && _vista.genero === v.genero && _vista.rango === v.rango && _vista.set === v.set) return;
+  // Entrar o salir del set: arriba, para que se vea desde el principio.
+  if (_vista && _vista.set !== v.set) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  if (!v.set) _setApilado = false;
+  _vista = v;
+  _mostrar = POR_PAGINA;
+  pintar(page);
+}
+
+// El header fijo cambia de alto con el ancho (al girar el teléfono): la página
+// deja libre siempre lo que mide de verdad.
+function altoDelHeader(page) {
+  const navEl = document.querySelector('nav');
+  page.style.setProperty('--nav-h', `${navEl ? navEl.offsetHeight : 72}px`);
+}
+window.addEventListener('resize', () => {
+  const page = document.getElementById(PAGE_ID);
+  if (page) altoDelHeader(page);
+});
+
+export function closeRegalos() {
+  const page = document.getElementById(PAGE_ID);
+  if (!page) return;
+  page.remove();
+  document.body.classList.remove('rg-open');
+  _vista = null;
+  _setApilado = false;
+  _vinoDeAdentro = false;
+}
+
+function salir() {
+  if (_vinoDeAdentro && history.length > 1) {
+    // Atrás hasta salir de #regalos (si se abrió un set, son dos pasos).
+    history.go(_vista && _vista.set && _setApilado ? -2 : -1);
+  } else {
+    location.hash = 'shop';
+  }
+}
+
+// Cambiar género o rango: reemplaza la entrada del historial y redibuja.
+function irA(v, apilar) {
+  if (apilar) { location.hash = rutaDe(v).slice(1); return; }   // hashchange la abre
+  history.replaceState(null, '', rutaDe(v));
+  _vista = v;
+  _mostrar = POR_PAGINA;
+  pintar(document.getElementById(PAGE_ID));
+}
+
+// ── Datos ─────────────────────────────────────────────────
+async function catalogo() {
+  const { searchIndex } = getState();
+  if (searchIndex && searchIndex.length) return searchIndex;
+  if (!_indice) _indice = fetchProductsIndex().catch(e => { _indice = null; throw e; });
+  return _indice;
+}
+
+const delGenero = (ps, genero) => ps.filter(p => p.availableForSale && p.price > 0
+  && (genero === 'hombre' ? esHombre(p) : !esHombre(p)));
+const enRango = (precio, r) => precio > r.min && precio <= r.max;
+
+// Los pares de splash + crema del mismo aroma, del tamaño que toca y con la
+// suma dentro del rango. Si un aroma tiene dos cremas (crema y loción), va la
+// más barata; a igual precio, la que dice "crema".
+function paresDe(ps, r) {
+  const mini = r.set === 'mini';
+  const grupos = new Map();
+  for (const p of ps) {
+    if (esMini(p) !== mini) continue;
+    const tipo = esSplash(p) ? 'splash' : esCrema(p) ? 'crema' : null;
+    if (!tipo) continue;
+    const k = aromaKey(p.title);
+    if (!k || k.length < 3) continue;
+    if (!grupos.has(k)) grupos.set(k, { splash: [], crema: [] });
+    grupos.get(k)[tipo].push(p);
+  }
+  const mejor = lista => lista.slice().sort((a, b) =>
+    a.price - b.price || (/crema/i.test(b.title) - /crema/i.test(a.title)))[0];
+  const pares = [];
+  for (const g of grupos.values()) {
+    if (!g.splash.length || !g.crema.length) continue;
+    const splash = mejor(g.splash), crema = mejor(g.crema);
+    const total = Math.round((splash.price + crema.price) * 100) / 100;
+    if (enRango(total, r)) pares.push({ splash, crema, total, nombre: nombreDeAroma(splash.title) });
+  }
+  return pares.sort((a, b) => a.total - b.total || a.nombre.localeCompare(b.nombre));
+}
+
+// ── Dibujo ────────────────────────────────────────────────
+function pintar(page) {
+  if (!page || !_vista) return;
+  const v = _vista;
+  page.innerHTML = `
+    <div class="rg-shell">
+      <div class="rg-head">
+        <button class="rg-back" type="button" data-rg-salir aria-label="Volver">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+          Volver
+        </button>
+        <h1 class="rg-title">Regalos por presupuesto</h1>
+        <span class="rg-spacer" aria-hidden="true"></span>
+      </div>
+      <div class="rg-genero" role="group" aria-label="Para quién es">
+        ${['hombre', 'mujer'].map(g => `
+          <button type="button" class="rg-genero__btn${v.genero === g ? ' is-on' : ''}"
+                  data-rg-genero="${g}" aria-pressed="${v.genero === g}">
+            ${g === 'hombre' ? 'Hombre' : 'Mujer'}
+          </button>`).join('')}
+      </div>
+      <p class="rg-paso">¿Cuánto quieres gastar?</p>
+      <div class="rg-rangos">
+        ${RANGOS.map(r => `
+          <button type="button" class="rg-rango${v.rango === r ? ' is-on' : ''}"
+                  data-rg-rango="${r.k}" aria-pressed="${v.rango === r}">${esc(r.t)}</button>`).join('')}
+      </div>
+      <div class="rg-res" id="rg-res">${v.rango
+        ? '<p class="rg-nota">Cargando productos…</p>'
+        : '<p class="rg-nota">Elige un presupuesto para ver las opciones 🎁</p>'}</div>
+    </div>`;
+  if (!v.rango) return;
+  if (getState().mayoreo) {
+    page.querySelector('#rg-res').innerHTML =
+      '<p class="rg-nota">Los regalos por presupuesto son con precios de la tienda. Salga de mayoreo para verlos.</p>';
+    return;
+  }
+  const mia = v;
+  catalogo().then(todos => {
+    if (_vista !== mia) return;   // ya eligieron otra cosa
+    pintarResultado(page.querySelector('#rg-res'), delGenero(todos, v.genero), v);
+  }).catch(() => {
+    if (_vista !== mia) return;
+    page.querySelector('#rg-res').innerHTML =
+      '<p class="rg-nota">No se pudieron cargar los productos. Intente de nuevo en un momento.</p>';
+  });
+}
+
+function pintarResultado(box, ps, v) {
+  if (!box) return;
+  const r = v.rango;
+  const pares = r.set ? paresDe(ps, r) : [];
+  const nombreSet = r.set === 'mini' ? 'Set de splash y crema mini' : 'Set de splash y crema';
+
+  if (v.set) {
+    box.innerHTML = `
+      <div class="rg-sec">
+        <button type="button" class="rg-lnk" data-rg-volver-rango>← ${esc(r.t)}</button>
+        <h2 class="rg-sec__t">${esc(nombreSet)}</h2>
+        <p class="rg-sec__sub">${pares.length
+          ? `El splash y la crema del mismo aroma. ${pares.length === 1 ? 'Hay 1 aroma' : `Hay ${pares.length} aromas`} con su par.`
+          : 'Por ahora no hay aromas con su splash y su crema disponibles.'}</p>
+        <div class="rg-pares">${pares.map(parHTML).join('')}</div>
+      </div>`;
+    return;
+  }
+
+  const enEste = ps.filter(p => enRango(p.price, r)).sort((a, b) => b.price - a.price);
+  const sets = enEste.filter(esSet);
+  const sueltos = enEste.filter(p => !esSet(p));
+  let html = '';
+
+  if (pares.length) {
+    const desde = Math.min(...pares.map(p => p.total));
+    const igual = pares.every(p => p.total === desde);
+    const fotos = pares.slice(0, 2).flatMap(p => [p.splash, p.crema])
+      .map(p => p.images[0]?.url).filter(Boolean).slice(0, 2);
+    html += `
+      <button type="button" class="rg-setbtn" data-rg-ver-set>
+        <span class="rg-setbtn__fotos">${fotos.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</span>
+        <span class="rg-setbtn__txt">
+          <span class="rg-setbtn__t">${esc(nombreSet)}</span>
+          <span class="rg-setbtn__p">${igual ? '' : 'desde '}${L(desde)}</span>
+        </span>
+        <span class="rg-setbtn__ver">Ver opciones →</span>
+      </button>`;
+  }
+  if (sets.length) {
+    html += `<div class="rg-sec"><h2 class="rg-sec__t">Sets de regalo <span>${sets.length}</span></h2>
+      <div class="rg-grid">${sets.map(cardHTML).join('')}</div></div>`;
+  }
+  if (sueltos.length) {
+    const vista = sueltos.slice(0, _mostrar);
+    html += `<div class="rg-sec"><h2 class="rg-sec__t">Productos <span>${sueltos.length}</span></h2>
+      <div class="rg-grid">${vista.map(cardHTML).join('')}</div>
+      ${sueltos.length > vista.length
+        ? `<button type="button" class="rg-mas" data-rg-mas>Ver más (${sueltos.length - vista.length})</button>` : ''}</div>`;
+  }
+  if (!html) html = '<p class="rg-nota">Por ahora no hay productos en este rango.</p>';
+  box.innerHTML = html;
+}
+
+function cardHTML(p) {
+  const img = p.images[0]?.url;
+  return `<div class="rg-card" data-rg-abrir="${esc(p.id)}">
+    <div class="rg-card__img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
+    <div class="rg-card__n">${esc(p.title)}</div>
+    <div class="rg-card__p">${L(p.price)}</div>
+    <button type="button" class="rg-card__add" data-rg-add="${esc(p.id)}">Agregar</button>
+  </div>`;
+}
+
+function parHTML(par) {
+  const pieza = p => `
+    <div class="rg-par__pz" data-rg-abrir="${esc(p.id)}">
+      <div class="rg-par__img">${p.images[0]?.url ? `<img src="${esc(p.images[0].url)}" alt="" loading="lazy">` : ''}</div>
+      <div class="rg-par__n">${esc(p.title)}</div>
+      <div class="rg-par__p">${L(p.price)}</div>
+    </div>`;
+  return `<div class="rg-par">
+    <div class="rg-par__t">${esc(par.nombre)}</div>
+    <div class="rg-par__pzs">${pieza(par.splash)}<span class="rg-par__mas">+</span>${pieza(par.crema)}</div>
+    <div class="rg-par__pie">
+      <span class="rg-par__total">${L(par.total)}</span>
+      <button type="button" class="rg-par__add" data-rg-add-par="${esc(par.splash.id)}|${esc(par.crema.id)}">Agregar el set</button>
+    </div>
+  </div>`;
+}
+
+// ── Acciones ──────────────────────────────────────────────
+async function productoCompleto(id) {
+  return (getState().products || []).find(x => x.id === id) || fetchProductById(id).catch(() => null);
+}
+const varianteDe = p => (p.variants || []).find(v => v.availableForSale) || null;
+
+function abrirProducto(id) {
+  window.dispatchEvent(new CustomEvent('pp:abrir-producto', { detail: { id } }));
+}
+
+async function agregar(btn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const texto = btn.textContent;
+  btn.textContent = 'Agregando…';
+  const p = await productoCompleto(btn.dataset.rgAdd);
+  btn.disabled = false;
+  btn.textContent = texto;
+  if (!p) { abrirProducto(btn.dataset.rgAdd); return; }   // sin datos: que lo vea en su ficha
+  // Con tallas o presentaciones hay que elegir: se abre su ficha.
+  if (tieneVariantesReales(p)) { abrirProducto(p.id); return; }
+  const v = varianteDe(p);
+  if (!v || !canAddNow(v.id)) { showToast('limit', p.title); return; }
+  onAdded(p, addToCart(p, v));
+}
+
+async function agregarPar(btn) {
+  if (btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = 'Agregando…';
+  const [a, b] = await Promise.all(btn.dataset.rgAddPar.split('|').map(productoCompleto));
+  const va = a && varianteDe(a), vb = b && varianteDe(b);
+  if (!va || !vb || !canAddNow(va.id) || !canAddNow(vb.id)) {
+    btn.disabled = false;
+    btn.textContent = 'Agregar el set';
+    showToast('limit', (a && b) ? nombreDeAroma(a.title) : '');
+    return;
+  }
+  addToCart(a, va);
+  addToCart(b, vb);
+  btn.textContent = '✓ Agregado';
+  showToast('added', 'Set ' + nombreDeAroma(a.title));
+  setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Agregar el set'; } }, 2200);
+}
+
+function onClick(e) {
+  const t = e.target;
+  if (t.closest('[data-rg-salir]')) { salir(); return; }
+  const g = t.closest('[data-rg-genero]');
+  if (g) { if (g.dataset.rgGenero !== _vista.genero) irA({ ..._vista, genero: g.dataset.rgGenero, set: false }); return; }
+  const r = t.closest('[data-rg-rango]');
+  if (r) {
+    const rango = RANGOS.find(x => x.k === r.dataset.rgRango);
+    if (rango !== _vista.rango || _vista.set) irA({ ..._vista, rango, set: false });
+    return;
+  }
+  if (t.closest('[data-rg-ver-set]')) { _setApilado = true; irA({ ..._vista, set: true }, true); return; }
+  if (t.closest('[data-rg-volver-rango]')) {
+    // Entró directo al set (un enlace): no hay a dónde volver con atrás.
+    if (_setApilado) history.back(); else irA({ ..._vista, set: false });
+    return;
+  }
+  if (t.closest('[data-rg-mas]')) {
+    _mostrar += POR_PAGINA;
+    const box = document.getElementById('rg-res');
+    catalogo().then(ps => pintarResultado(box, delGenero(ps, _vista.genero), _vista));
+    return;
+  }
+  const add = t.closest('[data-rg-add]');
+  if (add) { agregar(add); return; }
+  const par = t.closest('[data-rg-add-par]');
+  if (par) { agregarPar(par); return; }
+  const abrir = t.closest('[data-rg-abrir]');
+  if (abrir) abrirProducto(abrir.dataset.rgAbrir);
+}

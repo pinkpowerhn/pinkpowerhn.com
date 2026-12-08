@@ -7,6 +7,7 @@ import { searchProducts, norm } from './search.js';
 import { shareLink, siteUrl } from './share.js';
 import { addToCart, removeFromCart, updateQuantity, clearCart, updateCartBadge, buildWhatsAppUrl, canAddNow } from './cart.js';
 import { onAdded } from './aroma.js';
+import { openRegalos, closeRegalos, isRegalosOpen } from './regalos.js';
 import { initMayoreo, restoreMayoreo, hasMayoreoSession,
          showMayoreoPage, closeMayoreoPage, isMayoreoPageOpen, leaveMayoreoPage } from './mayoreo.js';
 
@@ -1834,6 +1835,14 @@ function handleHashRoute() {
   // Se salió de mayoreo (Volver, atrás del navegador u otro enlace): se cierra.
   if (isMayoreoPageOpen()) closeMayoreoPage();
 
+  // Regalos por presupuesto, su propia página (Ailin, 9/12). Al volver de una
+  // ficha abierta desde ahí, la ficha se cierra y la página sigue como estaba.
+  if (hash.startsWith('#regalos')) {
+    if (isProductPageOpen()) closeProductPage();
+    openRegalos(hash);
+    return;
+  }
+
   const isShop = hash.startsWith('#shop');
   const path  = isShop ? hash.replace('#shop', '').replace(/^\//, '') : '';
   const parts = path.split('/').filter(Boolean);
@@ -1864,6 +1873,8 @@ function handleHashRoute() {
   // productos en una navegación real a otra vista (p. ej. otra categoría).
   const wasPageOpen = isProductPageOpen();
   if (wasPageOpen) closeProductPage();
+  // Fuera de regalos y de una ficha (que se abre encima): regalos se cierra.
+  if (isRegalosOpen()) closeRegalos();
 
   // Fuera de #shop no se tocan los filtros del catálogo (queda como estaba debajo).
   if (!isShop) return;
@@ -1905,7 +1916,8 @@ function handleHashRoute() {
 window.addEventListener('hashchange', () => {
   // #mayoreo no depende del catálogo: se abre aunque los productos aún no hayan
   // cargado (si no, tocar "Mayoreo" recién abierta la página no hacía nada).
-  if (location.hash === '#mayoreo' || getState().products.length) handleHashRoute();
+  if (location.hash === '#mayoreo' || location.hash.startsWith('#regalos')
+      || getState().products.length) handleHashRoute();
 });
 
 // ── API error banner ──────────────────────────────────────

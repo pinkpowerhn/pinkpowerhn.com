@@ -246,6 +246,17 @@ function goToProduct(product) {
   history.pushState(null, '', `#shop/product/${product.id}`);
 }
 
+// Abrir la ficha solo con el id (desde el carrito o "Completa tu set"): si el
+// producto aún no cargó en el catálogo, se trae por id (Ailin, 9/12).
+function goToProductById(id) {
+  const product = getState().products.find(p => String(p.id) === String(id));
+  if (product) goToProduct(product);
+  else fetchProductById(id).then(p => { if (p) goToProduct(p); }).catch(() => {});
+}
+window.addEventListener('pp:abrir-producto', e => {
+  if (e.detail && e.detail.id) goToProductById(e.detail.id);
+});
+
 // "Regresar" desde la ficha. Si se llegó navegando dentro del sitio, se usa el
 // historial (vuelve a donde estaba, con su scroll). Si se entró por un link
 // compartido directo, se va a la categoría del producto (o al catálogo).
@@ -825,6 +836,15 @@ document.addEventListener('click', e => {
   }
 
   // Remove cart item
+  // Foto o nombre de un producto del carrito: se cierra el carrito y se abre su
+  // ficha (Ailin, 9/12).
+  const abrirDesdeCarrito = e.target.closest('[data-cart-open]');
+  if (abrirDesdeCarrito) {
+    closeCart();
+    goToProductById(abrirDesdeCarrito.dataset.cartOpen);
+    return;
+  }
+
   const removeBtn = e.target.closest('[data-cart-remove]');
   if (removeBtn) {
     removeFromCart(removeBtn.dataset.cartRemove);
@@ -1197,10 +1217,10 @@ function renderCartDrawer() {
           ? `<span class="ci-variant">${i.variantTitle}</span>` : '';
         return `
           <div class="cart-item">
-            <img class="cart-item__img" src="${i.imageUrl}" alt="${i.productTitle}"
+            <img class="cart-item__img" data-cart-open="${i.productId}" src="${i.imageUrl}" alt="${i.productTitle}"
                  onerror="this.style.display='none'" loading="lazy" />
             <div class="cart-item__info">
-              <p class="cart-item__name">${i.productTitle}</p>
+              <p class="cart-item__name" data-cart-open="${i.productId}">${i.productTitle}</p>
               ${varLabel}
               <p class="cart-item__price">L. ${linePrice}</p>
               <div class="qty-control">

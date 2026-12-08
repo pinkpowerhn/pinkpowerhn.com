@@ -1847,6 +1847,9 @@ body.menu-open nav {
   align-items: flex-start;
 }
 
+/* Foto y nombre abren la ficha del producto (9/12). */
+.cart-item [data-cart-open], .pp-aroma__card { cursor: pointer; }
+
 .cart-item__img {
   width: 68px;
   height: 68px;

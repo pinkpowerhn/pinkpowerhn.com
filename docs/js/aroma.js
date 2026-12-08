@@ -190,7 +190,14 @@ function abrirHoja(producto) {
     ov.addEventListener('click', e => {
       if (e.target === ov || e.target.closest('[data-aroma-close]')) cerrarHoja();
       const addBtn = e.target.closest('[data-add]');
-      if (addBtn) agregarSugerencia(ov, addBtn);
+      if (addBtn) { agregarSugerencia(ov, addBtn); return; }
+      // Tocar la foto o el nombre abre la ficha del producto (Ailin, 9/12:
+      // "no me lleva a ningún lado"). La abre app.js, que maneja el historial.
+      const card = e.target.closest('.pp-aroma__card');
+      if (card) {
+        cerrarHoja();
+        window.dispatchEvent(new CustomEvent('pp:abrir-producto', { detail: { id: card.dataset.id } }));
+      }
     });
   }
   ov._anchor = producto;

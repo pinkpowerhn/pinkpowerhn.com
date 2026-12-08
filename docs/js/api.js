@@ -109,7 +109,9 @@ export async function fetchProductsIndex() {
   return (json.products || []).map(p => ({
     id:                String(p.id),
     title:             p.title || '',
-    description:       '',                   // el índice no trae descripción
+    // Las palabras de la descripción, para que el buscador también encuentre
+    // por lo que dice ahí (p. ej. "Fruit fusion") (Ailin, 9/12).
+    description:       p.description || '',
     productType:       p.productType || '',
     tags:              Array.isArray(p.tags) ? p.tags : [],
     collectionHandles: soloEnHombres(p.tags, Array.isArray(p.collectionHandles) ? p.collectionHandles : []),

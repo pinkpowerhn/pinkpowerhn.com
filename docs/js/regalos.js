@@ -195,7 +195,7 @@ function pintar(page) {
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
           Volver
         </button>
-        <h1 class="rg-title">Regalos por presupuesto</h1>
+        <h1 class="rg-title">Regalos por Presupuesto</h1>
         <span class="rg-spacer" aria-hidden="true"></span>
       </div>
       <div class="rg-genero" role="group" aria-label="Para quién es">

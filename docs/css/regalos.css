@@ -71,6 +71,13 @@ body.pp-open > .rg-page { display: none; }
   .rg-rango:last-child:nth-child(odd) { grid-column: auto; }
 }
 
+/* Compartir la selección (9/12): enlace subrayado a la derecha, bajo los rangos. */
+.rg-compartir { display: flex; justify-content: flex-end; margin-top: 0.7rem; }
+.rg-compartir__btn {
+  display: inline-flex; align-items: center; gap: 0.35rem; background: none; border: 0; padding: 0.3rem 0;
+  color: var(--rg-pink-dk); font: 600 0.85rem 'Montserrat', sans-serif; text-decoration: underline; cursor: pointer;
+}
+
 .rg-res { margin-top: 1.2rem; }
 .rg-nota { text-align: center; color: #8a6f7c; font-size: 0.92rem; padding: 2.2rem 0.5rem; margin: 0; }
 

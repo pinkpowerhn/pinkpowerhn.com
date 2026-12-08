@@ -22,6 +22,7 @@ import { addToCart, canAddNow } from './cart.js';
 import { onAdded, aromaKey, nombreDeAroma } from './aroma.js';
 import { tieneVariantesReales } from './catalog.js';
 import { showToast } from './toast.js';
+import { shareLink, siteUrl } from './share.js';
 
 const PAGE_ID = 'regalos-page';
 const POR_PAGINA = 48;
@@ -208,6 +209,12 @@ function pintar(page) {
           <button type="button" class="rg-rango${v.rango === r ? ' is-on' : ''}"
                   data-rg-rango="${r.k}" aria-pressed="${v.rango === r}">${esc(r.t)}</button>`).join('')}
       </div>
+      ${v.rango ? `<div class="rg-compartir">
+        <button type="button" class="rg-compartir__btn" data-rg-compartir>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+          Compartir esta selección
+        </button>
+      </div>` : ''}
       <div class="rg-res" id="rg-res">${v.rango
         ? '<p class="rg-nota">Cargando productos…</p>'
         : '<p class="rg-nota">Elige un presupuesto para ver las opciones 🎁</p>'}</div>
@@ -248,7 +255,9 @@ function pintarResultado(box, ps, v) {
     return;
   }
 
-  const enEste = ps.filter(p => enRango(p.price, r)).sort((a, b) => b.price - a.price);
+  // De menor a mayor precio (Ailin, 9/12).
+  const enEste = ps.filter(p => enRango(p.price, r))
+    .sort((a, b) => a.price - b.price || a.title.localeCompare(b.title));
   const sets = enEste.filter(esSet);
   const sueltos = enEste.filter(p => !esSet(p));
   let html = '';
@@ -355,9 +364,24 @@ async function agregarPar(btn) {
   setTimeout(() => { if (btn.isConnected) { btn.disabled = false; btn.textContent = 'Agregar el set'; } }, 2200);
 }
 
+// Compartir lo que se está viendo (Ailin, 9/12: "si alguien me pide regalos de
+// mujer de menos de 300, poder mandarle esto"). El enlace abre la página
+// directo en ese género y ese rango (o en el set). En el teléfono sale el menú
+// de compartir (WhatsApp...); en la computadora se copia.
+function compartir() {
+  const v = _vista;
+  if (!v || !v.rango) return;
+  const para = v.genero === 'hombre' ? 'hombre' : 'mujer';
+  const que = v.set
+    ? (v.rango.set === 'mini' ? 'Sets de splash y crema mini' : 'Sets de splash y crema')
+    : `Regalos para ${para} · ${v.rango.t}`;
+  shareLink(siteUrl(rutaDe(v)), `🎁 ${que} en Pink Power`);
+}
+
 function onClick(e) {
   const t = e.target;
   if (t.closest('[data-rg-salir]')) { salir(); return; }
+  if (t.closest('[data-rg-compartir]')) { compartir(); return; }
   const g = t.closest('[data-rg-genero]');
   if (g) { if (g.dataset.rgGenero !== _vista.genero) irA({ ..._vista, genero: g.dataset.rgGenero, set: false }); return; }
   const r = t.closest('[data-rg-rango]');

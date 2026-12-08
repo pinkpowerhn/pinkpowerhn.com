@@ -211,12 +211,12 @@ function pintar(page) {
           <button type="button" class="rg-rango${v.rango === r ? ' is-on' : ''}"
                   data-rg-rango="${r.k}" aria-pressed="${v.rango === r}">${esc(r.t)}</button>`).join('')}
       </div>
-      ${v.rango ? `<div class="rg-compartir">
+      <div class="rg-compartir">
         <button type="button" class="rg-compartir__btn" data-rg-compartir>
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
-          Compartir esta selección
+          ${v.rango ? 'Compartir esta selección' : 'Compartir esta página'}
         </button>
-      </div>` : ''}
+      </div>
       <div class="rg-res" id="rg-res">${v.rango
         ? '<p class="rg-nota">Cargando productos…</p>'
         : '<p class="rg-nota">Elige un presupuesto para ver las opciones 🎁</p>'}</div>
@@ -403,7 +403,9 @@ async function agregarPar(btn) {
 // de compartir (WhatsApp...); en la computadora se copia.
 function compartir() {
   const v = _vista;
-  if (!v || !v.rango) return;
+  if (!v) return;
+  // Sin rango elegido: el enlace general de la página (Ailin, 8/12).
+  if (!v.rango) { shareLink(siteUrl('#regalos'), '🎁 Regalos por Presupuesto en Pink Power'); return; }
   const para = v.genero === 'hombre' ? 'hombre' : 'mujer';
   const que = v.set
     ? (v.rango.set === 'mini' ? 'Sets de splash y crema mini' : 'Sets de splash y crema')

@@ -205,7 +205,7 @@ function pintar(page) {
             ${g === 'hombre' ? 'Hombre' : 'Mujer'}
           </button>`).join('')}
       </div>
-      <p class="rg-paso">¿Cuánto quieres gastar?</p>
+      <p class="rg-paso">¿Cuál es tu presupuesto?</p>
       <div class="rg-rangos">
         ${RANGOS.map(r => `
           <button type="button" class="rg-rango${v.rango === r ? ' is-on' : ''}"
@@ -263,13 +263,14 @@ function pintarResultado(box, ps, v) {
   const sets = enEste.filter(esSet);
   const sueltos = enEste.filter(p => !esSet(p));
   let html = '';
+  let setBtn = '';
 
   if (pares.length) {
     const desde = Math.min(...pares.map(p => p.total));
     const igual = pares.every(p => p.total === desde);
     const fotos = pares.slice(0, 2).flatMap(p => [p.splash, p.crema])
       .map(p => p.images[0]?.url).filter(Boolean).slice(0, 2);
-    html += `
+    setBtn = `
       <button type="button" class="rg-setbtn" data-rg-ver-set>
         <span class="rg-setbtn__fotos">${fotos.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join('')}</span>
         <span class="rg-setbtn__txt">
@@ -279,9 +280,12 @@ function pintarResultado(box, ps, v) {
         <span class="rg-setbtn__ver">Ver opciones →</span>
       </button>`;
   }
-  if (sets.length) {
+  // El botón del set de splash y crema va debajo del título "Sets de regalo"
+  // (Ailin, 9/12).
+  if (sets.length || setBtn) {
     html += `<div class="rg-sec"><h2 class="rg-sec__t">Sets de regalo <span>${sets.length}</span></h2>
-      <div class="rg-grid">${sets.map(cardHTML).join('')}</div></div>`;
+      ${setBtn}
+      ${sets.length ? `<div class="rg-grid">${sets.map(cardHTML).join('')}</div>` : ''}</div>`;
   }
   if (sueltos.length) {
     const vista = sueltos.slice(0, _mostrar);

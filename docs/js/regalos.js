@@ -55,7 +55,9 @@ const esHombre = p => (p.tags || []).includes('Hombre');
 let _indice = null;          // promesa del índice, si no estaba ya en el estado
 let _vinoDeAdentro = false;  // se llegó tocando el menú: "Volver" usa el historial
 let _vista = null;           // { genero, rango, set } que está dibujada
-let _mostrar = POR_PAGINA;   // cuántos productos sueltos se ven ("Ver más")
+let _mostrar = POR_PAGINA;   // cuántos productos sueltos se ven (se cargan solos al bajar)
+let _sueltos = [];           // la lista completa del rango, para ir agregando
+let _io = null;              // IntersectionObserver del centinela del fondo
 let _setApilado = false;     // el set se abrió con su botón (atrás vuelve al rango)
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
@@ -284,12 +286,39 @@ function pintarResultado(box, ps, v) {
   if (sueltos.length) {
     const vista = sueltos.slice(0, _mostrar);
     html += `<div class="rg-sec"><h2 class="rg-sec__t">Productos <span>${sueltos.length}</span></h2>
-      <div class="rg-grid">${vista.map(cardHTML).join('')}</div>
-      ${sueltos.length > vista.length
-        ? `<button type="button" class="rg-mas" data-rg-mas>Ver más (${sueltos.length - vista.length})</button>` : ''}</div>`;
+      <div class="rg-grid" id="rg-sueltos">${vista.map(cardHTML).join('')}</div>
+      <div class="rg-centinela" id="rg-centinela"${sueltos.length > vista.length ? '' : ' hidden'}>
+        <span class="grid-spinner" aria-hidden="true"></span></div></div>`;
   }
   if (!html) html = '<p class="rg-nota">Por ahora no hay productos en este rango.</p>';
   box.innerHTML = html;
+  _sueltos = sueltos;
+  vigilarFondo();
+}
+
+// Como la tienda: al acercarse al fondo se agregan más productos solos (Ailin,
+// 9/12: sin "Ver más"). Se agregan al final sin redibujar, para no mover la página.
+function vigilarFondo() {
+  if (_io) { _io.disconnect(); _io = null; }
+  const el = document.getElementById('rg-centinela');
+  if (!el || el.hidden) return;
+  if (!('IntersectionObserver' in window)) { _mostrar = _sueltos.length; cargarMas(); return; }
+  _io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) cargarMas(); },
+                                 { rootMargin: '700px 0px' });
+  _io.observe(el);
+}
+
+function cargarMas() {
+  const grid = document.getElementById('rg-sueltos');
+  const el = document.getElementById('rg-centinela');
+  if (!grid || !el) return;
+  const ya = grid.children.length;
+  _mostrar = Math.max(_mostrar, ya + POR_PAGINA);
+  grid.insertAdjacentHTML('beforeend', _sueltos.slice(ya, _mostrar).map(cardHTML).join(''));
+  if (grid.children.length >= _sueltos.length) {
+    el.hidden = true;
+    if (_io) { _io.disconnect(); _io = null; }
+  }
 }
 
 function cardHTML(p) {
@@ -394,12 +423,6 @@ function onClick(e) {
   if (t.closest('[data-rg-volver-rango]')) {
     // Entró directo al set (un enlace): no hay a dónde volver con atrás.
     if (_setApilado) history.back(); else irA({ ..._vista, set: false });
-    return;
-  }
-  if (t.closest('[data-rg-mas]')) {
-    _mostrar += POR_PAGINA;
-    const box = document.getElementById('rg-res');
-    catalogo().then(ps => pintarResultado(box, delGenero(ps, _vista.genero), _vista));
     return;
   }
   const add = t.closest('[data-rg-add]');

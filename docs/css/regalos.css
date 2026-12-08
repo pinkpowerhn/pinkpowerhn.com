@@ -123,6 +123,8 @@ body.pp-open > .rg-page { display: none; }
   background: var(--rg-pink); color: #fff; font: 700 0.8rem 'Montserrat', sans-serif;
 }
 .rg-card__add:disabled, .rg-par__add:disabled { opacity: .7; cursor: default; }
+.rg-centinela { display: flex; justify-content: center; padding: 1.4rem 0; }
+.rg-centinela[hidden] { display: none; }
 .rg-mas {
   display: block; margin: 1rem auto 0; padding: 0.65rem 1.4rem; border-radius: 999px; cursor: pointer;
   border: 1.5px solid var(--rg-pink); background: #fff; color: var(--rg-pink-dk); font: 700 0.85rem 'Montserrat', sans-serif;

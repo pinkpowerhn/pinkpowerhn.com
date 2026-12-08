@@ -2588,8 +2588,13 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       + flete.monto - fleteAntes.monto;
     return Math.round((ahora - sumaOriginal) * 100) / 100;
   };
+  // La dirección de envío se corrige aquí mismo (Ailin, 8/12, #2193). Vacía
+  // no cuenta como cambio: Shopify no deja un pedido sin dirección.
+  const dirAntes = (ped.direccion || '').trim();
+  let dir = dirAntes;
+  const cambioDir = () => dir.trim() !== '' && dir.trim() !== dirAntes;
   const hayCambios = () => lineas.some((l) => l.queda !== l.cantidad) || nuevos.length > 0
-    || cambioFlete();
+    || cambioFlete() || cambioDir();
 
   const filaLinea = (l, i) => {
     // Lo ya entregado no se puede quitar: el menos se para ahí.
@@ -2684,6 +2689,11 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
             f.monto ? `<b>${L(f.monto)}</b>` : ''}</button>`).join('')}
       </div>
     </div>
+    <div class="campo ed-dir">
+      <label for="ed-dir">Dirección de envío</label>
+      <textarea id="ed-dir" rows="3" maxlength="300"
+        placeholder="Colonia, calle, puntos de referencia">${esc(dir)}</textarea>
+    </div>
     ${ped.pagado ? '' : `
     <!-- Aquí es donde Ailin la buscó (12/11): no en el menú de Pendientes. -->
     <div class="campo ed-forma">
@@ -2732,6 +2742,11 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
 
   el.addEventListener('input', (ev) => {
     if (ev.target.id === 'ed-q') mostrarResultados(ev.target.value);
+    if (ev.target.id === 'ed-dir') {
+      // Sin repintar (se perdería el foco): solo se habilita el botón.
+      dir = ev.target.value;
+      el.querySelector('[data-ok]').disabled = !hayCambios();
+    }
   });
 
   el.addEventListener('click', (ev) => {
@@ -2808,6 +2823,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     if (cambioFlete()) {
       cuerpoEnvio.flete = { monto: flete.monto, titulo: flete.titulo || fleteAntes.titulo || 'Envío' };
     }
+    if (cambioDir()) cuerpoEnvio.direccion = dir.trim();
     try {
       const r = await api(`${base}/editar`,
                           { method: 'POST', body: JSON.stringify(cuerpoEnvio) });
@@ -2815,6 +2831,11 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       if (cerrarRecibo) cerrarRecibo();
       if (alGuardar) alGuardar();
       let dice = `${r.numero || ped.numero} quedó en ${L(r.total)}`;
+      if (r.solo_direccion || (cambioDir() && !cuerpoEnvio.cambios.length
+          && !cuerpoEnvio.agregar.length && !cuerpoEnvio.flete)) {
+        flash(`Dirección de ${r.numero || ped.numero} guardada`, 'ok');
+        return;
+      }
       if (r.pendiente > 0) dice += ` · queda debiendo ${L(r.pendiente)}`;
       else if (r.a_favor > 0) dice += ` · ${L(r.a_favor)} a favor de la clienta`;
       flash(dice, 'ok');

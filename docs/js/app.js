@@ -608,7 +608,7 @@ document.addEventListener('click', e => {
   }
 
   // Cerrar la cinta lateral al tocar un enlace de navegación (deja que navegue)
-  if (e.target.closest('.menu-links a')) {
+  if (e.target.closest('.menu-links a, a.menu-destacado')) {
     closeMenuDrawer();
     // sin return: el ancla navega normalmente (salvo "Ubicación", abajo)
   }
@@ -696,7 +696,7 @@ document.addEventListener('click', e => {
   }
 
   // Opción destacada del menú (Colección Navideña): muestra la búsqueda de la palabra.
-  const destacado = e.target.closest('.menu-destacado');
+  const destacado = e.target.closest('.menu-destacado[data-buscar]');
   if (destacado) {
     const q = destacado.dataset.buscar || '';
     const fromProduct = closeProductIfOpen();

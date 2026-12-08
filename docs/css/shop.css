@@ -509,6 +509,7 @@
   transition: background 0.2s;
 }
 .menu-destacado:hover { background: #fbd6e4; }
+a.menu-destacado { text-decoration: none; box-sizing: border-box; }
 .menu-destacado__badge {
   flex: 0 0 auto;
   background: var(--pink-dk);

@@ -140,7 +140,13 @@ const MENU_DESTACADO = `
         <span class="collection-ic">${_svg('<path d="M12 3.5 6.5 11h3L5.5 16.5h13L14.5 11h3L12 3.5Z"/><path d="M12 16.5V20.5"/><path d="M19 3.2v3M17.5 4.7h3"/>')}</span>
         <span class="collection-name">Colección Navideña</span>
         <span class="menu-destacado__badge">¡NUEVA!</span>
-      </button>`;
+      </button>
+      <!-- Regalos por presupuesto, con el mismo formato y debajo (Ailin, 8/12). -->
+      <a class="menu-destacado" href="#regalos">
+        <span class="collection-ic">${_svg('<path d="M5.5 9.6h13V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V9.6Z"/><path d="M4.3 7.2h15.4v2.4H4.3Z"/><path d="M12 7.2V20"/><path d="M12 7.2C12 7.2 10.6 4 8.7 4 7.5 4 7.1 5 7.1 5.7 7.1 7 9 7.2 12 7.2Z"/><path d="M12 7.2C12 7.2 13.4 4 15.3 4 16.5 4 16.9 5 16.9 5.7 16.9 7 15 7.2 12 7.2Z"/>')}</span>
+        <span class="collection-name">Regalos por presupuesto</span>
+        <span class="menu-destacado__badge">¡NUEVO!</span>
+      </a>`;
 
 // ── Sidebar — Colecciones (con etiquetas desplegables) ────
 // Top level = Colecciones. Click en una colección la expande y muestra sus

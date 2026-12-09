@@ -168,3 +168,4 @@ body.pp-open > .rg-page { display: none; }
                padding-top: 0.6rem; border-top: 1px solid rgba(232, 75, 154, 0.12); }
 .rg-par__total { font-weight: 700; font-size: 1.1rem; color: var(--rg-pink-dk); }
 .rg-par__pie .rg-par__add { margin: 0; padding: 0.55rem 1.1rem; }
+.rg-detalle { font-weight: 500; font-size: 0.85em; color: #a8909b; margin-left: 0.25rem; }

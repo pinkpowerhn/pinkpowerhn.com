@@ -16,7 +16,8 @@
 // Ruta: #regalos[/<hombre|mujer>[/<rango>[/set]]]. Cambiar de género o de rango
 // reemplaza la entrada del historial (el botón atrás no recorre cada toque);
 // abrir el set o un producto sí apila, para volver con atrás.
-import { getState } from './state.js';
+import { getState, on } from './state.js';
+import { productStockTotal } from './stock.js';
 import { fetchProductsIndex, fetchProductById } from './api.js';
 import { addToCart, canAddNow } from './cart.js';
 import { onAdded, aromaKey, nombreDeAroma } from './aroma.js';
@@ -174,7 +175,10 @@ function irA(v, apilar) {
 
 // ── Datos ─────────────────────────────────────────────────
 async function catalogo() {
-  const { searchIndex } = getState();
+  const { searchIndex, mayoreo, products } = getState();
+  // Una mayorista con sesión ve los regalos a sus precios: los productos de
+  // mayoreo (que ya traen variantes, precio de detalle e inventario) (Ailin, 10/12).
+  if (mayoreo) return (products || []).map(p => ({ ...p, stock: productStockTotal(p) }));
   if (searchIndex && searchIndex.length) return searchIndex;
   if (!_indice) _indice = fetchProductsIndex().catch(e => { _indice = null; throw e; });
   return _indice;
@@ -256,11 +260,6 @@ function pintar(page) {
         : '<p class="rg-nota">Elige un presupuesto para ver las opciones 🎁</p>'}</div>
     </div>`;
   if (!v.rango) return;
-  if (getState().mayoreo) {
-    page.querySelector('#rg-res').innerHTML =
-      '<p class="rg-nota">Los regalos por presupuesto son con precios de la tienda. Salga de mayoreo para verlos.</p>';
-    return;
-  }
   const mia = v;
   catalogo().then(todos => {
     if (_vista !== mia) return;   // ya eligieron otra cosa
@@ -365,12 +364,16 @@ function cargarMas() {
 const disponibles = p => (p.stock > 0
   ? `<div class="rg-disp">${p.stock === 1 ? '1 disponible' : `${p.stock} disponibles`}</div>` : '');
 
+// En mayoreo, el precio de tienda tachado al lado, como en el catálogo.
+const detalle = p => (getState().mayoreo && p.retailPrice > p.price
+  ? ` <s class="rg-detalle">${L(p.retailPrice)}</s>` : '');
+
 function cardHTML(p) {
   const img = p.images[0]?.url;
   return `<div class="rg-card" data-rg-abrir="${esc(p.id)}">
     <div class="rg-card__img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
     <div class="rg-card__n">${esc(p.title)}</div>
-    <div class="rg-card__p">${L(p.price)}</div>
+    <div class="rg-card__p">${L(p.price)}${detalle(p)}</div>
     ${disponibles(p)}
     <button type="button" class="rg-card__add" data-rg-add="${esc(p.id)}">Agregar</button>
   </div>`;
@@ -381,7 +384,7 @@ function parHTML(par) {
     <div class="rg-par__pz" data-rg-abrir="${esc(p.id)}">
       <div class="rg-par__img">${p.images[0]?.url ? `<img src="${esc(p.images[0].url)}" alt="" loading="lazy">` : ''}</div>
       <div class="rg-par__n">${esc(p.title)}</div>
-      <div class="rg-par__p">${L(p.price)}</div>
+      <div class="rg-par__p">${L(p.price)}${detalle(p)}</div>
       ${disponibles(p)}
     </div>`;
   return `<div class="rg-par">
@@ -497,3 +500,13 @@ function onClick(e) {
   const abrir = t.closest('[data-rg-abrir]');
   if (abrir) abrirProducto(abrir.dataset.rgAbrir);
 }
+
+// Si entra a mayoreo con Regalos abierto (al cargar, la sesión llega después),
+// se vuelve a dibujar con los precios de mayorista.
+let _eraMayoreo = getState().mayoreo;
+on('statechange', st => {
+  if (st.mayoreo === _eraMayoreo) return;
+  _eraMayoreo = st.mayoreo;
+  const page = document.getElementById(PAGE_ID);
+  if (page && _vista) { _vista = { ..._vista }; _mostrar = POR_PAGINA; pintar(page); }   // vista nueva: lo que venía cargando con los otros precios ya no pinta
+});

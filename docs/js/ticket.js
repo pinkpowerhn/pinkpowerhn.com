@@ -57,6 +57,18 @@ function textoDePago(r) {
   return forma + banco + (r.pagado === false ? ' · pendiente' : '');
 }
 
+// Cómo se entrega, en las mismas tres palabras del reporte (Ailin, 9/12). El
+// flete se llame como se llame: el nombre lo dice casi siempre y si no, manda
+// el monto (el local cuesta 95 y el nacional 110). Sin flete es en la tienda.
+function tipoDeEntrega(r) {
+  const f = r.flete;
+  if (!f || !(Number(f.monto) > 0)) return r.direccion ? '' : 'Entrega en tienda';
+  const t = String(f.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (t.includes('nacional') || t.includes('c807')) return 'Envío nacional';
+  if (t.includes('local') || t.includes('sps')) return 'Envío local';
+  return Number(f.monto) >= 110 ? 'Envío nacional' : 'Envío local';
+}
+
 function cuentaDeArticulos(lineas) {
   const n = (lineas || []).length;
   const u = (lineas || []).reduce((s, l) => s + (Number(l.cantidad) || 0), 0);
@@ -164,7 +176,10 @@ export async function dibujarTicket(r) {
   izq('Fecha: ' + fecha(r.fecha), 16, 500, 21);
   if (r.cliente) izq('Clienta: ' + r.cliente, 16, 500, 21);
   if (!r.cotizacion) izq('Pago: ' + textoDePago(r), 16, 500, 21);
-  else izq('Precios: ' + (r.mayoreo ? 'de mayoreo' : 'de detalle'), 16, 700, 21);
+  // Detalle o mayoreo, y cómo se entrega: en el recibo y en la cotización
+  // (Ailin, 9/12).
+  izq('Precios: ' + (r.mayoreo ? 'MAYOREO' : 'DETALLE'), 16, 700, 21);
+  if (tipoDeEntrega(r)) izq('Entrega: ' + tipoDeEntrega(r), 16, 700, 21);
   // Para quien empaca: normal o de regalo, y a dónde va (Ailin, 7/12).
   if ('regalo' in r) izq('Empaque: ' + (r.regalo ? 'REGALO' : 'normal'), 16, r.regalo ? 700 : 500, 21);
   if (r.direccion) izq('Envío a: ' + r.direccion, 16, 500, 21);

@@ -189,6 +189,18 @@ function textoDePago(r) {
   return forma + banco + (r.pagado === false ? ' · pendiente' : '');
 }
 
+// Cómo se entrega, en las mismas tres palabras del reporte (Ailin, 9/12). El
+// flete se llame como se llame: el nombre lo dice casi siempre y si no, manda
+// el monto (el local cuesta 95 y el nacional 110). Sin flete es en la tienda.
+function tipoDeEntrega(r) {
+  const f = r.flete;
+  if (!f || !(Number(f.monto) > 0)) return r.direccion ? '' : 'Entrega en tienda';
+  const t = String(f.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (t.includes('nacional') || t.includes('c807')) return 'Envío nacional';
+  if (t.includes('local') || t.includes('sps')) return 'Envío local';
+  return Number(f.monto) >= 110 ? 'Envío nacional' : 'Envío local';
+}
+
 function cuentaDeArticulos(lineas) {
   const n = (lineas || []).length;
   const u = (lineas || []).reduce((s, l) => s + (Number(l.cantidad) || 0), 0);
@@ -221,10 +233,12 @@ function pintar(r) {
       <div class="datos">
         <div class="dato"><span>Fecha</span><b>${esc(fecha(r.fecha))}</b></div>
         ${r.cliente ? `<div class="dato"><span>Clienta</span><b>${esc(r.cliente)}</b></div>` : ''}
-        ${r.cotizacion
-          // En la cotización, en vez del pago: con qué precios se armó (Ailin, 2/12).
-          ? `<div class="dato"><span>Precios</span><b>${r.mayoreo ? 'De mayoreo' : 'De detalle'}</b></div>`
+        ${r.cotizacion ? ''
           : `<div class="dato"><span>Pago</span><b>${esc(textoDePago(r))}</b></div>`}
+        <!-- Detalle o mayoreo y cómo se entrega, en el recibo y en la cotización (Ailin, 9/12). -->
+        <div class="dato"><span>Precios</span><b>${r.mayoreo ? 'De mayoreo' : 'De detalle'}</b></div>
+        ${tipoDeEntrega(r)
+          ? `<div class="dato"><span>Entrega</span><b>${esc(tipoDeEntrega(r))}</b></div>` : ''}
         ${'regalo' in r
           ? `<div class="dato"><span>Empaque</span><b>${r.regalo ? 'Regalo 🎁' : 'Normal'}</b></div>` : ''}
         ${r.direccion ? `<div class="dato dato--ancho"><span>Dirección de envío</span><b>${

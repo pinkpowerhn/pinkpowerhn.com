@@ -117,6 +117,8 @@ export async function fetchProductsIndex() {
     collectionHandles: soloEnHombres(p.tags, Array.isArray(p.collectionHandles) ? p.collectionHandles : []),
     price:             Number(p.price) || 0,
     availableForSale:  Boolean(p.availableForSale),
+    // Cuántas hay (null = sin control de inventario). Lo usa Regalos (10/12).
+    stock:             p.stock == null ? null : Number(p.stock),
     images:            p.image ? [{ url: p.image, altText: '' }] : [],
     _light:            true,                 // es del índice; sin datos completos
   }));

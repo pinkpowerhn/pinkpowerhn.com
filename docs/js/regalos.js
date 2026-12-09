@@ -28,12 +28,13 @@ const PAGE_ID = 'regalos-page';
 const POR_PAGINA = 48;
 
 // `min` exclusivo y `max` inclusivo: lo de L 600 exacto va en "Menos de L 600".
+// Emoji y frase de cada botón: los que mandó Ailin (10/12).
 const RANGOS = [
-  { k: '300',  t: 'Menos de L 300',   min: 0,    max: 300 },
-  { k: '600',  t: 'Menos de L 600',   min: 300,  max: 600,  set: 'mini' },
-  { k: '1000', t: 'Menos de L 1,000', min: 600,  max: 1000, set: 'normal' },
-  { k: '2500', t: 'Menos de L 2,500', min: 1000, max: 2500 },
-  { k: 'mas',  t: 'Más de L 2,500',   min: 2500, max: Infinity },
+  { k: '300',  t: 'Menos de L 300',   e: '🎀', sub: 'Pequeños detalles',        min: 0,    max: 300,  set: 'manos' },
+  { k: '600',  t: 'Menos de L 600',   e: '🌸', sub: 'Detalles para sorprender', min: 300,  max: 600,  set: 'mini' },
+  { k: '1000', t: 'Menos de L 1,000', e: '🎁', sub: 'Regalos especiales',       min: 600,  max: 1000, set: 'normal' },
+  { k: '2500', t: 'Menos de L 2,500', e: '💗', sub: 'Para consentir',           min: 1000, max: 2500 },
+  { k: 'mas',  t: 'Más de L 2,500',   e: '✨', sub: 'Regalos extraordinarios',  min: 2500, max: Infinity },
 ];
 
 // Lo que cuenta como set de regalo: la colección de sets, sus etiquetas, o
@@ -50,6 +51,21 @@ const esSplash = p => /\b(splash|mist|bruma)\b/i.test(p.title) && !NO_PAR.test(p
 const esCrema = p => /\b(crema hidratante|loci[oó]n hidratante|body lotion|crema corporal)\b/i
   .test(p.title) && !NO_PAR.test(p.title);
 const esMini = p => /\bmini\b/i.test(p.title) || (p.tags || []).includes('Mini Body Care');
+// Gel antibacterial (no el spray, las toallitas ni el holder) y crema de manos,
+// para el set de "Menos de L 300" (Ailin, 10/12).
+const esGelAntibac = p => /\bgel antibacterial\b/i.test(p.title)
+  && !/\b(holder|spray|toallitas|set|kit)\b/i.test(p.title);
+const esCremaManos = p => /\b(crema de manos|hand cream)\b/i.test(p.title) && !/\b(set|kit)\b/i.test(p.title);
+
+// Los sets que se arman con dos piezas del mismo aroma, según el rango.
+const SETS = {
+  manos:  { nombre: 'Set de gel antibacterial y crema de manos', a: esGelAntibac, b: esCremaManos,
+            texto: 'El gel antibacterial y la crema de manos del mismo aroma.' },
+  mini:   { nombre: 'Set de splash y crema mini', a: esSplash, b: esCrema, tam: 'mini',
+            texto: 'El splash y la crema del mismo aroma.' },
+  normal: { nombre: 'Set de splash y crema', a: esSplash, b: esCrema, tam: 'normal',
+            texto: 'El splash y la crema del mismo aroma.' },
+};
 const esHombre = p => (p.tags || []).includes('Hombre');
 
 let _indice = null;          // promesa del índice, si no estaba ya en el estado
@@ -161,11 +177,12 @@ const enRango = (precio, r) => precio > r.min && precio <= r.max;
 // suma dentro del rango. Si un aroma tiene dos cremas (crema y loción), va la
 // más barata; a igual precio, la que dice "crema".
 function paresDe(ps, r) {
-  const mini = r.set === 'mini';
+  const cfg = SETS[r.set];
+  if (!cfg) return [];
   const grupos = new Map();
   for (const p of ps) {
-    if (esMini(p) !== mini) continue;
-    const tipo = esSplash(p) ? 'splash' : esCrema(p) ? 'crema' : null;
+    if (cfg.tam && esMini(p) !== (cfg.tam === 'mini')) continue;
+    const tipo = cfg.a(p) ? 'splash' : cfg.b(p) ? 'crema' : null;
     if (!tipo) continue;
     const k = aromaKey(p.title);
     if (!k || k.length < 3) continue;
@@ -205,11 +222,17 @@ function pintar(page) {
             ${g === 'hombre' ? 'Hombre' : 'Mujer'}
           </button>`).join('')}
       </div>
+      <div class="rg-empaque">🎁 <b>Empaque de regalo GRATIS</b></div>
       <p class="rg-paso">¿Cuál es tu presupuesto?</p>
       <div class="rg-rangos">
         ${RANGOS.map(r => `
           <button type="button" class="rg-rango${v.rango === r ? ' is-on' : ''}"
-                  data-rg-rango="${r.k}" aria-pressed="${v.rango === r}">${esc(r.t)}</button>`).join('')}
+                  data-rg-rango="${r.k}" aria-pressed="${v.rango === r}">
+            <span class="rg-rango__e" aria-hidden="true">${r.e}</span>
+            <span class="rg-rango__txt"><span class="rg-rango__t">${esc(r.t)}</span>
+              <span class="rg-rango__sub">${esc(r.sub)}</span></span>
+            <svg class="rg-rango__ir" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </button>`).join('')}
       </div>
       <div class="rg-compartir">
         <button type="button" class="rg-compartir__btn" data-rg-compartir>
@@ -242,7 +265,8 @@ function pintarResultado(box, ps, v) {
   if (!box) return;
   const r = v.rango;
   const pares = r.set ? paresDe(ps, r) : [];
-  const nombreSet = r.set === 'mini' ? 'Set de splash y crema mini' : 'Set de splash y crema';
+  const cfgSet = SETS[r.set] || {};
+  const nombreSet = cfgSet.nombre || '';
 
   if (v.set) {
     box.innerHTML = `
@@ -250,8 +274,8 @@ function pintarResultado(box, ps, v) {
         <button type="button" class="rg-lnk" data-rg-volver-rango>← ${esc(r.t)}</button>
         <h2 class="rg-sec__t">${esc(nombreSet)}</h2>
         <p class="rg-sec__sub">${pares.length
-          ? `El splash y la crema del mismo aroma. ${pares.length === 1 ? 'Hay 1 aroma' : `Hay ${pares.length} aromas`} con su par.`
-          : 'Por ahora no hay aromas con su splash y su crema disponibles.'}</p>
+          ? `${cfgSet.texto} ${pares.length === 1 ? 'Hay 1 aroma' : `Hay ${pares.length} aromas`} con su par.`
+          : 'Por ahora no hay aromas con sus dos piezas disponibles.'}</p>
         <div class="rg-pares">${pares.map(parHTML).join('')}</div>
       </div>`;
     return;
@@ -325,12 +349,17 @@ function cargarMas() {
   }
 }
 
+// Cuántas hay, como en mayoreo (Ailin, 10/12). Sin control de inventario no se dice nada.
+const disponibles = p => (p.stock > 0
+  ? `<div class="rg-disp">${p.stock === 1 ? '1 disponible' : `${p.stock} disponibles`}</div>` : '');
+
 function cardHTML(p) {
   const img = p.images[0]?.url;
   return `<div class="rg-card" data-rg-abrir="${esc(p.id)}">
     <div class="rg-card__img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
     <div class="rg-card__n">${esc(p.title)}</div>
     <div class="rg-card__p">${L(p.price)}</div>
+    ${disponibles(p)}
     <button type="button" class="rg-card__add" data-rg-add="${esc(p.id)}">Agregar</button>
   </div>`;
 }
@@ -341,6 +370,7 @@ function parHTML(par) {
       <div class="rg-par__img">${p.images[0]?.url ? `<img src="${esc(p.images[0].url)}" alt="" loading="lazy">` : ''}</div>
       <div class="rg-par__n">${esc(p.title)}</div>
       <div class="rg-par__p">${L(p.price)}</div>
+      ${disponibles(p)}
     </div>`;
   return `<div class="rg-par">
     <div class="rg-par__t">${esc(par.nombre)}</div>
@@ -408,7 +438,7 @@ function compartir() {
   if (!v.rango) { shareLink(siteUrl('#regalos'), '🎁 Regalos por Presupuesto en Pink Power'); return; }
   const para = v.genero === 'hombre' ? 'hombre' : 'mujer';
   const que = v.set
-    ? (v.rango.set === 'mini' ? 'Sets de splash y crema mini' : 'Sets de splash y crema')
+    ? ((SETS[v.rango.set] || {}).nombre || 'Sets de regalo').replace(/^Set /, 'Sets ')
     : `Regalos para ${para} · ${v.rango.t}`;
   shareLink(siteUrl(rutaDe(v)), `🎁 ${que} en Pink Power`);
 }

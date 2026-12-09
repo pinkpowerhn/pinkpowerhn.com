@@ -56,20 +56,40 @@ body.pp-open > .rg-page { display: none; }
 .rg-paso { margin: 1rem 0 0.5rem; font: 600 0.8rem 'Montserrat', sans-serif; color: #8a6f7c;
            letter-spacing: 0.08em; text-transform: uppercase; }
 
-/* Los rangos: cuadros tocables, dos por fila en el teléfono, en línea en escritorio. */
-.rg-rangos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+/* Empaque de regalo gratis (Ailin, 10/12). */
+.rg-empaque {
+  margin: 0.9rem 0 0; padding: 0.65rem 0.9rem; border-radius: 14px; text-align: center;
+  background: linear-gradient(135deg, #ffe3f0 0%, #fff4fa 100%); border: 1.5px dashed rgba(232, 75, 154, 0.45);
+  color: var(--rg-pink-dk); font-size: 0.92rem;
+}
+.rg-empaque b { font-weight: 700; letter-spacing: 0.01em; }
+
+/* Los rangos (Ailin, 10/12): en el teléfono una fila por rango con su emoji, su
+   frase y la flecha; en escritorio cinco cuadros en línea. */
+.rg-rangos { display: grid; grid-template-columns: 1fr; gap: 0.5rem; }
 .rg-rango {
-  min-height: 58px; padding: 0.6rem; border-radius: 14px; border: 1.5px solid rgba(232, 75, 154, 0.2);
-  background: #fff; color: #2a0f1c; font: 700 0.9rem 'Montserrat', sans-serif; cursor: pointer;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.75rem;
+  padding: 0.7rem 0.9rem; border-radius: 14px; border: 1.5px solid rgba(232, 75, 154, 0.2);
+  background: #fff; color: #2a0f1c; font-family: 'Montserrat', sans-serif; cursor: pointer; text-align: left;
   -webkit-tap-highlight-color: transparent; transition: background .15s, border-color .15s;
 }
-.rg-rango:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.rg-rango__e { font-size: 1.45rem; line-height: 1; }
+.rg-rango__txt { display: grid; gap: 0.12rem; }
+.rg-rango__t { font-weight: 700; font-size: 0.92rem; }
+.rg-rango__sub { font-weight: 500; font-size: 0.74rem; color: #8a6f7c; }
+.rg-rango__ir { color: #b495a4; }
 .rg-rango.is-on { border-color: var(--rg-pink); background: #fff0f7; color: var(--rg-pink-dk);
                   box-shadow: 0 0 0 3px rgba(232, 75, 154, 0.12); }
+.rg-rango.is-on .rg-rango__ir { color: var(--rg-pink-dk); }
 @media (min-width: 760px) {
   .rg-rangos { grid-template-columns: repeat(5, 1fr); }
-  .rg-rango:last-child:nth-child(odd) { grid-column: auto; }
+  .rg-rango { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 0.35rem; padding: 0.8rem 0.5rem; }
+  .rg-rango__ir { display: none; }
 }
+
+/* Cuántas hay, como en mayoreo. */
+.rg-disp { font-size: 0.72rem; font-weight: 600; color: #3f8a5a; padding: 0.15rem 0.6rem 0; }
+.rg-par__pz .rg-disp { padding: 0.1rem 0 0; }
 
 /* Compartir la selección (9/12): enlace subrayado a la derecha, bajo los rangos. */
 .rg-compartir { display: flex; justify-content: flex-end; margin-top: 0.7rem; }

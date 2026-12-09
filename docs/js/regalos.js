@@ -75,6 +75,7 @@ let _mostrar = POR_PAGINA;   // cuántos productos sueltos se ven (se cargan sol
 let _sueltos = [];           // la lista completa del rango, para ir agregando
 let _io = null;              // IntersectionObserver del centinela del fondo
 let _setApilado = false;     // el set se abrió con su botón (atrás vuelve al rango)
+let _bajar = false;          // se tocó un rango: al dibujar, bajar a los resultados
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -215,6 +216,7 @@ function pintar(page) {
         <h1 class="rg-title">Regalos por Presupuesto</h1>
         <span class="rg-spacer" aria-hidden="true"></span>
       </div>
+      <div class="rg-empaque">🎁 <b>Empaque de regalo GRATIS</b></div>
       <div class="rg-genero" role="group" aria-label="Para quién es">
         ${['hombre', 'mujer'].map(g => `
           <button type="button" class="rg-genero__btn${v.genero === g ? ' is-on' : ''}"
@@ -222,7 +224,6 @@ function pintar(page) {
             ${g === 'hombre' ? 'Hombre' : 'Mujer'}
           </button>`).join('')}
       </div>
-      <div class="rg-empaque">🎁 <b>Empaque de regalo GRATIS</b></div>
       <p class="rg-paso">¿Cuál es tu presupuesto?</p>
       <div class="rg-rangos">
         ${RANGOS.map(r => `
@@ -254,6 +255,7 @@ function pintar(page) {
   catalogo().then(todos => {
     if (_vista !== mia) return;   // ya eligieron otra cosa
     pintarResultado(page.querySelector('#rg-res'), delGenero(todos, v.genero), v);
+    if (_bajar) { _bajar = false; bajarAResultados(page); }
   }).catch(() => {
     if (_vista !== mia) return;
     page.querySelector('#rg-res').innerHTML =
@@ -443,6 +445,22 @@ function compartir() {
   shareLink(siteUrl(rutaDe(v)), `🎁 ${que} en Pink Power`);
 }
 
+// Al tocar un rango, los regalos quedaban debajo de los botones y no se notaba
+// que habían salido (Ailin, 10/12): se baja hasta ellos, dejando a la vista el
+// header y Hombre / Mujer, que van pegados arriba.
+function bajarAResultados(page) {
+  const res = page && page.querySelector('#rg-res');
+  if (!res) return;
+  const nav = document.querySelector('nav');
+  const gen = page.querySelector('.rg-genero');
+  const tapa = (nav ? nav.offsetHeight : 72) + (gen ? gen.offsetHeight : 0) + 10;
+  // Si ya se ven bien (pantalla grande), no se mueve nada.
+  if (res.getBoundingClientRect().top < window.innerHeight * 0.55) return;
+  res.style.scrollMarginTop = tapa + 'px';
+  // Después de que el navegador acomode lo recién dibujado.
+  requestAnimationFrame(() => res.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+}
+
 function onClick(e) {
   const t = e.target;
   if (t.closest('[data-rg-salir]')) { salir(); return; }
@@ -452,7 +470,8 @@ function onClick(e) {
   const r = t.closest('[data-rg-rango]');
   if (r) {
     const rango = RANGOS.find(x => x.k === r.dataset.rgRango);
-    if (rango !== _vista.rango || _vista.set) irA({ ..._vista, rango, set: false });
+    if (rango !== _vista.rango || _vista.set) { _bajar = true; irA({ ..._vista, rango, set: false }); }
+    else bajarAResultados(document.getElementById(PAGE_ID));
     return;
   }
   if (t.closest('[data-rg-ver-set]')) { _setApilado = true; irA({ ..._vista, set: true }, true); return; }

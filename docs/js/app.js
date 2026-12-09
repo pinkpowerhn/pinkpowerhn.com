@@ -277,10 +277,14 @@ function leaveProduct() {
 // Si se está en la ficha de un producto y el usuario navega a una categoría/etiqueta
 // (desde el menú o el buscador), hay que cerrar la ficha; si no, `body.pp-open`
 // sigue ocultando el catálogo y "no pasa nada". Devuelve true si estaba abierta.
+// Cierra lo que tape el catálogo: la ficha de un producto y la página de
+// Regalos por Presupuesto. Sin cerrar Regalos, tocar una categoría en el menú
+// no hacía nada en el teléfono: el catálogo seguía oculto debajo (10/12).
 function closeProductIfOpen() {
-  if (!isProductPageOpen()) return false;
-  closeProductPage();
-  return true;
+  let cerro = false;
+  if (isProductPageOpen()) { closeProductPage(); cerro = true; }
+  if (isRegalosOpen()) { closeRegalos(); cerro = true; }
+  return cerro;
 }
 
 // Baja hasta el inicio de los productos (descontando el nav fijo).

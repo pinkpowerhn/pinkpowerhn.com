@@ -64,9 +64,19 @@ const SETS = {
   mini:   { nombre: 'Set de splash y crema mini', a: esSplash, b: esCrema, tam: 'mini',
             texto: 'El splash y la crema del mismo aroma.' },
   normal: { nombre: 'Set de splash y crema', a: esSplash, b: esCrema, tam: 'normal',
-            texto: 'El splash y la crema del mismo aroma.' },
+            texto: 'El splash y la crema del mismo aroma.',
+            // Los de hombre son "Body Spray", no splash (Ailin, 10/12).
+            hombre: { nombre: 'Set de body spray y crema', a: p => esBodySpray(p) || esSplash(p),
+                      texto: 'El body spray y la crema del mismo aroma.' } },
 };
 const esHombre = p => (p.tags || []).includes('Hombre');
+const esBodySpray = p => /\bbody spray\b/i.test(p.title) && !NO_PAR.test(p.title);
+// El set que toca en el rango, con lo propio de hombre si lo tiene.
+const setDe = (r, genero) => {
+  const base = SETS[r && r.set];
+  if (!base) return null;
+  return genero === 'hombre' && base.hombre ? { ...base, ...base.hombre } : base;
+};
 
 let _indice = null;          // promesa del índice, si no estaba ya en el estado
 let _vinoDeAdentro = false;  // se llegó tocando el menú: "Volver" usa el historial
@@ -177,8 +187,8 @@ const enRango = (precio, r) => precio > r.min && precio <= r.max;
 // Los pares de splash + crema del mismo aroma, del tamaño que toca y con la
 // suma dentro del rango. Si un aroma tiene dos cremas (crema y loción), va la
 // más barata; a igual precio, la que dice "crema".
-function paresDe(ps, r) {
-  const cfg = SETS[r.set];
+function paresDe(ps, r, genero) {
+  const cfg = setDe(r, genero);
   if (!cfg) return [];
   const grupos = new Map();
   for (const p of ps) {
@@ -266,8 +276,8 @@ function pintar(page) {
 function pintarResultado(box, ps, v) {
   if (!box) return;
   const r = v.rango;
-  const pares = r.set ? paresDe(ps, r) : [];
-  const cfgSet = SETS[r.set] || {};
+  const pares = r.set ? paresDe(ps, r, v.genero) : [];
+  const cfgSet = setDe(r, v.genero) || {};
   const nombreSet = cfgSet.nombre || '';
 
   if (v.set) {
@@ -440,7 +450,7 @@ function compartir() {
   if (!v.rango) { shareLink(siteUrl('#regalos'), '🎁 Regalos por Presupuesto en Pink Power'); return; }
   const para = v.genero === 'hombre' ? 'hombre' : 'mujer';
   const que = v.set
-    ? ((SETS[v.rango.set] || {}).nombre || 'Sets de regalo').replace(/^Set /, 'Sets ')
+    ? ((setDe(v.rango, v.genero) || {}).nombre || 'Sets de regalo').replace(/^Set /, 'Sets ')
     : `Regalos para ${para} · ${v.rango.t}`;
   shareLink(siteUrl(rutaDe(v)), `🎁 ${que} en Pink Power`);
 }

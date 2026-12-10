@@ -1200,6 +1200,17 @@
     .card .muted, .pager__info { font-size: 0.76rem; }
     .chk { font-size: 0.85rem; }
   }
+
+  /* El ojito para ver lo que se escribe en la contraseña (David, 10/12). */
+  .pass-wrap { position: relative; display: block; flex: 1 1 auto; min-width: 0; }
+  .pass-wrap input { padding-right: 2.8rem !important; width: 100%; box-sizing: border-box; }
+  .pass-ojo {
+    position: absolute; top: 50%; right: 0.35rem; transform: translateY(-50%);
+    width: 2.2rem; height: 2.2rem; display: flex; align-items: center; justify-content: center;
+    background: none; border: none; padding: 0; cursor: pointer; color: #a8909b; border-radius: 8px;
+  }
+  .pass-ojo:hover, .pass-ojo:focus-visible { color: #d6336c; background: #fff0f6; }
+  .pass-ojo svg { width: 20px; height: 20px; position: static !important; }
 </style>
 </head>
 <body>
@@ -7226,6 +7237,46 @@ if (token) {
 } else {
   show('login');
 }
+</script>
+
+<script>
+// El ojito de las contraseñas (David, 10/12): tocarlo muestra lo escrito y
+// volver a tocarlo lo esconde. Se le pone a todo campo de contraseña.
+(function () {
+  const ABIERTO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+  const CERRADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"></path><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+  function ponerOjo(input) {
+    if (input.dataset.ojo) return;
+    input.dataset.ojo = '1';
+    const caja = document.createElement('span');
+    caja.className = 'pass-wrap';
+    // El margen de abajo pasa a la envoltura, para que el ojo quede centrado.
+    caja.style.marginBottom = getComputedStyle(input).marginBottom;
+    input.parentNode.insertBefore(caja, input);
+    caja.appendChild(input);
+    input.style.marginBottom = '0';
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pass-ojo';
+    const pintar = () => {
+      const visible = input.type === 'text';
+      b.innerHTML = visible ? CERRADO : ABIERTO;
+      b.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      b.title = b.getAttribute('aria-label');
+    };
+    b.addEventListener('click', () => {
+      input.type = input.type === 'password' ? 'text' : 'password';
+      pintar();
+      input.focus();
+    });
+    pintar();
+    caja.appendChild(b);
+    // Al vaciar el formulario (form.reset) vuelve a quedar escondida.
+    if (input.form) input.form.addEventListener('reset', () => {
+      input.type = 'password'; pintar();
+    });
+  }
+  document.querySelectorAll('input[type="password"]').forEach(ponerOjo);
+})();
 </script>
 </body>
 </html>

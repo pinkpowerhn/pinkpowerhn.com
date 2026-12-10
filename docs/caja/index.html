@@ -1408,13 +1408,13 @@
     <div class="top__logo"><img src="/img/logo.png" alt="PinkPower HN" /></div>
     <!-- Quién atiende (5/12): cada colaboradora entra con su usuario. Lo llena caja.js. -->
     <span class="top__quien" id="top-quien" hidden><span>Atiende:</span> <b></b></span>
-    <!-- En el teléfono el texto se esconde: el ícono era una flecha de recargar y
-         parecía "refrescar" (David, 30/11). Un + se lee como venta nueva. -->
+    <!-- En el teléfono el texto se esconde. Se probó un + (30/11), pero Ailin
+         quiere la flecha de volver a empezar de antes (9/12). -->
     <button class="btn btn--sm btn--pink" id="btn-nueva" type="button"
             title="Nueva venta" aria-label="Nueva venta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line>
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>
       </svg>
       <span>Nueva venta</span>
     </button>
@@ -1424,6 +1424,6 @@
 
 <!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
      cambia esta página (si no, podía quedarse con el viejo guardado). -->
-<script type="module" src="/js/caja.js?v=20261208a"></script>
+<script type="module" src="/js/caja.js?v=20261210a"></script>
 </body>
 </html>

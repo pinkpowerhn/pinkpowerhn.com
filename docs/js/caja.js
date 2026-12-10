@@ -3018,9 +3018,10 @@ async function dibujarRecibo(d) {
   const hayDesc = d.descuento && d.descuento.monto > 0;
   const conFlete = d.flete && d.flete.monto > 0;
   const conComision = d.comision && d.comision.monto > 0;
-  // + PAGO (o PRECIOS en la cotización) + EMPAQUE (los recibos de antes del
-  // 7/12 no lo traen y no se inventa).
-  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + 1 + ('regalo' in d ? 1 : 0);
+  // + PAGO (no en la cotización) + PRECIOS + ENTREGA + EMPAQUE (los recibos de
+  // antes del 7/12 no lo traen y no se inventa).
+  const cuantosDatos = 1 + (d.cliente ? 1 : 0) + (d.cotizacion ? 0 : 1) + 1
+                     + (tipoDeEntrega(d) ? 1 : 0) + ('regalo' in d ? 1 : 0);
   // La dirección de envío va a lo ancho, debajo de los datos: es larga.
   medidor.font = '600 12px Montserrat, sans-serif';
   const dirLineas = d.direccion
@@ -3121,8 +3122,6 @@ async function dibujarHoja(d, items, logo, o) {
     const datos = [];
     datos.push(['FECHA', fechaCorta(d.fecha)]);
     if (d.cliente) datos.push(['CLIENTA', d.cliente]);
-    // En la cotización, en vez del pago: con qué precios se armó (Ailin, 2/12).
-    if (d.cotizacion) datos.push(['PRECIOS', d.mayoreo ? 'De mayoreo' : 'De detalle']);
     if (!d.cotizacion) {
       const mixto = d.pagos && d.pagos.length > 1;
       // Mixto: el detalle por forma ya va abajo del total (Ailin, 7/12).
@@ -3132,6 +3131,10 @@ async function dibujarHoja(d, items, logo, o) {
         ? forma + (d.banco ? ' · ' + d.banco : '') + (d.pagado === false ? ' · pendiente' : '')
         : (d.pagado === false ? 'Pendiente' : 'Pagado')]);
     }
+    // Detalle o mayoreo y cómo se entrega, en el recibo y en la cotización
+    // (Ailin, 9/12).
+    datos.push(['PRECIOS', d.mayoreo ? 'De mayoreo' : 'De detalle']);
+    if (tipoDeEntrega(d)) datos.push(['ENTREGA', tipoDeEntrega(d)]);
     // Para quien empaca: normal o de regalo (Ailin, 7/12).
     if ('regalo' in d) datos.push(['EMPAQUE', d.regalo ? 'Regalo' : 'Normal']);
     datos.forEach(([etiqueta, valor], i) => {
@@ -3965,6 +3968,17 @@ const BANCOS = ['BAC', 'Atlántida', 'Banpaís', 'Ficohsa', 'Occidente', 'Otro']
 
 // El envío, cuando la compra se manda. Viaja como línea de envío del pedido y
 // no como un producto más, para que los informes de Shopify sigan cuadrando.
+// Cómo se entrega, en las mismas tres palabras del reporte (Ailin, 9/12); igual
+// que en /js/ticket.js y en la página del recibo.
+function tipoDeEntrega(r) {
+  const f = r.flete;
+  if (!f || !(Number(f.monto) > 0)) return r.direccion ? '' : 'Entrega en tienda';
+  const t = String(f.titulo || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (t.includes('nacional') || t.includes('c807')) return 'Envío nacional';
+  if (t.includes('local') || t.includes('sps')) return 'Envío local';
+  return Number(f.monto) >= 110 ? 'Envío nacional' : 'Envío local';
+}
+
 const FLETES = [
   { v: '', t: 'Sin flete', monto: 0 },
   { v: 'local', t: 'Local', monto: 95, titulo: 'Envío local' },

@@ -1215,6 +1215,17 @@
   .pass-ojo svg { width: 17px; height: 17px; position: static !important; display: block; }
   /* Los navegadores que traen su propio ojo (Edge) no lo muestran: si no, salen dos. */
   input::-ms-reveal, input::-ms-clear { display: none; }
+
+  /* Cambiar clienta de un pedido pendiente (10/12). */
+  .pc-lista { display: flex; flex-direction: column; gap: 0.4rem; max-height: 15rem; overflow-y: auto; }
+  .pc-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; text-align: left;
+             background: #fff; border: 1px solid #f0d6e2; border-radius: 10px; padding: 0.55rem 0.75rem;
+             font: inherit; cursor: pointer; color: inherit; }
+  .pc-fila small { flex-basis: 100%; color: var(--muted); }
+  .pc-fila[aria-pressed="true"] { border-color: var(--pink); background: #fff0f6; box-shadow: 0 0 0 2px rgba(232,67,122,0.15); }
+  .pc-nueva summary { cursor: pointer; font-weight: 600; color: var(--pink-dk); padding: 0.3rem 0; }
+  .pc-may { display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; text-transform: none; letter-spacing: 0; }
+  .pc-may input { width: auto; margin: 0; }
 </style>
 </head>
 <body>
@@ -6863,7 +6874,8 @@ function pagIniciar() {
     ],
     buscar: (r, t) => [r.pedido, r.cliente, r.telefono].some((x) => norm(x).includes(t)),
     alTocarFila: (r) => pagFormulario(r),
-    acciones: (r) => [{ texto: 'Registrar pago', al: () => pagFormulario(r) }].concat(
+    acciones: (r) => [{ texto: 'Registrar pago', al: () => pagFormulario(r) },
+                      { texto: 'Cambiar clienta', al: () => pagCambiarClienta(r) }].concat(
       r.tipo === 'borrador' ? [{ texto: 'Pasar a pedido sin pago', al: () => pagPasarAPedido(r) }] : []),
   });
   pagCargar();
@@ -6931,6 +6943,108 @@ function avisoDeExistencias(r) {
     <ul>${lineas.join('')}</ul>
     <span>Shopify deja completarlo igual y el inventario queda en negativo: hable con la clienta antes.</span>
   </div>`;
+}
+
+// Cambiar clienta (Ailin, 10/12): las mayoristas nuevas piden con la cuenta
+// compartida "invitado". Lo mismo que en la caja: el servidor cambia la
+// clienta, el Nombre y el Teléfono de los detalles y el nombre de la
+// dirección, sin perder el flete del preliminar.
+async function pagCambiarClienta(r) {
+  let elegida = null, lista = [], turno = 0, espera = null;
+  const res = await PPModal.abrir({
+    titulo: `Cambiar clienta · ${r.pedido}`,
+    sub: `Ahora: ${r.cliente || 'Sin clienta'}`,
+    confirmar: 'Cambiar',
+    ancho: 460,
+    cuerpo: `
+      <div class="ppform">
+        <label class="ppform__campo"><span class="ppform__nm">Buscar clienta</span>
+          <input type="text" id="pc-q" autocomplete="off" placeholder="Nombre o teléfono" /></label>
+        <div class="pc-lista" id="pc-lista"><p class="ppform__nota">Escriba al menos 2 letras o números.</p></div>
+        <details class="pc-nueva" id="pc-nueva">
+          <summary>No está: crear clienta nueva</summary>
+          <div class="ppform" style="margin-top:0.5rem">
+            <label class="ppform__campo"><span class="ppform__nm">Nombre</span>
+              <input type="text" id="pc-nom" autocomplete="off" /></label>
+            <label class="ppform__campo"><span class="ppform__nm">Apellido</span>
+              <input type="text" id="pc-ape" autocomplete="off" /></label>
+            <label class="ppform__campo"><span class="ppform__nm">Teléfono</span>
+              <input type="text" inputmode="tel" id="pc-tel" autocomplete="off" placeholder="+504 0000-0000" /></label>
+            <label class="pc-may"><input type="checkbox" id="pc-may" ${r.mayoreo ? 'checked' : ''} /> Es mayorista</label>
+            <button type="button" class="btn btn--ghost" id="pc-crear">Crear y elegir</button>
+          </div>
+        </details>
+      </div>`,
+    alAbrir: (caja, ven) => {
+      const q = caja.querySelector('#pc-q');
+      const cont = caja.querySelector('#pc-lista');
+      const pintar = () => {
+        cont.innerHTML = lista.length ? lista.map((c, i) => `
+          <button type="button" class="pc-fila" data-i="${i}" aria-pressed="${!!(elegida && elegida.id === c.id)}">
+            <b>${esc(c.nombre)}</b>${c.mayoreo ? ' <span class="pill">Mayorista</span>' : ''}
+            <small>${esc(c.telefono || 'sin teléfono')}</small></button>`).join('')
+          : '<p class="ppform__nota">No se encontró ninguna clienta con eso.</p>';
+      };
+      q.addEventListener('input', () => {
+        clearTimeout(espera);
+        const t = q.value.trim();
+        if (t.length < 2) {
+          cont.innerHTML = '<p class="ppform__nota">Escriba al menos 2 letras o números.</p>';
+          return;
+        }
+        espera = setTimeout(async () => {
+          const yo = ++turno;
+          cont.innerHTML = '<p class="ppform__nota">Buscando…</p>';
+          try {
+            const d = await api('/admin/caja/clientes?q=' + encodeURIComponent(t));
+            if (yo !== turno) return;
+            lista = (d.clientes || []).filter((c) => !/^invitado\b/i.test(c.nombre || ''));
+            pintar();
+          } catch (ex) {
+            if (yo === turno) cont.innerHTML = `<p class="ppform__nota">${esc(ex.message)}</p>`;
+          }
+        }, 300);
+      });
+      cont.addEventListener('click', (ev) => {
+        const f = ev.target.closest('[data-i]');
+        if (!f) return;
+        elegida = lista[Number(f.dataset.i)];
+        ven.avisar('');
+        pintar();
+      });
+      caja.querySelector('#pc-crear').addEventListener('click', async (ev) => {
+        const b = ev.currentTarget;
+        const nombre = caja.querySelector('#pc-nom').value.trim();
+        const apellido = caja.querySelector('#pc-ape').value.trim();
+        const telefono = caja.querySelector('#pc-tel').value.trim();
+        if (!nombre) { ven.avisar('Escriba el nombre de la clienta'); return; }
+        if (telefono.replace(/\D/g, '').length < 8) { ven.avisar('Escriba el teléfono de la clienta'); return; }
+        b.disabled = true; b.textContent = 'Creando…';
+        try {
+          const c = await api('/admin/caja/clientes', { method: 'POST', body: JSON.stringify({
+            nombre, apellido, telefono, mayoreo: caja.querySelector('#pc-may').checked }) });
+          elegida = c; lista = [c];
+          caja.querySelector('#pc-nueva').open = false;
+          q.value = c.nombre;
+          pintar();
+          ven.avisar('');
+        } catch (ex) {
+          ven.avisar(ex.message || 'No se pudo crear la clienta');
+        } finally {
+          b.disabled = false; b.textContent = 'Crear y elegir';
+        }
+      });
+      setTimeout(() => q.focus(), 80);
+    },
+    alConfirmar: async (caja, ven) => {
+      if (!elegida) { ven.avisar('Elija la clienta'); return false; }
+      return api(`/admin/pagos/${r.tipo}/${encodeURIComponent(r.id)}/clienta`, {
+        method: 'POST', body: JSON.stringify({ customer_id: elegida.id }) });
+    },
+  });
+  if (!res) return;
+  panelMsg(`${res.pedido || r.pedido} ahora es de ${res.cliente}`);
+  await pagCargar();
 }
 
 async function pagFormulario(r) {

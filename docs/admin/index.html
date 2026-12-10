@@ -1291,6 +1291,15 @@
               <span id="cuenta-rol">Administradora</span>
             </div>
           </div>
+          <!-- Cada quien cambia su propia contraseña (Ailin, 9/12). -->
+          <button class="cuenta__op" id="mi-clave" type="button" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Cambiar mi contraseña
+          </button>
           <button class="cuenta__op" id="logout" type="button" role="menuitem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1808,6 +1817,40 @@
     </section>
   </div>
 
+  <!-- MODAL: cambiar mi contraseña (9/12) -->
+  <div id="mc-modal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="mc-title">
+      <div class="modal__head">
+        <h2 id="mc-title">Cambiar mi contraseña</h2>
+        <button type="button" class="modal__x" data-close aria-label="Cerrar">✕</button>
+      </div>
+      <div id="mc-msg" class="msg msg--err hidden"></div>
+      <form id="mc-form">
+        <div class="field">
+          <label for="mc-actual">Contraseña actual</label>
+          <input type="password" id="mc-actual" autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="mc-nueva">Contraseña nueva</label>
+          <input type="password" id="mc-nueva" autocomplete="new-password"
+                 placeholder="Mínimo 6 caracteres" />
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="mc-otra">Repita la contraseña nueva</label>
+          <input type="password" id="mc-otra" autocomplete="new-password" />
+        </div>
+        <p class="muted" style="font-size:0.8rem;margin:0.8rem 0 0">
+          Donde se haya entrado con la contraseña de antes (otro teléfono o
+          computadora), la sesión se cierra. Aquí sigue abierta.</p>
+        <div class="modal__acts">
+          <button type="button" class="btn btn--ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn" id="mc-save">Cambiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: crear / editar mayorista (compartido) -->
   <div id="mm-modal" class="modal" aria-hidden="true">
     <div class="modal__backdrop" data-close></div>
@@ -2116,6 +2159,53 @@ function logout(motivo, texto) {
 }
 $('logout').addEventListener('click', () => logout());
 $('sin-acceso-salir').addEventListener('click', () => logout());
+
+// ── Cambiar mi contraseña (Ailin, 9/12) ──
+// Antes todas entraban con la contraseña de Ailin; ahora cada quien tiene su
+// usuario y ella quiere la suya solo para ella. El servidor cierra las otras
+// sesiones y devuelve un token nuevo para seguir aquí (y en la caja, que lee
+// el mismo token de este navegador).
+const mc = $('mc-modal');
+function abrirMiClave() {
+  const menu = $('cuenta-menu');
+  if (menu) { menu.hidden = true; $('cuenta-btn').setAttribute('aria-expanded', 'false'); }
+  $('mc-form').reset();
+  const m = $('mc-msg'); m.classList.add('hidden'); m.textContent = '';
+  mc.classList.add('is-open'); mc.setAttribute('aria-hidden', 'false');
+  setTimeout(() => $('mc-actual').focus(), 80);
+}
+function cerrarMiClave() {
+  mc.classList.remove('is-open'); mc.setAttribute('aria-hidden', 'true');
+  $('mc-form').reset();
+}
+function mcError(t) { const m = $('mc-msg'); m.textContent = t; m.classList.remove('hidden'); }
+$('mi-clave').addEventListener('click', abrirMiClave);
+mc.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', cerrarMiClave));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && mc.classList.contains('is-open')) cerrarMiClave();
+});
+$('mc-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const actual = $('mc-actual').value, nueva = $('mc-nueva').value, otra = $('mc-otra').value;
+  if (!actual) return mcError('Escriba su contraseña actual.');
+  if (nueva.length < 6) return mcError('La contraseña nueva debe tener al menos 6 caracteres.');
+  if (nueva !== otra) return mcError('Las dos contraseñas nuevas no son iguales.');
+  if (nueva === actual) return mcError('La contraseña nueva tiene que ser distinta de la actual.');
+  const btn = $('mc-save');
+  btn.disabled = true; btn.textContent = 'Cambiando…';
+  try {
+    const d = await api('/admin/yo/clave', {
+      method: 'POST', body: JSON.stringify({ actual, nueva }) });
+    token = d.token; localStorage.setItem(TOKEN_KEY, token);
+    guardarYo(d);
+    cerrarMiClave();
+    Toast.fire({ icon: 'success', title: 'Listo, su contraseña quedó cambiada' });
+  } catch (err) {
+    mcError(err.message || 'No se pudo cambiar la contraseña.');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Cambiar';
+  }
+});
 
 // ── Tabs ──
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));

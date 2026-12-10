@@ -2363,6 +2363,7 @@ function accionesPendiente(r, alCambiar) {
       <div class="ped-acciones">
         <button class="btn btn--pink btn--ancho" data-acc="pago" type="button">Registrar pago</button>
         <button class="btn btn--ancho" data-acc="editar" type="button">Editar pedido</button>
+        <button class="btn btn--ancho" data-acc="clienta" type="button">Cambiar clienta</button>
         <button class="btn btn--ancho" data-acc="forma" type="button">Cambiar forma de pago${
           r.pago ? ` <span class="ped-forma-actual">(${esc(nombreDePago(r.pago))})</span>` : ''}</button>
         ${pre ? `
@@ -2379,6 +2380,7 @@ function accionesPendiente(r, alCambiar) {
     const acc = b.dataset.acc;
     if (acc === 'pago') { cerrar(); registrarPagoPendiente(r, alCambiar); return; }
     if (acc === 'forma') { cerrar(); cambiarFormaPendiente(r, alCambiar); return; }
+    if (acc === 'clienta') { cerrar(); cambiarClientaPendiente(r, alCambiar); return; }
     if (acc === 'editar') {
       cerrar();
       cambiarPedido(pre ? { draft_id: r.id } : { order_id: r.id }, null, alCambiar);
@@ -2400,6 +2402,121 @@ function accionesPendiente(r, alCambiar) {
       flash(err.message || 'No se pudo pasar a pedido', 'mal');
     }
   });
+}
+
+// Las mayoristas nuevas piden con la cuenta compartida "invitado" y el pedido
+// sale a nombre de Invitado (Ailin, 10/12). Aquí se le pone la clienta de
+// verdad: el servidor cambia la clienta, el Nombre y el Teléfono de los
+// detalles y el nombre de la dirección, sin perder el flete (en Shopify, al
+// preliminar se le caía).
+function cambiarClientaPendiente(r, alCambiar) {
+  let elegida = null;
+  let lista = [];
+  let turno = 0;
+  const { el, cerrar } = modal({
+    titulo: `Cambiar clienta · ${r.pedido}`,
+    sub: `Ahora: ${r.cliente || 'Sin clienta'}`,
+    ok: 'Cambiar',
+    cuerpo: `
+      <div class="campo"><label for="cc-q">Buscar clienta</label>
+        <input id="cc-q" type="search" autocomplete="off" placeholder="Nombre o teléfono" /></div>
+      <div class="cc-lista" id="cc-lista"><p class="recibo-nota">Escriba al menos 2 letras o números.</p></div>
+      <details class="cc-nueva" id="cc-nueva">
+        <summary>No está: crear clienta nueva</summary>
+        <div class="campo"><label for="cc-nom">Nombre</label><input id="cc-nom" autocomplete="off" /></div>
+        <div class="campo"><label for="cc-ape">Apellido</label><input id="cc-ape" autocomplete="off" /></div>
+        <div class="campo"><label for="cc-tel">Teléfono</label>
+          <input id="cc-tel" type="tel" autocomplete="off" placeholder="+504 0000-0000" /></div>
+        <label class="cc-may"><input type="checkbox" id="cc-may" ${r.mayoreo ? 'checked' : ''} /> Es mayorista</label>
+        <button class="btn btn--ancho" id="cc-crear" type="button">Crear y elegir</button>
+      </details>
+      <div class="aviso-caja aviso-caja--roja" id="cc-err" hidden></div>`,
+  });
+  const $q = el.querySelector('#cc-q');
+  const caja = el.querySelector('#cc-lista');
+  const aviso = el.querySelector('#cc-err');
+  const avisar = (t) => { aviso.textContent = t || ''; aviso.hidden = !t; };
+  const pintarLista = () => {
+    if (!lista.length) {
+      caja.innerHTML = '<p class="recibo-nota">No se encontró ninguna clienta con eso.</p>';
+      return;
+    }
+    caja.innerHTML = lista.map((c, i) => `
+      <button class="cc-fila" type="button" data-i="${i}" aria-pressed="${!!(elegida && elegida.id === c.id)}">
+        <b>${esc(c.nombre)}</b>${c.mayoreo ? ' <span class="chip chip--may">Mayorista</span>' : ''}
+        <small>${esc(c.telefono || 'sin teléfono')}</small>
+      </button>`).join('');
+  };
+  let espera = null;
+  $q.addEventListener('input', () => {
+    clearTimeout(espera);
+    const q = $q.value.trim();
+    if (q.length < 2) {
+      caja.innerHTML = '<p class="recibo-nota">Escriba al menos 2 letras o números.</p>';
+      return;
+    }
+    espera = setTimeout(async () => {
+      const yo = ++turno;
+      caja.innerHTML = '<p class="recibo-nota">Buscando…</p>';
+      try {
+        const res = await api('/admin/caja/clientes?q=' + encodeURIComponent(q));
+        if (yo !== turno) return;
+        // La misma Invitado no sirve como clienta de verdad.
+        lista = (res.clientes || []).filter((c) => !/^invitado\b/i.test(c.nombre || ''));
+        pintarLista();
+      } catch (err) {
+        if (yo === turno) caja.innerHTML = `<p class="recibo-nota">${esc(err.message || 'No se pudo buscar')}</p>`;
+      }
+    }, 300);
+  });
+  caja.addEventListener('click', (ev) => {
+    const f = ev.target.closest('[data-i]');
+    if (!f) return;
+    elegida = lista[Number(f.dataset.i)];
+    avisar('');
+    pintarLista();
+  });
+  el.querySelector('#cc-crear').addEventListener('click', async (ev) => {
+    const b = ev.currentTarget;
+    const nombre = el.querySelector('#cc-nom').value.trim();
+    const apellido = el.querySelector('#cc-ape').value.trim();
+    const telefono = el.querySelector('#cc-tel').value.trim();
+    if (!nombre) { avisar('Escriba el nombre de la clienta'); return; }
+    if (telefono.replace(/\D/g, '').length < 8) { avisar('Escriba el teléfono de la clienta'); return; }
+    b.disabled = true; b.textContent = 'Creando…';
+    try {
+      const c = await api('/admin/caja/clientes', { method: 'POST', body: JSON.stringify({
+        nombre, apellido, telefono, mayoreo: el.querySelector('#cc-may').checked }) });
+      elegida = c; lista = [c];
+      el.querySelector('#cc-nueva').open = false;
+      $q.value = c.nombre;
+      pintarLista();
+      avisar('');
+    } catch (err) {
+      avisar(err.message || 'No se pudo crear la clienta');
+    } finally {
+      b.disabled = false; b.textContent = 'Crear y elegir';
+    }
+  });
+  const boton = el.querySelector('[data-ok]');
+  boton.addEventListener('click', async () => {
+    avisar('');
+    if (!elegida) { avisar('Elija la clienta'); return; }
+    boton.disabled = true;
+    boton.textContent = 'Cambiando…';
+    try {
+      const res = await api(`/admin/pagos/${r.tipo}/${encodeURIComponent(r.id)}/clienta`, {
+        method: 'POST', body: JSON.stringify({ customer_id: elegida.id }) });
+      cerrar();
+      flash(`${res.pedido || r.pedido} ahora es de ${res.cliente}`, 'ok');
+      alCambiar();
+    } catch (err) {
+      boton.disabled = false;
+      boton.textContent = 'Cambiar';
+      avisar(err.message || 'No se pudo cambiar la clienta');
+    }
+  });
+  setTimeout(() => $q.focus(), 80);
 }
 
 // La clienta marcó una forma y era otra (Ailin, 12/11). El servidor cambia los

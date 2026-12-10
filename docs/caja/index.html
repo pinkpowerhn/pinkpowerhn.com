@@ -1325,6 +1325,18 @@
   /* Los navegadores que traen su propio ojo (Edge) no lo muestran: si no, salen dos. */
   input::-ms-reveal, input::-ms-clear { display: none; }
   .campo-ic > svg { z-index: 1; pointer-events: none; }
+
+  /* Cambiar clienta de un pedido pendiente (10/12). */
+  .cc-lista { display: flex; flex-direction: column; gap: 0.4rem; max-height: 15rem; overflow-y: auto;
+              margin: 0.2rem 0 0.8rem; }
+  .cc-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; text-align: left;
+             background: #fff; border: 1px solid #f0d6e2; border-radius: 12px; padding: 0.6rem 0.8rem;
+             font: inherit; cursor: pointer; }
+  .cc-fila small { flex-basis: 100%; color: #8a6f7c; }
+  .cc-fila[aria-pressed="true"] { border-color: #e8437a; background: #fff0f6; box-shadow: 0 0 0 2px rgba(232,67,122,0.15); }
+  .cc-nueva { margin-bottom: 0.6rem; }
+  .cc-nueva summary { cursor: pointer; font-weight: 600; color: #c2185b; padding: 0.4rem 0; }
+  .cc-may { display: flex; align-items: center; gap: 0.45rem; margin: 0.2rem 0 0.7rem; font-size: 0.9rem; }
 </style>
 </head>
 <body>
@@ -1440,7 +1452,7 @@
 
 <!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
      cambia esta página (si no, podía quedarse con el viejo guardado). -->
-<script type="module" src="/js/caja.js?v=20261210a"></script>
+<script type="module" src="/js/caja.js?v=20261210b"></script>
 
 <script>
 // El ojito de las contraseñas (David, 10/12): tocarlo muestra lo escrito y

@@ -4152,7 +4152,9 @@ async function comAbrir(oid, desdeRuta) {
       // decía cuál buscar. La compra local no lleva trackings.
       ...(o.es_local ? [] : [{ clave: 'asignadas', titulo: 'Tracking',
         html: (f) => comTrkDeItem(f) }]),
-      { clave: 'recibidas', titulo: 'Llegó', html: (f) => comAvance(f.recibidas, f.cantidad) },
+      // Lo faltante no llegó: se cuenta aparte (va dicho en la columna Tracking).
+      { clave: 'recibidas', titulo: 'Llegó',
+        html: (f) => comAvance(Number(f.recibidas || 0) - Number(f.faltantes || 0), f.cantidad) },
       { clave: 'estado', titulo: 'Estado', html: (f) => comEtiqItem(f) },
     ],
     acciones: (f) => [
@@ -4181,7 +4183,9 @@ function comTrkDeItem(f) {
   if (!tks.length) return falta > 0 ? '<span class="com-pie">sin tracking</span>' : '—';
   return tks.map((t) => `<div class="com-trk-it">${esc(t.numero)}`
       + `<span class="com-pie"> · ${N(t.cantidad)}${t.caja ? ` · caja ${N(t.caja)}`
-        : t.en_miami ? ' · en Miami' : ''}</span></div>`).join('')
+        : t.en_miami ? ' · en Miami' : ''}</span>${Number(t.faltan) > 0
+        ? `<div class="com-pie com-pie--tarde">${N(t.faltan)} ${Number(t.faltan) === 1
+          ? 'faltante' : 'faltantes'}</div>` : ''}</div>`).join('')
     + (falta > 0 ? `<div class="com-pie">${N(falta)} sin tracking</div>` : '');
 }
 
@@ -5204,13 +5208,11 @@ async function comTrkAbrir(tid, desdeRuta) {
           + `<div class="com-pie">${f.orden_correlativo != null ? `Orden #${N(f.orden_correlativo)} · ` : ''}${
             esc(f.tienda)}${f.orden_numero_proveedor ? ' · ' + esc(f.orden_numero_proveedor) : ''}</div>`) },
       { clave: 'cantidad', titulo: 'Unidades', html: (f) => N(f.cantidad) },
-      { clave: 'recibidas', titulo: 'Recibidas',
-        html: (f) => comAvance(f.recibidas, f.cantidad) },
+      { clave: 'recibidas', titulo: 'Recibidas', html: comAvanceConFaltante },
     ],
     acciones: (f) => [
       { texto: 'Ver la orden', al: () => { comVista.poner('ordenes'); comMostrarVista('ordenes'); comAbrir(f.orden_id); } },
-      { texto: 'Cambiar cantidad',
-        al: () => comCambiarCantidad(f, async () => { await comTrkCargar(); await comTrkAbrir(tid); }) },
+      ...comAccionesFaltante(f, async () => { await comTrkCargar(); await comTrkAbrir(tid); }),
       { texto: 'Quitar de este envío', peligro: true, al: () => comTrkSacar(tid, f) },
     ],
     buscar: (f, q) => `${f.titulo} ${f.variante || ''} ${f.tienda}`.toLowerCase().includes(q),
@@ -5219,35 +5221,73 @@ async function comTrkAbrir(tid, desdeRuta) {
   }).datos(items);
 }
 
-// Cuántas vienen de verdad en ese envío (Ailin, 11/12: "vinieron 14 de las 15").
-// Lo que deja de venir vuelve a la orden como "sin tracking".
-async function comCambiarCantidad(item, despues) {
-  const recibidas = Number(item.recibidas) || 0;
+// Faltante de un tracking (Ailin, 11/12): "vinieron 14 de 15 y no lo van a
+// volver a enviar". La unidad queda anotada como faltante EN ESE tracking —ahí
+// tenía que llegar— y en la orden vuelve a quedar sin tracking, para meterle el
+// reemplazo cuando el proveedor lo mande por el reclamo.
+async function comMarcarFaltante(item, despues) {
+  const falta = Number(item.cantidad) - Number(item.recibidas || 0);
+  if (falta <= 0) { panelMsg('De ese producto ya está todo anotado', false); return; }
   const datos = await PPForm.abrir({
-    titulo: 'Cambiar cantidad',
+    titulo: 'Marcar faltante',
     sub: `${item.titulo}${item.variante ? ' · ' + item.variante : ''}`,
-    ancho: 420,
-    confirmar: 'Guardar',
+    ancho: 440,
+    confirmar: 'Marcar faltante',
     enfocar: 'cantidad',
     campos: [
-      { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas vienen en este envío',
-        paso: 1, min: Math.max(1, recibidas), entero: true, valor: Number(item.cantidad),
-        obligatorio: '¿Cuántas?' },
-      { id: 'ojo', tipo: 'nota', texto: 'Las que dejan de venir vuelven a la orden como '
-        + '"sin tracking": se pueden meter en otro envío o marcar que el proveedor no las va a enviar.'
-        + (recibidas ? ` Ya hay ${N(recibidas)} anotadas al recibir: no puede quedar en menos.` : '') },
+      { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas no vinieron', mitad: true,
+        paso: 1, min: 1, entero: true, valor: 1, obligatorio: '¿Cuántas?' },
+      { id: 'nota', etiqueta: 'Nota', ayuda: 'opcional', max: 500,
+        placeholder: 'Reclamo #…, el proveedor manda reemplazo' },
+      { id: 'ojo', tipo: 'nota', texto: 'Queda anotado como faltante en este tracking y no entra '
+        + 'al inventario. Si el proveedor manda el reemplazo, métalo en el tracking nuevo: '
+        + 'en la orden esa unidad sale como "sin tracking".' },
     ],
   });
   if (!datos) return;
-  const nueva = Number(datos.cantidad);
-  if (nueva === Number(item.cantidad)) return;
+  const cuantas = Number(datos.cantidad);
+  if (cuantas > falta) { panelMsg(`De ese producto solo quedan ${N(falta)} por anotar`, false); return; }
   try {
-    await api('/admin/compras/tracking-items/' + item.id,
-      { method: 'PATCH', body: JSON.stringify({ cantidad: nueva }) });
-    panelMsg(`Quedan ${N(nueva)} en este envío`);
+    await api('/admin/compras/recibir', { method: 'POST', body: JSON.stringify({
+      tracking_item_id: item.id, cantidad: cuantas, estado: 'faltante', nota: datos.nota || '' }) });
+    panelMsg(`${N(cuantas)} ${cuantas === 1 ? 'quedó' : 'quedaron'} como faltante`);
     await despues();
-  } catch (ex) { comError('No se pudo cambiar la cantidad', ex); }
+  } catch (ex) { comError('No se pudo marcar el faltante', ex); }
 }
+
+// Por si se marcó de más: se quitan los faltantes de ese renglón.
+async function comQuitarFaltante(item, despues) {
+  let lineas = [];
+  try {
+    lineas = ((await api(`/admin/compras/tracking-items/${item.id}/recepciones`)).recepciones || [])
+      .filter((r) => r.estado === 'faltante');
+  } catch (ex) { comError('No se pudo ver lo anotado', ex); return; }
+  if (!lineas.length) return;
+  const si = await PPModal.confirmar({
+    titulo: '¿Quitar el faltante?',
+    cuerpo: `<p class="ppform__nota"><b>${esc(item.titulo)}</b>: deja de contar como faltante `
+      + 'y vuelve a quedar por recibir en este tracking.</p>',
+    confirmar: 'Sí, quitarlo',
+  });
+  if (!si) return;
+  try {
+    for (const r of lineas) await api('/admin/compras/recepciones/' + r.id, { method: 'DELETE' });
+    panelMsg('Faltante quitado');
+  } catch (ex) { comError('No se pudo quitar el faltante', ex); }
+  await despues();
+}
+
+const comAccionesFaltante = (f, despues) => [
+  ...(Number(f.cantidad) - Number(f.recibidas || 0) > 0
+    ? [{ texto: 'Marcar faltante', al: () => comMarcarFaltante(f, despues) }] : []),
+  ...(Number(f.faltantes) > 0
+    ? [{ texto: 'Quitar faltante', al: () => comQuitarFaltante(f, despues) }] : []),
+];
+
+// "Recibidas" cuenta todo lo anotado; lo faltante se dice aparte.
+const comAvanceConFaltante = (f) => comAvance(f.recibidas, f.cantidad)
+  + (Number(f.faltantes) > 0 ? `<div class="com-pie com-pie--tarde">${N(f.faltantes)} ${
+    Number(f.faltantes) === 1 ? 'faltante' : 'faltantes'}</div>` : '');
 
 async function comTrkSacar(tid, item) {
   const si = await PPModal.confirmar({
@@ -5780,14 +5820,10 @@ async function comCajAbrir(cid, desdeRuta) {
           + `<div class="com-pie">${f.orden_num ? `Orden #${N(f.orden_num)} · ` : ''}${esc(f.tienda)}</div>`) },
       { clave: 'tracking', titulo: 'Tracking' },
       { clave: 'cantidad', titulo: 'Cuántas', html: (f) => N(f.cantidad) },
-      { clave: 'recibidas', titulo: 'Recibidas',
-        html: (f) => comAvance(f.recibidas, f.cantidad) },
+      { clave: 'recibidas', titulo: 'Recibidas', html: comAvanceConFaltante },
     ],
     // Ailin (11/12): "vinieron 14 de las 15" y no había dónde decirlo.
-    acciones: (f) => [
-      { texto: 'Cambiar cantidad',
-        al: () => comCambiarCantidad(f, async () => { await comCajCargar(); await comCajAbrir(cid); }) },
-    ],
+    acciones: (f) => comAccionesFaltante(f, async () => { await comCajCargar(); await comCajAbrir(cid); }),
     buscar: (f, t) => (f.titulo + ' ' + f.tienda).toLowerCase().includes(t),
     porPagina: 20,
     vacio: 'Todavía no hay productos en esta caja.',

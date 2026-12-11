@@ -2779,6 +2779,12 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
   };
 
   const cuerpo = () => `
+    <!-- Ailin la buscó aquí (11/12): los mayoristas nuevos entran como Invitado. -->
+    <div class="campo ed-clienta">
+      <label>Clienta</label>
+      <button class="btn btn--ancho" data-edclienta type="button">${
+        esc(ped.cliente || v.cliente || 'Sin clienta')} · cambiar</button>
+    </div>
     <div class="ed-lista">
       ${lineas.map(filaLinea).join('')}
       ${nuevos.map(filaNueva).join('')}
@@ -2869,7 +2875,16 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
   el.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
-    if (b.dataset.edforma !== undefined) {
+    if (b.dataset.edclienta !== undefined) {
+      // Igual que la forma de pago: se guarda aparte y recarga el pedido.
+      if (hayCambios()) { flash('Primero guarde los cambios del pedido', 'mal'); return; }
+      cerrar();
+      if (cerrarRecibo) cerrarRecibo();
+      cambiarClientaPendiente({
+        tipo: v.draft_id ? 'borrador' : 'pedido', id: v.draft_id || v.order_id,
+        pedido: ped.numero, cliente: ped.cliente || v.cliente, mayoreo: !!ped.mayoreo,
+      }, () => { if (alGuardar) alGuardar(); });
+    } else if (b.dataset.edforma !== undefined) {
       // La forma de pago se guarda aparte (cambia el flete por la comisión):
       // si hay cambios sin guardar, se perderían al recargar el pedido.
       if (hayCambios()) { flash('Primero guarde los cambios del pedido', 'mal'); return; }

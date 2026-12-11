@@ -5209,12 +5209,44 @@ async function comTrkAbrir(tid, desdeRuta) {
     ],
     acciones: (f) => [
       { texto: 'Ver la orden', al: () => { comVista.poner('ordenes'); comMostrarVista('ordenes'); comAbrir(f.orden_id); } },
+      { texto: 'Cambiar cantidad',
+        al: () => comCambiarCantidad(f, async () => { await comTrkCargar(); await comTrkAbrir(tid); }) },
       { texto: 'Quitar de este envío', peligro: true, al: () => comTrkSacar(tid, f) },
     ],
     buscar: (f, q) => `${f.titulo} ${f.variante || ''} ${f.tienda}`.toLowerCase().includes(q),
     porPagina: 20,
     vacio: 'Este envío todavía no tiene productos. Toque "Agregar productos".',
   }).datos(items);
+}
+
+// Cuántas vienen de verdad en ese envío (Ailin, 11/12: "vinieron 14 de las 15").
+// Lo que deja de venir vuelve a la orden como "sin tracking".
+async function comCambiarCantidad(item, despues) {
+  const recibidas = Number(item.recibidas) || 0;
+  const datos = await PPForm.abrir({
+    titulo: 'Cambiar cantidad',
+    sub: `${item.titulo}${item.variante ? ' · ' + item.variante : ''}`,
+    ancho: 420,
+    confirmar: 'Guardar',
+    enfocar: 'cantidad',
+    campos: [
+      { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas vienen en este envío',
+        paso: 1, min: Math.max(1, recibidas), entero: true, valor: Number(item.cantidad),
+        obligatorio: '¿Cuántas?' },
+      { id: 'ojo', tipo: 'nota', texto: 'Las que dejan de venir vuelven a la orden como '
+        + '"sin tracking": se pueden meter en otro envío o marcar que el proveedor no las va a enviar.'
+        + (recibidas ? ` Ya hay ${N(recibidas)} anotadas al recibir: no puede quedar en menos.` : '') },
+    ],
+  });
+  if (!datos) return;
+  const nueva = Number(datos.cantidad);
+  if (nueva === Number(item.cantidad)) return;
+  try {
+    await api('/admin/compras/tracking-items/' + item.id,
+      { method: 'PATCH', body: JSON.stringify({ cantidad: nueva }) });
+    panelMsg(`Quedan ${N(nueva)} en este envío`);
+    await despues();
+  } catch (ex) { comError('No se pudo cambiar la cantidad', ex); }
 }
 
 async function comTrkSacar(tid, item) {
@@ -5750,6 +5782,11 @@ async function comCajAbrir(cid, desdeRuta) {
       { clave: 'cantidad', titulo: 'Cuántas', html: (f) => N(f.cantidad) },
       { clave: 'recibidas', titulo: 'Recibidas',
         html: (f) => comAvance(f.recibidas, f.cantidad) },
+    ],
+    // Ailin (11/12): "vinieron 14 de las 15" y no había dónde decirlo.
+    acciones: (f) => [
+      { texto: 'Cambiar cantidad',
+        al: () => comCambiarCantidad(f, async () => { await comCajCargar(); await comCajAbrir(cid); }) },
     ],
     buscar: (f, t) => (f.titulo + ' ' + f.tienda).toLowerCase().includes(t),
     porPagina: 20,

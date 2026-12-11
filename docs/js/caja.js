@@ -3059,11 +3059,6 @@ function accionesDeRecibo(v, cotizacion = null) {
               style="margin-top:0.7rem">Editar pedido</button>
             <p class="recibo-nota">Para cuando la clienta se arrepiente, se lleva
             algo más o falta el flete. Lo que se quita vuelve al inventario.</p>` : ''}
-          ${!esCot && !v.ensayo && v.order_id ? `
-            <button class="btn btn--ancho" data-accion="cambiar-clienta" type="button"
-              style="margin-top:0.7rem">Cambiar clienta</button>
-            <p class="recibo-nota">Para los pedidos que entraron como Invitado: se cambia
-            la clienta y su nombre y teléfono en los detalles.</p>` : ''}
         </div>
       </div>
     </div>`;
@@ -3078,11 +3073,6 @@ function accionesDeRecibo(v, cotizacion = null) {
       case 'recibo-img': mandarReciboEnImagen(); break;
       case 'ticket-usb': imprimirTicket(); break;
       case 'cambiar-pedido': cambiarPedido(v, cerrar); break;
-      case 'cambiar-clienta':
-        cerrar();
-        cambiarClientaPendiente({ tipo: 'pedido', id: v.order_id, pedido: v.numero,
-                                  cliente: v.cliente, mayoreo: !!v.mayoreo }, () => {});
-        break;
       case 'guardar-contacto': guardarContacto(); break;
       case 'retomar': retomarCotizacion(cotizacion, cerrar); break;
       case 'recibo-ver': window.open(urlRecibo(), '_blank', 'noopener'); break;

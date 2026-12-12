@@ -5709,6 +5709,7 @@ async function comCajAbrir(cid, desdeRuta) {
     return;
   }
   const c = datos.caja, trk = datos.trackings || [], items = datos.items || [];
+  const unidadesCaja = items.reduce((n, i) => n + Number(i.cantidad || 0), 0);
   const unidades = items.reduce((s, i) => s + Number(i.cantidad || 0), 0);
   const abierta = c.estado === 'abierta';
 
@@ -5781,7 +5782,9 @@ async function comCajAbrir(cid, desdeRuta) {
     <div class="card rep-card">
       <div class="rep-card__cab">
         <h2>Productos incluidos</h2>
-        <span class="rep-card__sub">${N(items.length)} ${items.length === 1 ? 'producto' : 'productos'}</span>
+        <!-- Ailin (12/12): "quiero saber cuántas unidades vienen en esa caja". -->
+        <span class="rep-card__sub">${N(items.length)} ${items.length === 1 ? 'producto' : 'productos'}
+          · ${N(unidadesCaja)} ${unidadesCaja === 1 ? 'unidad' : 'unidades'}</span>
       </div>
       <div id="com-caj-items"></div>
     </div>`;

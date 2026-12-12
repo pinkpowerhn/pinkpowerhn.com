@@ -179,7 +179,8 @@ function loArmado() {
   return {
     venta: estado.venta, cliente: estado.cliente,
     mayoreo: estado.mayoreo, descuento: estado.descuento,
-    pago: estado.pago, banco: estado.banco, flete: estado.flete, direccion: estado.direccion,
+    pago: estado.pago, banco: estado.banco, flete: estado.flete, fleteMonto: estado.fleteMonto,
+    direccion: estado.direccion,
     canal: estado.canal, canalTocado: estado.canalTocado,
     preparado: estado.preparado, entregaTocada: estado.entregaTocada,
     varios: estado.varios, montos: estado.montos,
@@ -196,6 +197,7 @@ function aplicarArmado(d) {
   estado.pago = d.pago || '';
   estado.banco = d.banco || '';
   estado.flete = d.flete || '';
+  estado.fleteMonto = d.fleteMonto || '';
   estado.direccion = d.direccion || '';
   estado.regalo = !!d.regalo;
   estado.canal = d.canal === 'redes' ? 'redes' : (d.flete ? 'redes' : 'tienda');
@@ -990,6 +992,7 @@ function limpiarArmado() {
   estado.banco = '';
   estado.bancoAbierto = false;
   estado.flete = '';
+  estado.fleteMonto = '';
   estado.direccion = '';
   estado.regalo = false;
   estado.canal = 'tienda';
@@ -1812,6 +1815,14 @@ function bloqueResumen() {
         </div>
       </div>
       ${estado.flete ? `
+      <div class="campo" style="margin-top:0.9rem; margin-bottom:0">
+        <label for="flete-monto">Monto del flete</label>
+        <input id="flete-monto" type="text" inputmode="decimal" data-flete-monto
+          value="${esc(String(estado.fleteMonto || '') || String((FLETES.find((f) => f.v === estado.flete) || {}).monto || ''))}"
+          aria-describedby="flete-monto-nota" />
+        <small id="flete-monto-nota" class="campo__nota">Cámbielo si es express o cuesta distinto.
+          El de siempre: ${L((FLETES.find((f) => f.v === estado.flete) || {}).monto || 0)}</small>
+      </div>
       <div class="campo" style="margin-top:0.9rem; margin-bottom:0">
         <label for="direccion">Dirección de entrega *</label>
         <textarea id="direccion" data-direccion rows="2" maxlength="300"
@@ -2692,7 +2703,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
                          monto: fleteAntes.monto });
   }
   let flete = opcionesFlete.find((f) => f.monto === fleteAntes.monto) || opcionesFlete[0];
-  const cambioFlete = () => Math.abs(flete.monto - fleteAntes.monto) > 0.009;
+  // Monto a mano para los express (Ailin, 12/12); null = el de la opción.
+  let montoPropio = null;
+  const montoFlete = () => (flete.monto > 0 && montoPropio > 0 ? montoPropio : flete.monto);
+  const cambioFlete = () => Math.abs(montoFlete() - fleteAntes.monto) > 0.009;
 
   // A un pedido de mayoreo lo que se agrega va a precio de mayorista; el que
   // no tiene precio de mayoreo va al de tienda, igual que al cobrar.
@@ -2702,7 +2716,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
   const diferencia = () => {
     const ahora = lineas.reduce((s, l) => s + l.precio * l.queda, 0)
       + nuevos.reduce((s, x) => s + x.precio * x.cantidad, 0)
-      + flete.monto - fleteAntes.monto;
+      + montoFlete() - fleteAntes.monto;
     return Math.round((ahora - sumaOriginal) * 100) / 100;
   };
   // La dirección de envío se corrige aquí mismo (Ailin, 8/12, #2193). Vacía
@@ -2811,6 +2825,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
           aria-pressed="${f === flete}">${esc(f.t)}${
             f.monto ? `<b>${L(f.monto)}</b>` : ''}</button>`).join('')}
       </div>
+      ${flete.monto > 0 ? `
+      <label for="ed-flete-monto" style="margin-top:0.6rem">Monto del flete</label>
+      <input id="ed-flete-monto" type="text" inputmode="decimal" value="${montoFlete()}" />
+      <small class="campo__nota">Cámbielo si es express o cuesta distinto.</small>` : ''}
     </div>
     <div class="campo ed-dir">
       <label for="ed-dir">Dirección de envío</label>
@@ -2863,8 +2881,15 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     caja._hallados = hallados;
   }
 
+  // Al soltar el monto del flete se repinta: el pie dice cuánto queda el pedido.
+  el.addEventListener('change', (ev) => { if (ev.target.id === 'ed-flete-monto') repintar(); });
   el.addEventListener('input', (ev) => {
     if (ev.target.id === 'ed-q') mostrarResultados(ev.target.value);
+    if (ev.target.id === 'ed-flete-monto') {
+      const v = num(ev.target.value);
+      montoPropio = v > 0 ? v : null;
+      el.querySelector('[data-ok]').disabled = !hayCambios();
+    }
     if (ev.target.id === 'ed-dir') {
       // Sin repintar (se perdería el foco): solo se habilita el botón.
       dir = ev.target.value;
@@ -2910,6 +2935,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       repintar();
     } else if (b.dataset.edflete !== undefined) {
       flete = opcionesFlete[+b.dataset.edflete] || flete;
+      montoPropio = null;
       repintar();
     } else if (b.dataset.menos !== undefined) {
       const l = lineas[+b.dataset.menos];
@@ -2953,7 +2979,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
         : { variant_id: x.variant_id, cantidad: x.cantidad })),
     };
     if (cambioFlete()) {
-      cuerpoEnvio.flete = { monto: flete.monto, titulo: flete.titulo || fleteAntes.titulo || 'Envío' };
+      cuerpoEnvio.flete = { monto: montoFlete(), titulo: flete.titulo || fleteAntes.titulo || 'Envío' };
     }
     if (cambioDir()) cuerpoEnvio.direccion = dir.trim();
     try {
@@ -3651,6 +3677,16 @@ $('caja-main').addEventListener('input', (e) => {
     }
     return;
   }
+  if (t.dataset.fleteMonto !== undefined) {
+    // Sin repintar (se perdería el foco): el total y la línea del flete a mano.
+    const base = (FLETES.find((f) => f.v === estado.flete) || {}).monto || 0;
+    estado.fleteMonto = num(t.value) === base ? '' : t.value;
+    const fila = document.querySelector('.total-fila--flete span:last-child');
+    if (fila) fila.textContent = L(elFlete().monto);
+    guardarVenta();
+    actualizarTotales();
+    return;
+  }
   if (t.dataset.direccion !== undefined) {
     // Sin repintar: se perdería el foco a media palabra.
     estado.direccion = t.value;
@@ -3869,6 +3905,7 @@ $('caja-main').addEventListener('click', (e) => {
   }
   if (d.flete !== undefined) {
     estado.flete = d.flete;
+    estado.fleteMonto = '';          // otro tipo de flete, su monto de siempre
     // Con flete casi siempre es un envío, que se prepara después; sin flete, la
     // clienta está enfrente y se lo lleva. Se adivina, pero manda lo que marque
     // la cajera: si ya lo tocó a mano en esta venta, no se le cambia.
@@ -4118,7 +4155,12 @@ const FLETES = [
 ];
 
 function elFlete() {
-  return FLETES.find((f) => f.v === estado.flete) || FLETES[0];
+  const f = FLETES.find((x) => x.v === estado.flete) || FLETES[0];
+  // Monto a mano para los express (Ailin, 12/12). El nombre sigue siendo
+  // "Envío local" o "Envío nacional": así lo cuentan el recibo y los reportes.
+  const propio = num(estado.fleteMonto);
+  return f.v && String(estado.fleteMonto || '').trim() !== '' && propio > 0
+    ? Object.assign({}, f, { monto: propio, propio: true }) : f;
 }
 
 const RITMO_LECTOR = 60;

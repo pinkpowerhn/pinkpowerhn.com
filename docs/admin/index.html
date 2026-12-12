@@ -2405,6 +2405,10 @@ function crearTablaMayoristas() {
     buscar: (r, t) => [r.usuario, r.nombre, r.emprendimiento, r.telefono]
       .some((x) => String(x || '').toLowerCase().normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').includes(t)),
+    // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+    alTocarFila: (r) => openMayoristaModal('edit', { usuario: r.usuario, nombre: r.nombre || '',
+                                               emprendimiento: r.emprendimiento || '',
+                                               telefono: r.telefono || '' }),
     acciones: (r) => [
       { texto: 'Editar datos',
         al: () => openMayoristaModal('edit', { usuario: r.usuario, nombre: r.nombre || '',
@@ -3350,6 +3354,8 @@ function gasPintar(r) {
       filtros: [{ clave: 'categoria', titulo: 'Categoría',
                   opciones: (r.por_categoria || []).map((c) => ({ v: c.nombre, t: c.nombre })) }],
       buscar: (f, t) => (f.categoria + ' ' + f.descripcion).toLowerCase().includes(t),
+      // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+      alTocarFila: (f) => gasFormulario(f),
       acciones: (f) => [
         { texto: 'Corregir', al: () => gasFormulario(f) },
         { texto: f.credito ? 'Ver créditos' : 'Anotar un crédito',
@@ -3386,6 +3392,8 @@ const comEtiq = (estado, texto) =>
 // Cuánto de la orden ya llegó, de un vistazo.
 function comAvance(recibidas, unidades) {
   const u = Number(unidades || 0), r = Number(recibidas || 0);
+  // "0 de 10" se leía como que en la caja venían 0 (Ailin, 12/12).
+  if (r <= 0) return '<span class="com-pie">Sin recibir</span>';
   const pct = u ? Math.min(100, Math.round((r / u) * 100)) : 0;
   return `<div class="com-avance">
       <span class="com-avance__barra"><span class="com-avance__lleno" style="width:${pct}%"></span></span>
@@ -4157,6 +4165,8 @@ async function comAbrir(oid, desdeRuta) {
         html: (f) => comAvance(Number(f.recibidas || 0) - Number(f.faltantes || 0), f.cantidad) },
       { clave: 'estado', titulo: 'Estado', html: (f) => comEtiqItem(f) },
     ],
+    // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+    alTocarFila: (f) => comFormItem(oid, o, f),
     acciones: (f) => [
       { texto: 'Editar', al: () => comFormItem(oid, o, f) },
       { texto: f.estado === 'no_suplido' ? 'Ya lo van a enviar' : 'El proveedor no lo va a enviar',
@@ -4861,6 +4871,8 @@ function comTrkPintar() {
       buscar: (f, t) => (f.numero + ' ' + (f.empresa || '') + ' ' + (f.ordenes || [])
         .map((o) => `#${o.correlativo} ${o.tienda} ${o.numero_proveedor || ''}`).join(' '))
         .toLowerCase().includes(t),
+      // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+      alTocarFila: (f) => comTrkAbrir(f.id),
       acciones: (f) => [
         { texto: 'Ver productos', al: () => comTrkAbrir(f.id) },
         { texto: f.llegada_miami ? 'Todavía no llega a Miami' : 'Ya llegó a Miami',
@@ -5210,6 +5222,8 @@ async function comTrkAbrir(tid, desdeRuta) {
       { clave: 'cantidad', titulo: 'Unidades', html: (f) => N(f.cantidad) },
       { clave: 'recibidas', titulo: 'Recibidas', html: comAvanceConFaltante },
     ],
+    // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+    alTocarFila: (f) => { comVista.poner('ordenes'); comMostrarVista('ordenes'); comAbrir(f.orden_id); },
     acciones: (f) => [
       { texto: 'Ver la orden', al: () => { comVista.poner('ordenes'); comMostrarVista('ordenes'); comAbrir(f.orden_id); } },
       ...comAccionesFaltante(f, async () => { await comTrkCargar(); await comTrkAbrir(tid); }),
@@ -5477,6 +5491,8 @@ function comCajPintar() {
         { v: 'abierta', t: 'Abiertas' }, { v: 'en_camino', t: 'Tránsito a Honduras' },
         { v: 'recibida', t: 'Recibidas' }] }],
       buscar: (f, t) => (`caja ${f.correlativo} ${f.notas || ''}`).toLowerCase().includes(t),
+      // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
+      alTocarFila: (f) => comCajAbrir(f.id),
       acciones: (f) => [
         { texto: 'Ver la caja', al: () => comCajAbrir(f.id) },
         { texto: 'Editar', al: () => comCajForm(f) },

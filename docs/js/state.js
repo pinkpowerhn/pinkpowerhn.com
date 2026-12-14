@@ -12,9 +12,6 @@ const _state = {
   waNumber:          null,   // cached on load so FAB click is synchronous on iOS
   activeSize:        null,   // variant/size filter
   activeTag:         null,   // tag (Shopify "Etiqueta") | null = all
-  activeBrands:      [],     // marcas seleccionadas (productType) | [] = todas
-  activeCats:        [],     // categorías del panel de filtros: 'c:<colección>' o 't:<etiqueta>'
-  activeAromas:      [],     // aromas seleccionados (claves de aromaKey) | [] = todos
   priceMin:          null,   // filtro de precio mínimo (L.) | null = sin tope
   priceMax:          null,   // filtro de precio máximo (L.) | null = sin tope
   sortBy:            'relevance', // 'relevance' | 'price-asc' | 'price-desc'

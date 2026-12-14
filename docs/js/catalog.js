@@ -3,7 +3,6 @@ import { tokenize, buildCollMap, scoreProduct } from './search.js';
 import { shareLink } from './share.js';
 import { lowStockLabel, productStockTotal } from './stock.js';
 import { discountPct, fmtL } from './price.js';
-import { productHasAroma } from './aroma.js';
 
 const FALLBACK_IMG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='533'%3E%3Crect fill='%231a0a0e' width='400' height='533'/%3E%3Ctext fill='%23e8437a' font-family='sans-serif' font-size='13' x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle'%3EPinkPower HN%3C/text%3E%3C/svg%3E";
 
@@ -68,7 +67,7 @@ const COLLECTION_ICONS = {
 
 const ICON_DEFAULT = _svg('<path d="M20.6 13.4 13.4 20.6a1.5 1.5 0 0 1-2.1 0L4 13.2V5a1 1 0 0 1 1-1h8.2l7.4 7.3a1.5 1.5 0 0 1 0 2.1Z"/><path d="M8 8h.01"/>');
 
-export function iconFor(handle) {
+function iconFor(handle) {
   return COLLECTION_ICONS[handle] || ICON_DEFAULT;
 }
 
@@ -339,7 +338,7 @@ function bySizeOrder(a, b) {
 // Dos <input type=range> superpuestos. Mientras se arrastra solo se repinta
 // el relleno y la etiqueta (evento input, sin setState para no perder el
 // arrastre). Al soltar (change) se aplica el filtro.
-export function wirePriceSlider(root) {
+function wirePriceSlider(root) {
   const wrap = root.querySelector('.price-range');
   if (!wrap) return;
 
@@ -389,9 +388,8 @@ export function wirePriceSlider(root) {
 // ── Product grid ──────────────────────────────────────────
 // ── Indicador de filtros activos ──────────────────────────
 function _esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-function _titleCase(s) { return String(s).replace(/\b\w/g, c => c.toUpperCase()); }
 
-export function activeFilterList(collections, st) {
+function activeFilterList(collections, st) {
   const out = [];
   if (st.searchQuery) out.push({ key: 'search', label: `Búsqueda: "${st.searchQuery}"` });
   if (st.activeCollection) {
@@ -400,14 +398,6 @@ export function activeFilterList(collections, st) {
   }
   if (st.activeTag)  out.push({ key: 'tag',  label: st.activeTag });
   if (st.activeSize) out.push({ key: 'size', label: `Talla: ${st.activeSize}` });
-  (st.activeCats || []).forEach(k => {
-    const c = k.startsWith('c:') && (collections || []).find(x => x.handle === k.slice(2));
-    out.push({ key: `cat:${k}`, label: c ? `Categoría: ${c.title}` : k.slice(2) });
-  });
-  (st.activeBrands || []).forEach(b =>
-    out.push({ key: `brand:${b}`, label: `Marca: ${b}` }));
-  (st.activeAromas || []).forEach(k =>
-    out.push({ key: `aroma:${k}`, label: `Aroma: ${_titleCase(k)}` }));
   if (st.priceMin != null || st.priceMax != null) {
     const a = st.priceMin != null ? `L.${st.priceMin}` : '0';
     const b = st.priceMax != null ? `L.${st.priceMax}` : 'máx';
@@ -447,27 +437,13 @@ export function renderActiveFilters(collections) {
 export function clearFilter(key) {
   const patch = { currentPage: 1 };
   if (key === 'all') {
-    Object.assign(patch, { activeCollection: null, activeTag: null, activeSize: null, activeAromas: [], activeBrands: [], activeCats: [], priceMin: null, priceMax: null, searchQuery: '' });
+    Object.assign(patch, { activeCollection: null, activeTag: null, activeSize: null, priceMin: null, priceMax: null, searchQuery: '' });
     _clearSearchInputs();
   } else if (key === 'search') { patch.searchQuery = ''; _clearSearchInputs(); }
   else if (key === 'collection') patch.activeCollection = null;
   else if (key === 'tag')  patch.activeTag = null;
   else if (key === 'size') patch.activeSize = null;
   else if (key === 'price') { patch.priceMin = null; patch.priceMax = null; }
-  else if (key === 'aroma') patch.activeAromas = [];
-  else if (key.startsWith('aroma:')) {
-    const k = key.slice('aroma:'.length);
-    patch.activeAromas = (getState().activeAromas || []).filter(a => a !== k);
-  }
-  else if (key.startsWith('cat:')) {
-    const k = key.slice('cat:'.length);
-    patch.activeCats = (getState().activeCats || []).filter(x => x !== k);
-  }
-  else if (key === 'brand') patch.activeBrands = [];
-  else if (key.startsWith('brand:')) {
-    const b = key.slice('brand:'.length);
-    patch.activeBrands = (getState().activeBrands || []).filter(x => x !== b);
-  }
   setState(patch);
   syncCatalogHash();   // que la URL refleje los filtros que quedaron (no re-aplicar al refrescar)
 }
@@ -504,7 +480,7 @@ export function renderProductGrid(products, collections, activeCollection, searc
 
   renderActiveFilters(collections);
 
-  const { activeSize, activeTag, activeAromas, activeBrands, activeCats, priceMin, priceMax, sortBy, currentPage, productsLoaded, hideSoldOut } = getState();
+  const { activeSize, activeTag, priceMin, priceMax, sortBy, currentPage, productsLoaded, hideSoldOut } = getState();
 
   // Solo un cambio de vista REAL (navegar a otra colección/etiqueta/búsqueda/orden)
   // levanta la suspensión del scroll infinito que pudo dejar un viaje a "Ubicación".
@@ -516,7 +492,7 @@ export function renderProductGrid(products, collections, activeCollection, searc
   if (_lastViewKey !== null && viewKey !== _lastViewKey) _infiniteSuspended = false;
   _lastViewKey = viewKey;
 
-  let filtered = filterProducts(products, collections, activeCollection, searchQuery, activeSize, activeTag, priceMin, priceMax, activeAromas, activeBrands, activeCats);
+  let filtered = filterProducts(products, collections, activeCollection, searchQuery, activeSize, activeTag, priceMin, priceMax);
 
   // Nunca mostrar productos sin stock (0 unidades), aunque estén activos. Cubre
   // también los "activos" con inventario 0 que Shopify marca availableForSale por
@@ -729,29 +705,11 @@ export function productCardHTML(p) {
 }
 
 // ── Filter — pure function ────────────────────────────────
-export function filterProducts(products, collections, activeCollection, searchQuery, activeSize, activeTag, priceMin = null, priceMax = null, activeAromas = [], activeBrands = [], activeCats = []) {
+export function filterProducts(products, collections, activeCollection, searchQuery, activeSize, activeTag, priceMin = null, priceMax = null) {
   let result = products;
-
-  // Categorías del panel de filtros: cualquiera de las elegidas.
-  if (activeCats && activeCats.length) {
-    const cols = activeCats.filter(k => k.startsWith('c:')).map(k => k.slice(2));
-    const tags = activeCats.filter(k => k.startsWith('t:')).map(k => k.slice(2));
-    result = result.filter(p =>
-      cols.some(h => (p.collectionHandles || []).includes(h)) ||
-      tags.some(t => (p.tags || []).includes(t)));
-  }
 
   if (activeCollection) {
     result = result.filter(p => p.collectionHandles.includes(activeCollection));
-  }
-
-  if (activeBrands && activeBrands.length) {
-    // Recortado para que calce con las marcas del panel (algunas traen espacios sobrantes).
-    result = result.filter(p => activeBrands.includes((p.productType || '').trim()));
-  }
-
-  if (activeAromas && activeAromas.length) {
-    result = result.filter(p => productHasAroma(p, activeAromas));
   }
 
   if (priceMin != null) {

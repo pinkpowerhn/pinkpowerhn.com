@@ -8,7 +8,6 @@ import { shareLink, siteUrl } from './share.js';
 import { addToCart, removeFromCart, updateQuantity, clearCart, updateCartBadge, buildWhatsAppUrl, canAddNow } from './cart.js';
 import { onAdded } from './aroma.js';
 import { openRegalos, closeRegalos, isRegalosOpen } from './regalos.js';
-import { openFiltersPanel, closeFiltersPanel, isFiltersPanelOpen, updateFiltersButtonCount } from './filters.js';
 import { initMayoreo, restoreMayoreo, hasMayoreoSession,
          showMayoreoPage, closeMayoreoPage, isMayoreoPageOpen, leaveMayoreoPage } from './mayoreo.js';
 
@@ -178,7 +177,7 @@ function loadSearchIndex() {
 // — antes eso causaba un parpadeo/"recarga" al hacer click en hover.
 let _prevRender = {};
 on('statechange', state => {
-  const { products, collections, activeCollection, activeTag, activeSize, activeAromas, activeBrands, activeCats,
+  const { products, collections, activeCollection, activeTag, activeSize,
           priceMin, priceMax, sortBy, searchQuery, currentPage, productsLoaded,
           searchIndex, mayoreo } = state;
 
@@ -188,9 +187,6 @@ on('statechange', state => {
     activeCollection !== _prevRender.activeCollection ||
     activeTag      !== _prevRender.activeTag ||
     activeSize     !== _prevRender.activeSize ||
-    activeAromas   !== _prevRender.activeAromas ||
-    activeBrands   !== _prevRender.activeBrands ||
-    activeCats     !== _prevRender.activeCats ||
     priceMin       !== _prevRender.priceMin ||
     priceMax       !== _prevRender.priceMax ||
     sortBy         !== _prevRender.sortBy ||
@@ -216,7 +212,6 @@ on('statechange', state => {
     renderCollectionSidebar(collections);
     renderMegaMenu(collections);
     renderSizeBar(collections);
-    updateFiltersButtonCount();
   }
 
   // Al entrar en mayoreo, rehacer el carrusel con SOLO las colecciones que
@@ -227,7 +222,7 @@ on('statechange', state => {
     _fbMode = 'mayoreo';
   }
 
-  _prevRender = { products, collections, activeCollection, activeTag, activeSize, activeAromas, activeBrands, activeCats,
+  _prevRender = { products, collections, activeCollection, activeTag, activeSize,
                   priceMin, priceMax, sortBy, searchQuery, currentPage, productsLoaded, searchIndex };
 
   renderCartDrawer();
@@ -586,15 +581,9 @@ function goToCollection(handle) {
 // ── Global click delegation ───────────────────────────────
 document.addEventListener('click', e => {
 
-  // Menú hamburguesa — abre la cinta lateral de categorías
-  if (e.target.closest('#nav-toggle')) {
+  // Menú hamburguesa / botón "Categorías y filtros" — abren la cinta lateral
+  if (e.target.closest('#nav-toggle') || e.target.closest('#filters-toggle')) {
     openMenuDrawer();
-    return;
-  }
-
-  // Botón "Filtros" — abre el panel de filtros (categorías, marca, aroma, precio)
-  if (e.target.closest('#filters-toggle')) {
-    openFiltersPanel();
     return;
   }
 
@@ -683,10 +672,7 @@ document.addEventListener('click', e => {
     const isOpen = clicked === activeCollection;
     const onChevron = !!e.target.closest('.collection-chevron');
 
-    // El NOMBRE con la categoría cerrada hace lo mismo que el "+": despliega las
-    // subcategorías. Solo el 2º toque (ya abierta) entra a toda la categoría
-    // (Ailin, 13/12).
-    if (onChevron || !isOpen) {
+    if (onChevron) {
       // Solo desplegar/colapsar (no navega ni cierra la cinta)
       if (isOpen) {
         // − → minimizar para seguir navegando
@@ -701,8 +687,9 @@ document.addEventListener('click', e => {
       return;
     }
 
-    // 2º toque en el NOMBRE (o el ícono), ya desplegada → entrar a TODA la
-    // categoría (todos sus productos, sin filtro).
+    // Clic en el NOMBRE (o el ícono) → entrar a TODA la categoría (todos sus
+    // productos, sin filtro). El desplegar/colapsar subcategorías queda solo en
+    // el "+". Así: + abre las subcategorías, el texto entra a la categoría.
     clearSearchInput();
     const fromProduct = closeProductIfOpen();  // si venía del detalle, cierra la ficha
     setState({ activeCollection: clicked, activeTag: null, activeSize: null, searchQuery: '', currentPage: 1 });
@@ -911,7 +898,6 @@ document.addEventListener('keydown', e => {
   // la ficha en ese caso.
   const lb = document.getElementById('img-lightbox');
   if (lb && !lb.hidden) return;
-  if (isFiltersPanelOpen()) { closeFiltersPanel(); return; }
   closeSearchOverlay();
   closeCheckoutModal();
   if (isMayoreoPageOpen()) { leaveMayoreoPage(); return; }
@@ -962,9 +948,7 @@ function openSearchOverlay() {
       closeProductIfOpen();
       const si = document.getElementById('search-input');
       if (si) si.value = q;
-      // La búsqueda es en toda la tienda: sin la marca, el aroma ni el precio elegidos.
-      setState({ searchQuery: q, activeCollection: null, activeTag: null, activeSize: null,
-                 activeBrands: [], activeAromas: [], activeCats: [], priceMin: null, priceMax: null, currentPage: 1 });
+      setState({ searchQuery: q, activeCollection: null, activeTag: null, activeSize: null, currentPage: 1 });
       syncCatalogHash();
       scrollToProducts('smooth');
       return;
@@ -1927,8 +1911,6 @@ function handleHashRoute() {
   setSearchInput(target.searchQuery);
   // Sin talla en el enlace se deja la que haya (volver de una ficha no la borra).
   if (tallaHash) target.activeSize = tallaHash;
-  // Las categorías del panel de filtros eran opciones de la vista anterior.
-  if (!sameView && (st.activeCats || []).length) target.activeCats = [];
   setState({ ...target, currentPage: 1 });
 
   // Bajar a los productos solo en navegación real (no al regresar a la misma vista).

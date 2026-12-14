@@ -113,6 +113,38 @@ function formatoLabel(title) {
   return out.join(' ').trim() || title;
 }
 
+// Etiqueta del AROMA (lo que SÍ es aroma), conservando acentos/mayúsculas del
+// título original. "A Thousand Wishes Splash" → "A Thousand Wishes".
+export function aromaLabel(title) {
+  const keyWords = new Set(aromaKey(title).split(' ').filter(Boolean));
+  const out = String(title).split(/\s+/).filter(w => w && keyWords.has(norm(w)));
+  return out.join(' ').trim();
+}
+
+// Opciones de aroma para el filtro: solo las familias de fragancia REALES, es
+// decir, aromas que comparten ≥2 productos (así no se listan títulos sueltos ni
+// productos que no son fragancia). Devuelve [{ key, label, count }] ordenado.
+export function aromaOptions(products) {
+  const map = new Map();   // key -> { key, label, count }
+  for (const p of (products || [])) {
+    const key = aromaKey(p.title);
+    if (!key || key.length < 3) continue;
+    let e = map.get(key);
+    if (!e) { e = { key, label: aromaLabel(p.title) || p.title, count: 0 }; map.set(key, e); }
+    e.count++;
+  }
+  return [...map.values()]
+    .filter(e => e.count >= 2)
+    .sort((a, b) => a.label.localeCompare(b.label, 'es'));
+}
+
+// ¿El producto pertenece a alguno de los aromas seleccionados? (OR entre aromas).
+// Sin selección → no filtra (todos pasan).
+export function productHasAroma(p, keys) {
+  if (!keys || !keys.length) return true;
+  return keys.includes(aromaKey(p.title));
+}
+
 function defaultVariant(p) {
   return (p.variants || []).find(v => v.availableForSale) || (p.variants || [])[0] || null;
 }

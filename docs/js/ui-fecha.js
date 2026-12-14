@@ -187,7 +187,10 @@ window.PPFecha = (function () {
     // Cerrar al tocar afuera. Se mira el contenedor y no el botón: al repintar
     // el calendario el botón tocado deja de existir (mismo detalle que en PPRango).
     const alDocumento = (e) => {
-      if (abierto && !raiz.contains(e.target)) abrir(false);
+      // El panel abierto vive en el body, fuera de `raiz`: sin mirar el panel, la
+      // flecha ‹ › cerraba el calendario y no se podía cambiar de mes (Ailin,
+      // 14/12: no dejaba poner una fecha anterior a la que traía).
+      if (abierto && !raiz.contains(e.target) && !panel.contains(e.target)) abrir(false);
     };
     const alEscape = (e) => { if (e.key === 'Escape' && abierto) abrir(false); };
     document.addEventListener('click', alDocumento);

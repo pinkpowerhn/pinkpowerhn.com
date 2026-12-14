@@ -1,23 +1,29 @@
 // ── Panel de filtros ──────────────────────────────────────
-// Se abre con el botón "Filtros". Desde el 14/12 (Ailin: "está demasiado
-// complejo") lleva solo dos secciones, ambas con casillas:
-//   • Categorías: cada categoría con su casilla (= toda la categoría) y, con el
-//     "+", sus subcategorías, también con casilla. Se marcan varias a la vez.
+// Ailin (24/11): como "Filter & Sort" de Bath & Body Works. Primero se ven solo
+// los títulos (Ordenar por, Categoría, Marca, Aroma, Precio); al tocar uno se
+// despliegan sus opciones, y las listas largas muestran las primeras y un
+// "Ver todas" (antes salían de una vez las cien marcas y los cien aromas).
+//   • Ordenar por: relevancia / precio (el mismo estado que el botón de la barra).
+//   • Categorías: el árbol del menú principal (categoría → subcategorías); arriba,
+//     "Aplicados" con todo lo elegido y su × (13/12).
 //   • Marca: el campo productType de Shopify.
-// Arriba, "Aplicados" con lo elegido y su ×. Ordenar va en la barra (fuera de
-// aquí); aroma y precio se quitaron a pedido de Ailin.
+//   • Aroma: familias de fragancia (aromas compartidos por ≥2 productos; aroma.js).
+//   • Precio: slider de rango sobre los precios del contexto.
 // Los filtros se aplican EN VIVO y el botón de abajo dice cuántos resultados quedan.
 import { getState, setState } from './state.js';
-import { filterProducts, subcategoriesFor, collectionTagCounts, iconFor,
+import { aromaOptions } from './aroma.js';
+import { filterProducts, wirePriceSlider, subcategoriesFor, collectionTagCounts, iconFor,
          activeFilterList, clearFilter, buildCatalogHash } from './catalog.js';
 import { productStockTotal } from './stock.js';
 
 const PANEL_ID = 'filters-panel';
 const PRIMERAS = 8;            // opciones visibles antes de "Ver todas"
+const SORTS = [['relevance', 'Relevancia'], ['price-asc', 'Precio: menor a mayor'],
+               ['price-desc', 'Precio: mayor a menor']];
 
 // Qué secciones están abiertas y cuáles muestran todas sus opciones. Se recuerda
 // mientras la página está abierta (al marcar algo el panel se repinta).
-const _abiertas = new Set(['cats']);   // Categorías sale abierta
+const _abiertas = new Set();
 const _todas = new Set();
 // Categorías desplegadas en el árbol de "Categorías" (como el menú principal).
 const _catAbiertas = new Set();
@@ -80,13 +86,13 @@ export function openFiltersPanel() {
     panel.className = 'filters-panel';
     panel.innerHTML = `
       <div class="filters-overlay" data-filters-close></div>
-      <aside class="filters-drawer" role="dialog" aria-modal="true" aria-label="Filtrar">
+      <aside class="filters-drawer" role="dialog" aria-modal="true" aria-label="Filtrar y ordenar">
         <div class="filters-drawer__head">
           <span class="filters-drawer__ic" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"></line><circle cx="9" cy="7" r="2.4" fill="currentColor" stroke="none"></circle><line x1="4" y1="17" x2="20" y2="17"></line><circle cx="15" cy="17" r="2.4" fill="currentColor" stroke="none"></circle></svg>
           </span>
           <span class="filters-drawer__titles">
-            <span class="filters-drawer__title">Filtrar</span>
+            <span class="filters-drawer__title">Filtrar y ordenar</span>
             <span class="filters-drawer__sub" id="filters-sub"></span>
           </span>
           <button class="filters-drawer__x" data-filters-close aria-label="Cerrar">&times;</button>
@@ -106,6 +112,8 @@ export function openFiltersPanel() {
     panel.querySelector('#filters-clear').addEventListener('click', () => {
       // Limpia TODO lo aplicado (también la categoría), igual que "Limpiar todo".
       clearFilter('all');
+      setState({ sortBy: 'relevance', currentPage: 1 });
+      syncSortButton();
       renderBody();   // re-pinta el panel con todo deseleccionado
     });
     panel.querySelector('#filters-apply').addEventListener('click', closeFiltersPanel);
@@ -125,6 +133,18 @@ export function closeFiltersPanel() {
   if (!panel || !panel.classList.contains('is-open')) return;
   panel.classList.remove('is-open');
   document.body.style.overflow = '';
+}
+
+// El botón "Ordenar por" de la barra muestra lo mismo que se eligió aquí.
+function syncSortButton() {
+  const sortBy = getState().sortBy || 'relevance';
+  // En main el orden de la barra es un <select>; en el rediseño, un menú propio.
+  const sel = document.getElementById('sort-select');
+  if (sel) sel.value = sortBy;
+  const opt = document.querySelector(`.sort-opt[data-sort="${sortBy}"]`);
+  const label = document.getElementById('sort-label');
+  if (label) label.textContent = sortBy === 'relevance' ? 'Ordenar por' : (opt ? opt.textContent : 'Ordenar por');
+  document.querySelectorAll('.sort-opt').forEach(o => o.classList.toggle('is-active', o === opt));
 }
 
 // Una sección plegable: título + lo elegido (en rosa) + el signo +/−.
@@ -187,11 +207,13 @@ function renderBody() {
   const body = panel.querySelector('#filters-body');
   const st = getState();
   const pool = contextPool();
+  const fmt = n => Math.round(n).toLocaleString('es-HN');
   const partes = [];
   // Conteos cruzados: cada sección cuenta sobre lo que dejan las OTRAS (al elegir
   // Perfumes, Marca muestra solo las marcas que tienen perfumes).
   const cruzado = quitar => filterProducts(pool, st.collections, null, '', null, null,
-    st.priceMin, st.priceMax, st.activeAromas, quitar === 'marca' ? [] : st.activeBrands,
+    quitar === 'precio' ? null : st.priceMin, quitar === 'precio' ? null : st.priceMax,
+    quitar === 'aroma' ? [] : st.activeAromas, quitar === 'marca' ? [] : st.activeBrands,
     quitar === 'cat' ? [] : st.activeCats);
   // Lo elegido no desaparece de la lista aunque ya no tenga productos (si no, no
   // habría cómo quitarlo).
@@ -216,6 +238,16 @@ function renderBody() {
       </div>`);
   }
 
+  // Ordenar por
+  const sortBy = st.sortBy || 'relevance';
+  partes.push(seccion('orden', 'Ordenar por',
+    sortBy === 'relevance' ? '' : (SORTS.find(s => s[0] === sortBy) || [, ''])[1],
+    `<div class="facc__radios">${SORTS.map(([k, t]) => `
+      <label class="filters-radio">
+        <input type="radio" name="f-orden" value="${k}" ${k === sortBy ? 'checked' : ''}>
+        <span class="filters-radio__dot" aria-hidden="true"></span>${t}
+      </label>`).join('')}</div>`));
+
   // Categorías: el mismo árbol del menú principal (categoría → subcategorías).
   const arbol = arbolCategorias(st);
   if (arbol) partes.push(seccion('cats', 'Categorías', arbol.resumen, arbol.html));
@@ -228,7 +260,37 @@ function renderBody() {
       lista('marca', brands, selBrands, 'Buscar marca...')));
   }
 
+  // Aroma
+  const selAromas = new Set(st.activeAromas || []);
+  const aromas = conElegidas(aromaOptions(cruzado('aroma')), selAromas,
+                             k => k.replace(/\w/g, c => c.toUpperCase()));
+  if (aromas.length) {
+    partes.push(seccion('aroma', 'Aroma', resumenDe(aromas, selAromas),
+      lista('aroma', aromas, selAromas, 'Buscar aroma...')));
+  }
+
+  // Precio
+  const prices = pool.map(p => p.price).filter(n => n > 0);
+  const lo = prices.length ? Math.floor(Math.min(...prices)) : 0;
+  const hi = prices.length ? Math.ceil(Math.max(...prices)) : 0;
+  if (hi > lo) {
+    const curMin = st.priceMin != null ? st.priceMin : lo;
+    const curMax = st.priceMax != null ? st.priceMax : hi;
+    const conPrecio = st.priceMin != null || st.priceMax != null;
+    partes.push(seccion('precio', 'Precio', conPrecio ? `L. ${fmt(curMin)} – ${fmt(curMax)}` : '', `
+      <div class="filters-price__val" id="price-range-label">L. ${fmt(curMin)} — L. ${fmt(curMax)}</div>
+      <div class="price-range" data-lo="${lo}" data-hi="${hi}">
+        <div class="price-range__track">
+          <div class="price-range__fill" id="price-range-fill"></div>
+          <input type="range" class="price-range__input" id="price-range-min" min="${lo}" max="${hi}" value="${curMin}">
+          <input type="range" class="price-range__input" id="price-range-max" min="${lo}" max="${hi}" value="${curMax}">
+        </div>
+      </div>
+      <div class="filters-price__ends"><span>L. ${fmt(lo)}</span><span>L. ${fmt(hi)}</span></div>`));
+  }
+
   body.innerHTML = partes.join('');
+  wirePrecio(panel);
   wireAplicados(body);
   wireArbol(body);
 
@@ -265,7 +327,15 @@ function renderBody() {
     if (mas) mas.hidden = !!q;
   }));
 
+  // Ordenar
+  body.querySelectorAll('input[name="f-orden"]').forEach(r => r.addEventListener('change', () => {
+    setState({ sortBy: r.value, currentPage: 1 });
+    syncSortButton();
+    renderBody();
+  }));
+
   wireChecks(body, 'marca', 'activeBrands');
+  wireChecks(body, 'aroma', 'activeAromas');
 
   updateApplyCount();
 }
@@ -275,72 +345,53 @@ function visibles() {
   return (getState().products || []).filter(p => p.price > 0 && productStockTotal(p) !== 0);
 }
 
-// Claves del árbol: 'c:<colección>' = toda la categoría; 'ct:<colección>|<sub>' =
-// una subcategoría dentro de ESA categoría (Splash de Hombres no es Splash de
-// Body Care). Se pueden marcar varias (Ailin, 14/12: "póngale los checklist").
-const kCol = h => 'c:' + h;
-const kSub = (h, t) => 'ct:' + h + '|' + t;
-
-// Lo marcado en el árbol. Si se llegó desde el menú (categoría o subcategoría
-// elegida), eso cuenta como marcado hasta que se toque una casilla.
-function catsMarcadas(st) {
-  const cats = (st.activeCats || []).filter(k => k.startsWith('c:') || k.startsWith('ct:'));
-  if (cats.length || !st.activeCollection) return new Set(cats);
-  return new Set([st.activeTag ? kSub(st.activeCollection, st.activeTag) : kCol(st.activeCollection)]);
-}
-
-function subsDe(c, st, base, globalTag) {
-  const enCol = base.filter(p => (p.collectionHandles || []).includes(c.handle));
-  const subs = subcategoriesFor(c, st.products || [], globalTag)
-    .map(t => ({ t, n: enCol.filter(p => (p.tags || []).includes(t)).length }))
-    .filter(x => x.n);
-  return { enCol, subs };
-}
-
-function casilla(attrs, marcada, mixta, texto, n) {
-  return `
-    <label class="filters-check fcat__chk${mixta ? ' is-mixta' : ''}">
-      <input type="checkbox" ${attrs} ${marcada ? 'checked' : ''}>
-      <span class="filters-check__box" aria-hidden="true"></span>
-      ${texto}
-      <span class="filters-check__count">${n}</span>
-    </label>`;
-}
-
 function arbolCategorias(st) {
   const cols = st.collections || [];
   const base = visibles();
   if (!cols.length || !base.length) return null;
   const globalTag = collectionTagCounts(st.products || []);
-  const sel = catsMarcadas(st);
   const filas = [];
-  const nombres = [];
+  const todos = !st.activeCollection && !st.activeTag;
+  filas.push(`
+    <button class="fcat__todos${todos ? ' is-active' : ''}" type="button" data-fcat-ir="">
+      Todos los productos <span class="fcat__n">${base.length}</span>
+    </button>`);
   for (const c of cols) {
-    const { enCol, subs } = subsDe(c, st, base, globalTag);
+    const enCol = base.filter(p => (p.collectionHandles || []).includes(c.handle));
     if (!enCol.length) continue;
-    const toda = sel.has(kCol(c.handle));
-    const algunas = subs.filter(x => sel.has(kSub(c.handle, x.t)));
-    if (toda) nombres.push(c.title);
-    algunas.forEach(x => nombres.push(x.t));
-    const abierta = _catAbiertas.has(c.handle) || algunas.length > 0;
-    const tog = subs.length ? `
-      <button class="fcat__tog" type="button" data-fcat-tog="${esc(c.handle)}" aria-expanded="${abierta}"
-        aria-label="${abierta ? 'Minimizar' : 'Ver subcategorías de'} ${esc(c.title)}"><span aria-hidden="true">${abierta ? '−' : '+'}</span></button>` : '';
-    const subsHtml = abierta && subs.length ? `<div class="fcat__subs">${subs.map(x =>
-      casilla(`data-fcat-sub="${esc(c.handle)}" data-tag="${esc(x.t)}"`,
-        toda || sel.has(kSub(c.handle, x.t)), false,
-        `<span class="filters-check__name">${esc(x.t)}</span>`, x.n)).join('')}</div>` : '';
+    const abierta = _catAbiertas.has(c.handle);
+    const activa = st.activeCollection === c.handle;
+    let subs = '';
+    if (abierta) {
+      const tags = subcategoriesFor(c, st.products || [], globalTag)
+        .map(t => ({ t, n: enCol.filter(p => (p.tags || []).includes(t)).length }))
+        .filter(x => x.n);
+      subs = `<div class="fcat__subs">
+        <button class="fcat__sub${activa && !st.activeTag ? ' is-active' : ''}" type="button" data-fcat-ir="${esc(c.handle)}" data-tag="">
+          Toda la categoría <span class="fcat__n">${enCol.length}</span></button>
+        ${tags.map(x => `
+        <button class="fcat__sub${activa && st.activeTag === x.t ? ' is-active' : ''}" type="button" data-fcat-ir="${esc(c.handle)}" data-tag="${esc(x.t)}">
+          ${esc(x.t)} <span class="fcat__n">${x.n}</span></button>`).join('')}
+      </div>`;
+    }
     filas.push(`
-      <div class="fcat${abierta ? ' is-open' : ''}${toda || algunas.length ? ' is-active' : ''}">
+      <div class="fcat${abierta ? ' is-open' : ''}${activa ? ' is-active' : ''}">
         <div class="fcat__row">
-          ${casilla(`data-fcat-col="${esc(c.handle)}"`, toda, !toda && algunas.length > 0,
-            `<span class="fcat__ic" aria-hidden="true">${iconFor(c.handle)}</span><span class="filters-check__name">${esc(c.title)}</span>`,
-            enCol.length)}
-          ${tog}
-        </div>${subsHtml}
+          <button class="fcat__name" type="button" data-fcat-nombre="${esc(c.handle)}">
+            <span class="fcat__ic" aria-hidden="true">${iconFor(c.handle)}</span>
+            <span class="fcat__txt">${esc(c.title)}</span>
+          </button>
+          <button class="fcat__tog" type="button" data-fcat-tog="${esc(c.handle)}" aria-expanded="${abierta}"
+            aria-label="${abierta ? 'Minimizar' : 'Desplegar'} ${esc(c.title)}"><span aria-hidden="true">${abierta ? '−' : '+'}</span></button>
+        </div>${subs}
       </div>`);
   }
-  const resumen = nombres.length === 1 ? nombres[0] : (nombres.length ? `${nombres.length} elegidas` : '');
+  let resumen = '';
+  if (st.activeTag) resumen = st.activeTag;
+  else if (st.activeCollection) {
+    const c = cols.find(x => x.handle === st.activeCollection);
+    resumen = c ? c.title : '';
+  }
   return { resumen, html: `<div class="fcat-arbol">${filas.join('')}</div>` };
 }
 
@@ -352,16 +403,14 @@ function repintar() {
   if (body) body.scrollTop = y;
 }
 
-// Guarda lo marcado. La categoría que venía del menú pasa a ser una casilla más:
-// el catálogo queda en "todos" filtrado por las casillas (y el enlace, en #shop).
-function ponerCats(set) {
-  const st = getState();
-  const patch = { activeCats: [...set], currentPage: 1 };
-  if (st.activeCollection || st.activeTag) {
-    Object.assign(patch, { activeCollection: null, activeTag: null, activeSize: null });
-    history.replaceState(null, '', buildCatalogHash({}));
-  }
-  setState(patch);
+// Ir a una categoría (o subcategoría) desde el panel: igual que desde el menú,
+// pero el panel sigue abierto para seguir filtrando.
+function irACategoria(handle, tag) {
+  document.querySelectorAll('#search-input').forEach(i => { i.value = ''; });
+  const t = tag || null;
+  setState({ activeCollection: handle || null, activeTag: t, activeCats: [], activeSize: null,
+             searchQuery: '', currentPage: 1 });
+  history.replaceState(null, '', buildCatalogHash({ activeCollection: handle || null, activeTag: t }));
   repintar();
 }
 
@@ -371,36 +420,36 @@ function wireArbol(body) {
     if (_catAbiertas.has(h)) _catAbiertas.delete(h); else _catAbiertas.add(h);
     repintar();
   }));
-  // Casilla de la categoría: toda la categoría (quita las subcategorías sueltas).
-  body.querySelectorAll('[data-fcat-col]').forEach(cb => cb.addEventListener('change', () => {
-    const h = cb.dataset.fcatCol;
-    const set = catsMarcadas(getState());
-    [...set].forEach(k => { if (k.startsWith('ct:' + h + '|')) set.delete(k); });
-    if (cb.checked) { set.add(kCol(h)); _catAbiertas.add(h); } else set.delete(kCol(h));
-    ponerCats(set);
+  // El nombre: 1er toque despliega; ya desplegada, entra a toda la categoría
+  // (como en el menú principal).
+  body.querySelectorAll('[data-fcat-nombre]').forEach(b => b.addEventListener('click', () => {
+    const h = b.dataset.fcatNombre;
+    if (!_catAbiertas.has(h)) { _catAbiertas.add(h); repintar(); }
+    else irACategoria(h, null);
   }));
-  // Casilla de una subcategoría. Si la categoría entera estaba marcada, se
-  // desmarca solo esta: quedan marcadas las demás subcategorías.
-  body.querySelectorAll('[data-fcat-sub]').forEach(cb => cb.addEventListener('change', () => {
-    const h = cb.dataset.fcatSub, t = cb.dataset.tag;
-    const st = getState();
-    const set = catsMarcadas(st);
-    if (set.has(kCol(h))) {
-      set.delete(kCol(h));
-      const c = (st.collections || []).find(x => x.handle === h);
-      if (c) subsDe(c, st, visibles(), collectionTagCounts(st.products || [])).subs
-        .forEach(x => { if (x.t !== t) set.add(kSub(h, x.t)); });
-    } else if (cb.checked) set.add(kSub(h, t));
-    else set.delete(kSub(h, t));
-    ponerCats(set);
-  }));
+  body.querySelectorAll('[data-fcat-ir]').forEach(b => b.addEventListener('click', () =>
+    irACategoria(b.dataset.fcatIr, b.dataset.tag)));
 }
 
 function wireAplicados(body) {
   body.querySelectorAll('[data-aplic]').forEach(b => b.addEventListener('click', () => {
     clearFilter(b.dataset.aplic);
+    if (b.dataset.aplic === 'all') { setState({ sortBy: 'relevance' }); syncSortButton(); }
     repintar();
   }));
+}
+
+function wirePrecio(panel) {
+  wirePriceSlider(panel);
+  ['#price-range-min', '#price-range-max'].forEach(sel => {
+    const el = panel.querySelector(sel);
+    if (el) el.addEventListener('change', () => {
+      const body = panel.querySelector('#filters-body');
+      const y = body.scrollTop;
+      renderBody();
+      body.scrollTop = y;
+    });
+  });
 }
 
 // Casillas de una lista → una clave del estado (array). Al marcar se repinta el
@@ -428,7 +477,8 @@ function updateApplyCount() {
   if (res) {
     const st = getState();
     const n = activeFilterList(st.collections, st).length;
-    res.textContent = n ? (n === 1 ? '1 filtro elegido.' : `${n} filtros elegidos.`) : 'Sin filtros.';
+    const orden = (SORTS.find(s => s[0] === (st.sortBy || 'relevance')) || SORTS[0])[1];
+    res.textContent = `Orden: ${orden}. ${n ? (n === 1 ? '1 filtro elegido.' : `${n} filtros elegidos.`) : 'Sin filtros.'}`;
   }
 }
 

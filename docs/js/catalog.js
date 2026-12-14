@@ -402,7 +402,8 @@ export function activeFilterList(collections, st) {
   if (st.activeSize) out.push({ key: 'size', label: `Talla: ${st.activeSize}` });
   (st.activeCats || []).forEach(k => {
     const c = k.startsWith('c:') && (collections || []).find(x => x.handle === k.slice(2));
-    out.push({ key: `cat:${k}`, label: c ? `Categoría: ${c.title}` : k.slice(2) });
+    const sub = k.startsWith('ct:') ? k.slice(k.indexOf('|') + 1) : null;
+    out.push({ key: `cat:${k}`, label: c ? `Categoría: ${c.title}` : (sub || k.slice(2)) });
   });
   (st.activeBrands || []).forEach(b =>
     out.push({ key: `brand:${b}`, label: `Marca: ${b}` }));
@@ -736,9 +737,13 @@ export function filterProducts(products, collections, activeCollection, searchQu
   if (activeCats && activeCats.length) {
     const cols = activeCats.filter(k => k.startsWith('c:')).map(k => k.slice(2));
     const tags = activeCats.filter(k => k.startsWith('t:')).map(k => k.slice(2));
+    // 'ct:<colección>|<sub>': la subcategoría DENTRO de esa categoría.
+    const subs = activeCats.filter(k => k.startsWith('ct:'))
+      .map(k => { const x = k.slice(3); const i = x.indexOf('|'); return [x.slice(0, i), x.slice(i + 1)]; });
     result = result.filter(p =>
       cols.some(h => (p.collectionHandles || []).includes(h)) ||
-      tags.some(t => (p.tags || []).includes(t)));
+      tags.some(t => (p.tags || []).includes(t)) ||
+      subs.some(([h, t]) => (p.collectionHandles || []).includes(h) && (p.tags || []).includes(t)));
   }
 
   if (activeCollection) {

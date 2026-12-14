@@ -672,7 +672,10 @@ document.addEventListener('click', e => {
     const isOpen = clicked === activeCollection;
     const onChevron = !!e.target.closest('.collection-chevron');
 
-    if (onChevron) {
+    // El NOMBRE con la categoría cerrada hace lo mismo que el "+": despliega las
+    // subcategorías. Solo el 2º toque (ya abierta) entra a toda la categoría
+    // (Ailin, 13/12).
+    if (onChevron || !isOpen) {
       // Solo desplegar/colapsar (no navega ni cierra la cinta)
       if (isOpen) {
         // − → minimizar para seguir navegando
@@ -687,9 +690,8 @@ document.addEventListener('click', e => {
       return;
     }
 
-    // Clic en el NOMBRE (o el ícono) → entrar a TODA la categoría (todos sus
-    // productos, sin filtro). El desplegar/colapsar subcategorías queda solo en
-    // el "+". Así: + abre las subcategorías, el texto entra a la categoría.
+    // 2º toque en el NOMBRE (o el ícono), ya desplegada → entrar a TODA la
+    // categoría (todos sus productos, sin filtro).
     clearSearchInput();
     const fromProduct = closeProductIfOpen();  // si venía del detalle, cierra la ficha
     setState({ activeCollection: clicked, activeTag: null, activeSize: null, searchQuery: '', currentPage: 1 });

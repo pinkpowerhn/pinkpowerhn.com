@@ -896,7 +896,7 @@ function resumenDelCobro() {
     chips.push(estado.banco || { falta: 'Falta el banco' });
   }
   if (montoDescuento() > 0) chips.push('Desc. ' + L(montoDescuento()));
-  if (elFlete().monto > 0) chips.push(elFlete().titulo);
+  if (elFlete().v) chips.push(elFlete().titulo);
   if (faltaDireccion()) chips.push({ falta: 'Falta la dirección' });
   chips.push(estado.preparado ? 'Se lo lleva' : 'Para entregar');
   chips.push(estado.canal === 'redes' ? 'Redes' : 'Tienda');
@@ -949,7 +949,7 @@ function faltaParaCobrar() {
 // #1681 salió con envío nacional y sin dirección, y en Shopify no había a
 // dónde mandarlo.
 function faltaDireccion() {
-  return elFlete().monto > 0 && !estado.direccion.trim();
+  return !!elFlete().v && !estado.direccion.trim();
 }
 
 function verboDeCobro() {
@@ -1064,12 +1064,15 @@ async function cotizar() {
     })),
     cliente_nombre: estado.cliente ? estado.cliente.nombre : '',
     mayoreo: hayMayoreo(),
-    flete: elFlete().monto > 0
+    // Con flete elegido va aunque sea L. 0: varios pedidos en un solo viaje,
+    // el flete se cobra en uno y los otros van como envío local en 0 (Ailin,
+    // 15/12). Siguen siendo envío: llevan dirección y así salen en reportes.
+    flete: elFlete().v
       ? { titulo: elFlete().titulo, monto: elFlete().monto } : null,
     comision: comision() > 0 ? { monto: comision() } : null,
     // Empaque y a dónde va, igual que en la venta (Ailin, 7/12).
     regalo: !!estado.regalo,
-    direccion: elFlete().monto > 0 ? estado.direccion.trim() : '',
+    direccion: elFlete().v ? estado.direccion.trim() : '',
     total: total(),
     ensayo: MODO_PRUEBA,
     // Con qué se armó, para poder retomarla tal cual desde la lista de
@@ -1123,10 +1126,13 @@ async function cobrar() {
     // detalle completo viaja en `pagos`.
     pago: formaPrincipal(),
     banco: formaPrincipal() === 'transferencia' ? estado.banco : '',
-    flete: elFlete().monto > 0
+    // Con flete elegido va aunque sea L. 0: varios pedidos en un solo viaje,
+    // el flete se cobra en uno y los otros van como envío local en 0 (Ailin,
+    // 15/12). Siguen siendo envío: llevan dirección y así salen en reportes.
+    flete: elFlete().v
       ? { titulo: elFlete().titulo, monto: elFlete().monto } : null,
     // Va como dirección de envío del pedido, que en Shopify se puede corregir.
-    direccion: elFlete().monto > 0 ? estado.direccion.trim() : '',
+    direccion: elFlete().v ? estado.direccion.trim() : '',
     // Tienda o redes: las dos entran por la caja, pero ella necesita saber
     // cuánto genera el mostrador de verdad.
     canal: estado.canal === 'redes' ? 'redes' : 'tienda',
@@ -1760,7 +1766,7 @@ function bloqueResumen() {
       <div class="total-fila"><span>Subtotal</span><span>${L(subtotal())}</span></div>
       ${desc > 0 ? `<div class="total-fila total-fila--desc"><span>Descuento</span>
         <span>− ${L(desc)}</span></div>` : ''}
-      ${elFlete().monto > 0 ? `<div class="total-fila total-fila--flete">
+      ${elFlete().v ? `<div class="total-fila total-fila--flete">
         <span>${esc(elFlete().titulo)}</span><span>${L(elFlete().monto)}</span></div>` : ''}
       ${comision() > 0 ? `<div class="total-fila total-fila--comision">
         <span>Comisión (5%)</span><span>${L(comision())}</span></div>` : ''}
@@ -1854,6 +1860,13 @@ function bloqueResumen() {
         <input type="checkbox" data-regalo ${estado.regalo ? 'checked' : ''} />
         <span><b>Es para regalo 🎁</b></span>
       </label>
+      <!-- Comentario del pedido: llega a las notas del pedido en Shopify, debajo
+           del resumen para empacar (Ailin, 15/12). -->
+      <div class="campo" style="margin-top:0.9rem; margin-bottom:0">
+        <label for="nota-pedido">Notas del pedido</label>
+        <textarea id="nota-pedido" data-nota rows="2" maxlength="500"
+          placeholder="Comentario para el pedido (opcional)">${esc(estado.nota)}</textarea>
+      </div>
 
       ${estado.varios ? `
         <!-- Cada forma con su campo: lo que no alcance a cubrir el total queda
@@ -3695,6 +3708,12 @@ $('caja-main').addEventListener('input', (e) => {
     actualizarTotales();
     return;
   }
+  if (t.dataset.nota !== undefined) {
+    // Sin repintar: se perdería el foco a media palabra.
+    estado.nota = t.value;
+    guardarVenta();
+    return;
+  }
   if (t.dataset.direccion !== undefined) {
     // Sin repintar: se perdería el foco a media palabra.
     estado.direccion = t.value;
@@ -4165,7 +4184,8 @@ function elFlete() {
   // Monto a mano para los express (Ailin, 12/12). El nombre sigue siendo
   // "Envío local" o "Envío nacional": así lo cuentan el recibo y los reportes.
   const propio = num(estado.fleteMonto);
-  return f.v && String(estado.fleteMonto || '').trim() !== '' && propio > 0
+  // Un 0 escrito a propósito vale: el flete ya se cobró en otro pedido.
+  return f.v && String(estado.fleteMonto || '').trim() !== '' && propio >= 0
     ? Object.assign({}, f, { monto: propio, propio: true }) : f;
 }
 

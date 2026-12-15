@@ -3628,6 +3628,14 @@ function guardarContacto() {
 
 // El numero en formato internacional y solo con digitos, que es como lo quieren
 // tanto WhatsApp como la ficha de contacto.
+// Sin flete y en tienda, la clienta está enfrente y se lo lleva. Con flete es
+// un envío, y sin flete pero de redes la clienta pasa a recogerlo después: en
+// los dos casos se prepara luego (Ailin, 15/12). Se adivina, pero manda lo que
+// marque la cajera: si ya lo tocó a mano en esta venta, no se le cambia.
+function adivinarEntrega() {
+  if (!estado.entregaTocada) estado.preparado = !estado.flete && estado.canal !== 'redes';
+}
+
 function telefonoInternacional(telefono) {
   let tel = String(telefono || '').replace(/\D/g, '');
   if (tel.startsWith('00')) tel = tel.slice(2);
@@ -3906,18 +3914,16 @@ $('caja-main').addEventListener('click', (e) => {
   if (d.flete !== undefined) {
     estado.flete = d.flete;
     estado.fleteMonto = '';          // otro tipo de flete, su monto de siempre
-    // Con flete casi siempre es un envío, que se prepara después; sin flete, la
-    // clienta está enfrente y se lo lleva. Se adivina, pero manda lo que marque
-    // la cajera: si ya lo tocó a mano en esta venta, no se le cambia.
-    if (!estado.entregaTocada) estado.preparado = !estado.flete;
     // Y con flete la venta vino de redes: nadie llega a la tienda a pedir envío.
     if (!estado.canalTocado && estado.flete) estado.canal = 'redes';
+    adivinarEntrega();
     pintar();
     return;
   }
   if (d.canal !== undefined) {
     estado.canal = d.canal;
     estado.canalTocado = true;   // ya lo decidió ella: no volver a adivinar
+    adivinarEntrega();
     pintar();
     return;
   }

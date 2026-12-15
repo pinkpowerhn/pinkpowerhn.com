@@ -2752,8 +2752,13 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
   const dirAntes = (ped.direccion || '').trim();
   let dir = dirAntes;
   const cambioDir = () => dir.trim() !== '' && dir.trim() !== dirAntes;
+  // El comentario del pedido (Ailin, 15/12): va a las notas de Shopify, debajo
+  // del resumen para empacar. Vacío sí cuenta: así se borra.
+  const notaAntes = (ped.nota || '').trim();
+  let nota = notaAntes;
+  const cambioNota = () => nota.trim() !== notaAntes;
   const hayCambios = () => lineas.some((l) => l.queda !== l.cantidad) || nuevos.length > 0
-    || cambioFlete() || cambioDir();
+    || cambioFlete() || cambioDir() || cambioNota();
 
   const filaLinea = (l, i) => {
     // Lo ya entregado no se puede quitar: el menos se para ahí.
@@ -2863,6 +2868,11 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       <textarea id="ed-dir" rows="3" maxlength="300"
         placeholder="Colonia, calle, puntos de referencia">${esc(dir)}</textarea>
     </div>
+    <div class="campo ed-dir">
+      <label for="ed-nota">Notas del pedido</label>
+      <textarea id="ed-nota" rows="2" maxlength="500"
+        placeholder="Comentario para el pedido (opcional)">${esc(nota)}</textarea>
+    </div>
     ${ped.pagado ? '' : `
     <!-- Aquí es donde Ailin la buscó (12/11): no en el menú de Pendientes. -->
     <div class="campo ed-forma">
@@ -2921,6 +2931,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     if (ev.target.id === 'ed-dir') {
       // Sin repintar (se perdería el foco): solo se habilita el botón.
       dir = ev.target.value;
+      el.querySelector('[data-ok]').disabled = !hayCambios();
+    }
+    if (ev.target.id === 'ed-nota') {
+      nota = ev.target.value;
       el.querySelector('[data-ok]').disabled = !hayCambios();
     }
   });
@@ -3010,6 +3024,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       cuerpoEnvio.flete = { monto: montoFlete(), titulo: flete.titulo || fleteAntes.titulo || 'Envío' };
     }
     if (cambioDir()) cuerpoEnvio.direccion = dir.trim();
+    if (cambioNota()) cuerpoEnvio.nota = nota.trim();
     try {
       const r = await api(`${base}/editar`,
                           { method: 'POST', body: JSON.stringify(cuerpoEnvio) });
@@ -3017,9 +3032,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
       if (cerrarRecibo) cerrarRecibo();
       if (alGuardar) alGuardar();
       let dice = `${r.numero || ped.numero} quedó en ${L(r.total)}`;
-      if (r.solo_direccion || (cambioDir() && !cuerpoEnvio.cambios.length
-          && !cuerpoEnvio.agregar.length && !cuerpoEnvio.flete)) {
-        flash(`Dirección de ${r.numero || ped.numero} guardada`, 'ok');
+      if (r.solo_direccion || r.solo_nota || ((cambioDir() || cambioNota())
+          && !cuerpoEnvio.cambios.length && !cuerpoEnvio.agregar.length && !cuerpoEnvio.flete)) {
+        const que = [cambioDir() && 'Dirección', cambioNota() && 'Nota'].filter(Boolean).join(' y ');
+        flash(`${que} de ${r.numero || ped.numero} ${cambioDir() && cambioNota() ? 'guardadas' : 'guardada'}`, 'ok');
         return;
       }
       if (r.pendiente > 0) dice += ` · queda debiendo ${L(r.pendiente)}`;

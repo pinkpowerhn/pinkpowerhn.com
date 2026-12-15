@@ -1285,6 +1285,10 @@ async function crearClienta(datos, boton, avisar) {
     // era un paso de más. También queda primera en las recientes.
     estado.recientes = [c, ...estado.recientes.filter((x) => x.id !== c.id)];
     elegirCliente(c);
+    // Ese teléfono ya tenía ficha: queda puesta ESA, y se dice de quién es.
+    if (c.existia && norm(c.nombre) !== norm([datos.nombre, datos.apellido].filter(Boolean).join(' '))) {
+      flash(`Ese teléfono ya era de ${c.nombre}: quedó puesta su ficha. Si es otra persona, cámbiela y use su propio teléfono.`, 'mal');
+    }
 
     if (quiereAcceso) {
       try {
@@ -2511,9 +2515,20 @@ function cambiarClientaPendiente(r, alCambiar) {
     try {
       const c = await api('/admin/caja/clientes', { method: 'POST', body: JSON.stringify({
         nombre, apellido, telefono, mayoreo: el.querySelector('#cc-may').checked }) });
-      elegida = c; lista = [c];
-      el.querySelector('#cc-nueva').open = false;
+      lista = [c];
       $q.value = c.nombre;
+      if (c.existia && norm(c.nombre) !== norm([nombre, apellido].filter(Boolean).join(' '))) {
+        // Ese teléfono ya es de otra clienta y Shopify no deja dos con el mismo
+        // número: no se elige sola, que ella decida (Ailin, 15/12: #2362).
+        elegida = null;
+        pintarLista();
+        avisar(`Ese teléfono ya es de ${c.nombre} en Shopify, y no puede haber dos clientas `
+          + `con el mismo número. Si el pedido es de ${c.nombre}, tóquela en la lista; `
+          + `si es otra persona, créela con su propio teléfono.`);
+        return;
+      }
+      elegida = c;
+      el.querySelector('#cc-nueva').open = false;
       pintarLista();
       avisar('');
     } catch (err) {

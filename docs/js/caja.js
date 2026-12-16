@@ -2458,13 +2458,26 @@ function cambiarClientaPendiente(r, alCambiar) {
         <label class="cc-may"><input type="checkbox" id="cc-may" ${r.mayoreo ? 'checked' : ''} /> Es mayorista</label>
         <button class="btn btn--ancho" id="cc-crear" type="button">Crear y elegir</button>
       </details>
+      <!-- A una mayorista, el pedido hecho a precio de tienda pasa a precios de
+           mayoreo (Ailin, 15/12). Solo aparece si la elegida es mayorista y el
+           pedido todavía no es de mayoreo. -->
+      <label class="cc-may" id="cc-amay" hidden>
+        <input type="checkbox" id="cc-amay-chk" checked /> Pasar a precios de mayoreo</label>
+      <small class="campo__nota" id="cc-amay-nota" hidden>Lo que ya tiene otro precio o no tiene precio de
+        mayoreo se queda igual.${r.tipo === 'pedido' ? ' Si ya estaba pagado, queda saldo a favor de la clienta.' : ''}</small>
       <div class="aviso-caja aviso-caja--roja" id="cc-err" hidden></div>`,
   });
   const $q = el.querySelector('#cc-q');
   const caja = el.querySelector('#cc-lista');
   const aviso = el.querySelector('#cc-err');
   const avisar = (t) => { aviso.textContent = t || ''; aviso.hidden = !t; };
+  const aMayoreo = () => !!(elegida && elegida.mayoreo && !r.mayoreo);
+  const pintarMayoreo = () => {
+    el.querySelector('#cc-amay').hidden = !aMayoreo();
+    el.querySelector('#cc-amay-nota').hidden = !aMayoreo();
+  };
   const pintarLista = () => {
+    pintarMayoreo();
     if (!lista.length) {
       caja.innerHTML = '<p class="recibo-nota">No se encontró ninguna clienta con eso.</p>';
       return;
@@ -2544,10 +2557,19 @@ function cambiarClientaPendiente(r, alCambiar) {
     boton.disabled = true;
     boton.textContent = 'Cambiando…';
     try {
+      const mayoreo = aMayoreo() && el.querySelector('#cc-amay-chk').checked;
+      if (mayoreo) boton.textContent = 'Cambiando a mayoreo…';
       const res = await api(`/admin/pagos/${r.tipo}/${encodeURIComponent(r.id)}/clienta`, {
-        method: 'POST', body: JSON.stringify({ customer_id: elegida.id }) });
+        method: 'POST', body: JSON.stringify({ customer_id: elegida.id, mayoreo }) });
       cerrar();
-      flash(`${res.pedido || r.pedido} ahora es de ${res.cliente}`, 'ok');
+      let dice = `${res.pedido || r.pedido} ahora es de ${res.cliente}`;
+      if (res.mayoreo) {
+        dice += res.repreciadas
+          ? ` a precio de mayoreo: queda en ${L(res.total)}` : ', de mayoreo';
+        if (res.a_favor > 0) dice += ` · ${L(res.a_favor)} a favor de la clienta`;
+        if (res.entregadas) dice += ` · ${res.entregadas} ya ${res.entregadas === 1 ? 'entregado no cambió' : 'entregados no cambiaron'} de precio`;
+      }
+      flash(dice, 'ok');
       alCambiar();
     } catch (err) {
       boton.disabled = false;

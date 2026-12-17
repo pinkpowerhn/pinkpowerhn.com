@@ -4918,9 +4918,13 @@ const comTrkAtrasado = (f) => !f.llegada_miami && !f.caja_numero && comDiasTarde
 
 // El aviso de arriba: los envíos que ya debieron llegar a Miami y las cajas
 // que ya debieron llegar a Honduras. Tocarlo abre el envío o la caja.
+// Ailin (17/12): el aviso crecía tanto que estorbaba; los atrasados se ven con
+// el filtro "Atrasados" de Envíos y "Atrasadas" de Cajas. Queda apagado.
+const COM_AVISO_ATRASADOS = false;
 function comAlertas() {
   const caja = $('com-alerta');
   if (!caja) return;
+  if (!COM_AVISO_ATRASADOS) { caja.hidden = true; caja.innerHTML = ''; return; }
   const trks = (comTrks || []).filter(comTrkAtrasado)
     .sort((a, b) => String(a.eta_miami).localeCompare(String(b.eta_miami)));
   const cajas = (comCajas || []).filter((c) => c.estado === 'en_camino' && comDiasTarde(c.eta) > 0);
@@ -5489,7 +5493,9 @@ function comCajPintar() {
       ],
       filtros: [{ clave: 'estado', titulo: 'Estado', opciones: [
         { v: 'abierta', t: 'Abiertas' }, { v: 'en_camino', t: 'Tránsito a Honduras' },
-        { v: 'recibida', t: 'Recibidas' }] }],
+        { v: 'atrasada', t: 'Atrasadas' }, { v: 'recibida', t: 'Recibidas' }],
+        aplica: (f, v) => (v === 'atrasada' ? f.estado === 'en_camino' && comDiasTarde(f.eta) > 0
+          : f.estado === v) }],
       buscar: (f, t) => (`caja ${f.correlativo} ${f.notas || ''}`).toLowerCase().includes(t),
       // Ailin (12/12): tocar la fila abre el detalle, sin pasar por los tres puntitos.
       alTocarFila: (f) => comCajAbrir(f.id),
@@ -5824,9 +5830,13 @@ async function comCajAbrir(cid, desdeRuta) {
       { clave: 'llegada_miami', titulo: 'Llegó a Miami',
         html: (f) => (f.llegada_miami ? esc(comFecha(f.llegada_miami)) : '—') },
     ],
-    acciones: (f) => (abierta
-      ? [{ texto: 'Quitar de la caja', peligro: true, al: () => comCajSacar(cid, f) }]
-      : []),
+    // Ailin (17/12): tocar un tracking no hacía nada, y en la caja cerrada los
+    // tres puntitos no tenían ninguna opción.
+    alTocarFila: (f) => comCajVerEnvio(f.id),
+    acciones: (f) => [
+      { texto: 'Ver el envío', al: () => comCajVerEnvio(f.id) },
+      ...(abierta ? [{ texto: 'Quitar de la caja', peligro: true, al: () => comCajSacar(cid, f) }] : []),
+    ],
     porPagina: 20,
     vacio: abierta ? 'Esta caja está vacía. Toque "Agregar tracking".'
                    : 'Esta caja no lleva envíos.',
@@ -5842,13 +5852,26 @@ async function comCajAbrir(cid, desdeRuta) {
       { clave: 'recibidas', titulo: 'Recibidas', html: comAvanceConFaltante },
     ],
     // Ailin (11/12): "vinieron 14 de las 15" y no había dónde decirlo.
-    acciones: (f) => comAccionesFaltante(f, async () => { await comCajCargar(); await comCajAbrir(cid); }),
+    // Lo ya recibido completo dejaba el menú vacío: los tres puntitos no hacían nada.
+    acciones: (f) => [
+      { texto: 'Ver el envío', al: () => comCajVerEnvio(f.tracking_id) },
+      ...comAccionesFaltante(f, async () => { await comCajCargar(); await comCajAbrir(cid); }),
+    ],
     buscar: (f, t) => (f.titulo + ' ' + f.tienda).toLowerCase().includes(t),
     porPagina: 20,
     vacio: 'Todavía no hay productos en esta caja.',
   });
   comCajAdentro.datos(items);
   comCajAdentroItems = items;
+}
+
+// Pasa a Envíos con la ficha del tracking abierta ("← Todos los envíos" vuelve
+// a la lista de envíos; la pestaña Cajas recuerda la caja que estaba abierta).
+function comCajVerEnvio(tid) {
+  comVista.poner('envios');
+  comTrkAbierto = tid;
+  comMostrarVista('envios', true);
+  comTrkAbrir(tid);
 }
 
 async function comCajSacar(cid, trk) {

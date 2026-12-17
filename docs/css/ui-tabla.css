@@ -196,3 +196,31 @@
   .pp-tabla__pies { justify-content: center; }
   .pp-tabla__pags { flex: 1 1 100%; justify-content: space-between; }
 }
+
+/* Compacta (Ailin, 17/12): listas largas en el teléfono —los trackings y los
+   productos de una caja— como renglones y no como tarjetas. Cada tarjeta medía
+   ~130 px y la ficha de una caja con 20 envíos pasaba de 15,000 px de alto.
+   El título arriba y los demás datos seguidos en una o dos líneas chicas. */
+@media (max-width: 760px) {
+  .pp-tabla--compacta .pp-tabla__tabla tbody tr {
+    flex-direction: row; flex-wrap: wrap; align-items: baseline;
+    column-gap: 0.7rem; row-gap: 0.05rem;
+    border: 0; border-bottom: 1px solid var(--pp-t-linea); border-radius: 0;
+    box-shadow: none; padding: 0.6rem 2.1rem 0.6rem 0.1rem; margin: 0;
+  }
+  .pp-tabla--compacta .pp-tabla__tabla tbody tr:last-child { border-bottom: 0; }
+  .pp-tabla--compacta .pp-tabla__td-ppal {
+    flex: 1 1 100%; font-size: 0.85rem !important; padding: 0 !important;
+    margin: 0 0 0.15rem; border-bottom: 0 !important;
+  }
+  .pp-tabla--compacta .pp-tabla__tabla td:not(.pp-tabla__td-ppal):not(.pp-tabla__td-acc) {
+    display: inline-flex; width: auto; flex: 0 1 auto; gap: 0.25rem;
+    justify-content: flex-start; align-items: baseline; padding: 0; font-size: 0.76rem;
+  }
+  .pp-tabla--compacta .pp-tabla__tabla td:not(.pp-tabla__td-ppal):not(.pp-tabla__td-acc)::before {
+    content: attr(data-titulo) ":"; font-size: 0.72rem; font-weight: 400;
+    letter-spacing: 0; text-transform: none;
+  }
+  .pp-tabla--compacta .pp-tabla__vl { text-align: left; }
+  .pp-tabla--compacta .pp-tabla__td-acc { top: 0.35rem; right: 0; }
+}

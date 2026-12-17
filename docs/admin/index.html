@@ -12,7 +12,7 @@
 <!-- La versión en el enlace obliga al teléfono a bajar la pieza nueva cuando
      cambia (si no, se quedaba con la vieja guardada y el arreglo no se veía).
      Al cambiar una de estas piezas, subir la versión. -->
-<link rel="stylesheet" href="/css/ui-tabla.css?v=20261130c" />
+<link rel="stylesheet" href="/css/ui-tabla.css?v=20261217a" />
 <link rel="stylesheet" href="/css/ui-rango.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-menu.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-fecha.css?v=20261130b" />
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
-<script src="/js/ui-tabla.js?v=20261130c" defer></script>
+<script src="/js/ui-tabla.js?v=20261217a" defer></script>
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
 <script src="/js/ui-fecha.js?v=20261214a" defer></script>
@@ -972,8 +972,40 @@
   .bus-parada--no     { background:#f4f2f3; }
   .bus-parada--quieto { background:#f7f4f6; }
 
+  /* Tablas compactas de Compras en el teléfono: la empresa del tracking y los
+     pies chicos ("2 productos", "FedEx") van a la par y no en otro renglón. */
+  @media (max-width: 760px) {
+    .pp-tabla--compacta .pp-tabla__td-ppal > .com-pie,
+    .pp-tabla--compacta .pp-tabla__vl .com-pie {
+      display:inline; margin:0 0 0 0.3rem; font-weight:400; font-size:0.72rem;
+    }
+    .pp-tabla--compacta .pp-tabla__vl > div { display:inline; margin-right:0.4rem; }
+    /* Un dato que no hay ("Caja: —") no ocupa renglón en el teléfono. */
+    .pp-tabla--compacta .pp-tabla__tabla td:has(> .pp-tabla__vl > .com-vacio) { display:none !important; }
+  }
+  .bus-mas {
+    display:block; width:100%; margin-top:0.6rem; padding:0.6rem; border-radius:11px;
+    border:1px dashed var(--linea); background:#fff; font:inherit; font-size:0.85rem;
+    font-weight:600; color:var(--pink-dk); cursor:pointer;
+  }
+  .bus-mas span { font-weight:400; color:var(--muted); }
   @media (max-width: 540px) {
     .bus-it__img { width:46px; height:46px; }
+    /* Teléfono (Ailin, 17/12): la letra y las fotos un punto más chicas, para
+       que cada producto quepa en dos o tres líneas y no en cinco. */
+    .bus-campo input { padding:0.65rem 0.8rem 0.65rem 2.4rem; }
+    .bus-ayuda { font-size:0.74rem; }
+    .bus-it { gap:0.65rem; padding:0.55rem 0.1rem; }
+    .bus-it__nm { font-size:0.85rem; }
+    .bus-it__sub, .bus-it__est { font-size:0.74rem; }
+    .bus-fil button { padding:0.28rem 0.6rem; font-size:0.72rem; }
+    .bus-cam { gap:0.65rem; padding:0.55rem 0.1rem; }
+    .bus-cam__img { width:44px; height:44px; border-radius:10px; }
+    .bus-cam__txt { gap:0.2rem; }
+    .bus-cam__nm { font-size:0.84rem; }
+    .bus-cam__ln { font-size:0.72rem; gap:0.15rem 0.4rem; }
+    .bus-cam__ln .com-etiq { font-size:0.64rem; padding:0.08rem 0.4rem; }
+    .bus-cam__ln .com-pie { font-size:0.72rem; }
   }
 
   /* ── Recibir la caja ── */
@@ -1030,12 +1062,27 @@
     display:grid; grid-template-columns:repeat(auto-fit, minmax(118px, 1fr));
     gap:0.9rem 1.2rem; margin-bottom:1rem;
   }
+  .rec-mas {
+    display:block; width:100%; margin-top:0.7rem; padding:0.6rem; border-radius:11px;
+    border:1px dashed var(--linea); background:#fff; font:inherit; font-size:0.85rem;
+    font-weight:600; color:var(--pink-dk); cursor:pointer;
+  }
+  .rec-mas span { font-weight:400; color:var(--muted); }
+  /* Teléfono (Ailin, 17/12): el nombre arriba y en una sola línea la cuenta con
+     los dos botones; antes cada producto medía ~150 px con botones a lo ancho. */
   @media (max-width: 540px) {
-    .rec-it { flex-wrap:wrap; }
-    .rec-it__acc { width:100%; }
-    .rec-btn { flex:1; padding:0.65rem 0.5rem; font-size:0.88rem; }
-    .rec-escaner input { font-size:1rem; }
-    .rec-resumen { grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); }
+    .rec-it { flex-wrap:wrap; gap:0.35rem 0.6rem; padding:0.65rem 0.1rem; }
+    .rec-it__txt { flex:1 1 100%; }
+    .rec-it__nm { font-size:0.86rem; }
+    .rec-it__sub { font-size:0.74rem; }
+    .rec-it__cuenta { flex:1; font-size:0.76rem; }
+    .rec-it__cuenta b { font-size:0.86rem; }
+    .rec-it__acc { width:auto; }
+    .rec-btn { padding:0.45rem 0.7rem; font-size:0.8rem; }
+    .rec-escaner input { font-size:1rem; padding:0.65rem 0.8rem; }
+    .rec-resumen { grid-template-columns:repeat(4, 1fr); gap:0.6rem; }
+    .rec-resumen .com-dato__nm { font-size:0.55rem; }
+    .rec-resumen .com-dato__vl { font-size:1rem; }
   }
 
   /* Elegir qué productos van dentro de un envío */
@@ -4141,6 +4188,7 @@ async function comAbrir(oid, desdeRuta) {
   if (bLoc) bLoc.onclick = () => comLocRecibir(oid);
 
   comItemsTabla = PPTabla.crear($('com-items'), {
+    compacta: true,   // teléfono: renglones (Ailin, 17/12)
     columnas: [
       { clave: 'titulo', titulo: 'Producto', principal: true,
         html: (f) => comConFoto(f.imagen, `${esc(f.titulo)}${f.variante ? ' · ' + esc(f.variante) : ''}`
@@ -4311,6 +4359,7 @@ async function comLocRecibir(oid) {
   } catch (ex) { comError('No se pudo empezar a recibir', ex); return; }
   recCaja = null;
   recBase = `/admin/compras/ordenes/${oid}/local`;
+  recVer = REC_POR_VEZ;
   recCont = 'com-loc-recibir';
   recDespues = () => comFichaRefrescar(oid);
   recMarcado = null;
@@ -4849,6 +4898,7 @@ async function comTrkCargar() {
 function comTrkPintar() {
   if (!comTrkTabla) {
     comTrkTabla = PPTabla.crear($('com-trk-tabla'), {
+      compacta: true,   // teléfono: renglones (Ailin, 17/12)
       columnas: [
         { clave: 'numero', titulo: 'Tracking', principal: true,
           html: (f) => `${esc(f.numero)}${f.empresa
@@ -4861,7 +4911,7 @@ function comTrkPintar() {
             : '<span class="com-pie">vacío</span>') },
         { clave: 'estado', titulo: 'Estatus', html: (f) => comTrkDonde(f) },
         { clave: 'caja_numero', titulo: 'Caja',
-          html: (f) => (f.caja_numero ? `Caja #${N(f.caja_numero)}` : '—') },
+          html: (f) => (f.caja_numero ? `Caja #${N(f.caja_numero)}` : '<span class="com-vacio">—</span>') },
       ],
       filtros: [{ clave: 'llegada_miami', titulo: 'Estatus', opciones: [
         { v: 'camino', t: 'Tránsito a Miami' }, { v: 'atrasado', t: 'Atrasados' },
@@ -5218,6 +5268,7 @@ async function comTrkAbrir(tid, desdeRuta) {
   // La orden va debajo del nombre y no en su propia columna: en el teléfono
   // esa columna se partía en tres pedazos.
   PPTabla.crear($('com-trk-items'), {
+    compacta: true,   // teléfono: renglones (Ailin, 17/12)
     columnas: [
       { clave: 'titulo', titulo: 'Producto', principal: true,
         html: (f) => comConFoto(f.imagen, `${esc(f.titulo)}${f.variante ? ' · ' + esc(f.variante) : ''}`
@@ -5473,6 +5524,7 @@ function comCajFlete(c, conPeso) {
 function comCajPintar() {
   if (!comCajTabla) {
     comCajTabla = PPTabla.crear($('com-caj-tabla'), {
+      compacta: true,   // teléfono: renglones (Ailin, 17/12)
       columnas: [
         { clave: 'correlativo', titulo: 'Caja', principal: true,
           html: (f) => `Caja #${N(f.correlativo)}`
@@ -5822,6 +5874,7 @@ async function comCajAbrir(cid, desdeRuta) {
   if (bAdd) bAdd.onclick = () => comCajMeter(cid);
 
   PPTabla.crear($('com-caj-trk'), {
+    compacta: true,   // teléfono: renglones (Ailin, 17/12)
     columnas: [
       { clave: 'numero', titulo: 'Tracking', principal: true,
         html: (f) => `${esc(f.numero)}${f.empresa ? `<div class="com-pie">${esc(f.empresa)}</div>` : ''}` },
@@ -5843,6 +5896,7 @@ async function comCajAbrir(cid, desdeRuta) {
   }).datos(trk);
 
   comCajAdentro = PPTabla.crear($('com-caj-items'), {
+    compacta: true,   // teléfono: renglones (Ailin, 17/12)
     columnas: [
       { clave: 'titulo', titulo: 'Producto', principal: true,
         html: (f) => comConFoto(f.imagen, `${esc(f.titulo)}${f.variante ? ' · ' + esc(f.variante) : ''}`
@@ -5984,6 +6038,10 @@ function busArmar() {
 // su estatus y su ETA (Ailin). Tocar uno abre el mismo detalle del buscador.
 let busCamino = null;        // los productos con sus partes en camino
 let busCamFiltro = 'todos';
+// Se ven por partes: con 200 productos en camino la portada medía más de
+// 20,000 px en el teléfono (Ailin, 17/12).
+const BUS_POR_VEZ = 30;
+let busCamVer = BUS_POR_VEZ;
 const BUS_CAM_GRUPOS = [
   { id: 'a_honduras', t: 'Tránsito a Honduras', donde: ['a_honduras'] },
   { id: 'en_miami', t: 'En Miami', donde: ['en_miami', 'en_caja'] },
@@ -6039,7 +6097,9 @@ function busPortadaPintar() {
     if (!porProd.has(f.pi)) porProd.set(f.pi, { p: f.p, partes: [] });
     porProd.get(f.pi).partes.push(f);
   });
-  const prods = [...porProd.values()];
+  const todos = [...porProd.values()];
+  const prods = todos.slice(0, busCamVer);
+  const quedan = todos.length - prods.length;
 
   $('bus-res').innerHTML = `
     <div class="card rep-card">
@@ -6063,11 +6123,16 @@ function busPortadaPintar() {
             ${g.partes.map(busCamLinea).join('')}
           </span>
         </button>`).join('')}
-      </div>` : '<p class="bus-vacio">Ahora no hay nada en tránsito.</p>'}
+      </div>
+      ${quedan ? `<button type="button" class="bus-mas" id="bus-mas">Ver ${
+        N(Math.min(BUS_POR_VEZ, quedan))} más <span>· quedan ${N(quedan)}</span></button>` : ''}`
+      : '<p class="bus-vacio">Ahora no hay nada en tránsito.</p>'}
     </div>`;
 
+  if ($('bus-mas')) $('bus-mas').onclick = () => { busCamVer += BUS_POR_VEZ; busPortadaPintar(); };
+
   document.querySelectorAll('[data-fil]').forEach((b) => {
-    b.onclick = () => { busCamFiltro = b.dataset.fil; busPortadaPintar(); };
+    b.onclick = () => { busCamFiltro = b.dataset.fil; busCamVer = BUS_POR_VEZ; busPortadaPintar(); };
   });
   document.querySelectorAll('[data-cam]').forEach((b) => {
     b.onclick = () => busModal(prods[Number(b.dataset.cam)].p);
@@ -6329,10 +6394,16 @@ let recItems = [];
 const recEl = (id) => { const c = $(recCont); return c && c.querySelector('#' + id); };
 let comCajAdentroItems = [];
 let recMarcado = null;
+// Cuántos productos se ven en la lista de recibir. Una caja trae cientos (la
+// #1, 229) y en el teléfono la lista medía 8,000 px (Ailin, 17/12): se ve por
+// partes, con lo recién escaneado arriba y lo pendiente antes de lo completo.
+const REC_POR_VEZ = 20;
+let recVer = REC_POR_VEZ;
 
 async function comCajRecibirAbrir(cid) {
   recCaja = cid;
   recBase = `/admin/compras/cajas/${cid}`;
+  recVer = REC_POR_VEZ;
   recCont = 'com-caj-recibir';
   recDespues = comCajCargar;
   recMarcado = null;
@@ -6366,7 +6437,9 @@ function recAdentro() {
 const recFalta = (f) => Math.max(0, Number(f.cantidad) - Number(f.recibidas)
   - Number(f.danadas) - Number(f.faltantes));
 
-function recPintar(aviso) {
+// `quieto`: sin enfocar el escáner ("Ver más" no debe subir la página ni
+// abrir el teclado del teléfono).
+function recPintar(aviso, quieto) {
   const caja = $(recCont);
   if (!caja) return;
   const total = recItems.reduce((s, f) => s + Number(f.cantidad), 0);
@@ -6374,11 +6447,16 @@ function recPintar(aviso) {
   const danadas = recItems.reduce((s, f) => s + Number(f.danadas), 0);
   const faltan = recItems.reduce((s, f) => s + recFalta(f), 0);
   const sinAplicar = recItems.reduce((s, f) => s + Number(f.sin_aplicar || 0), 0);
+  const marcado = (f) => String(f.tracking_item_id) === String(recMarcado);
+  const orden = [...recItems].sort((a, b) => (marcado(b) - marcado(a))
+    || ((recFalta(a) === 0) - (recFalta(b) === 0)));
+  const visibles = orden.slice(0, recVer);
+  const quedan = orden.length - visibles.length;
 
   caja.innerHTML = `
     <div class="rec-escaner">
       <input type="text" id="rec-codigo" inputmode="text" autocomplete="off"
-             placeholder="Escanee el código de barras…" />
+             placeholder="Escanee el código…" />
       <button class="btn btn--primary btn--sm" type="button" id="rec-buscar">Buscar</button>
     </div>
     <p class="rec-aviso rec-aviso--${aviso ? esc(aviso.tipo) : 'bien'}"
@@ -6397,13 +6475,18 @@ function recPintar(aviso) {
       <button class="rec-btn" type="button" id="rec-reintentar"
         style="margin-left:0.4rem">Intentar de nuevo</button></p>` : ''}
 
-    <div id="rec-lista">${recItems.map(recFila).join('')}</div>`;
+    <div id="rec-lista">${visibles.map(recFila).join('')}</div>
+    ${quedan ? `<button type="button" class="rec-mas" id="rec-mas">Ver ${
+      N(Math.min(REC_POR_VEZ, quedan))} más <span>· quedan ${N(quedan)}</span></button>` : ''}`;
+
+  const mas = recEl('rec-mas');
+  if (mas) mas.onclick = () => { recVer += REC_POR_VEZ; recPintar(null, true); };
 
   recEl('rec-buscar').onclick = recEscanear;
   const campo = recEl('rec-codigo');
   // El escáner teclea el código y manda Enter: no hay que tocar nada más.
   campo.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); recEscanear(); } };
-  campo.focus();
+  if (!quieto) campo.focus();
   const reint = recEl('rec-reintentar');
   if (reint) reint.onclick = recReintentar;
 

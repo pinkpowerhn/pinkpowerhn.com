@@ -20,6 +20,7 @@
  *     acciones: (fila) => [{ texto: 'Editar', al: () => … }],
  *     alTocarFila: (fila) => …,   // opcional: tocar la fila la abre
  *     porPagina: 12,
+ *     compacta: true,            // opcional: en el teléfono, renglones y no tarjetas
  *     vacio: 'Todavía no hay nada acá',
  *   });
  *   tabla.cargando();          // muestra el esqueleto
@@ -44,7 +45,7 @@ window.PPTabla = (function () {
     const cfg = Object.assign({
       columnas: [], filtros: [], acciones: null, buscar: null, alTocarFila: null,
       porPagina: 12, vacio: 'No hay nada para mostrar', buscarTexto: 'Buscar…',
-      minimoParaBuscar: 8,
+      minimoParaBuscar: 8, compacta: false,
       accionPrincipal: null,
     }, opciones || {});
 
@@ -177,7 +178,7 @@ window.PPTabla = (function () {
     function pintar() {
       const foco = destino.querySelector('[data-buscar]') === document.activeElement;
       const pos = foco ? destino.querySelector('[data-buscar]').selectionStart : 0;
-      destino.className = 'pp-tabla';
+      destino.className = 'pp-tabla' + (cfg.compacta ? ' pp-tabla--compacta' : '');
       destino.innerHTML = barraHTML() +
         (estado.cargando ? esqueletoHTML() : cuerpoHTML() + paginacionHTML());
       if (foco) {

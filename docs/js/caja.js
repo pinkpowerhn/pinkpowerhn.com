@@ -3851,6 +3851,14 @@ $('caja-main').addEventListener('focusin', (e) => {
     estado.verRecientes = true;
     pintarListaClientas();
   }
+  // Las recientes se pedían una sola vez al abrir la caja: si Ailin le quitaba
+  // la etiqueta a una mayorista, seguía saliendo "Mayorista" (18/12). Se
+  // vuelven a pedir cada vez que va a elegir clienta, sin hacerla esperar.
+  if (e.target.id === 'q-cliente' && !estado.cliente) {
+    cargarRecientes().then(() => {
+      if (estado.verRecientes && !estado.cliente) pintarListaClientas();
+    });
+  }
 });
 
 $('caja-main').addEventListener('change', (e) => {

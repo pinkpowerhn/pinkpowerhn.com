@@ -2752,9 +2752,13 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     opcionesFlete.push({ t: fleteAntes.titulo || 'Actual', titulo: fleteAntes.titulo,
                          monto: fleteAntes.monto });
   }
-  let flete = opcionesFlete.find((f) => f.monto === fleteAntes.monto) || opcionesFlete[0];
   // Monto a mano para los express (Ailin, 12/12); null = el de la opción.
   let montoPropio = null;
+  let flete = opcionesFlete.find((f) => f.monto === fleteAntes.monto) || opcionesFlete[0];
+  // Envío gratis (en 0 pero con nombre): sale su opción con el 0 escrito.
+  const gratis = fleteAntes.monto === 0 && fleteAntes.titulo
+    && opcionesFlete.find((f) => f.monto > 0 && f.titulo === fleteAntes.titulo);
+  if (gratis) { flete = gratis; montoPropio = 0; }
   // Un 0 escrito a mano también vale (Ailin, 19/12, #D1610): es dejarlo sin flete.
   const montoFlete = () => (flete.monto > 0 && montoPropio !== null ? montoPropio : flete.monto);
   const cambioFlete = () => Math.abs(montoFlete() - fleteAntes.monto) > 0.009;
@@ -3044,7 +3048,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
         : { variant_id: x.variant_id, cantidad: x.cantidad })),
     };
     if (cambioFlete()) {
-      cuerpoEnvio.flete = { monto: montoFlete(), titulo: flete.titulo || fleteAntes.titulo || 'Envío' };
+      // "Sin flete" va sin nombre (entrega en tienda); Local o Nacional en 0
+      // conservan el nombre: es envío gratis (Ailin, 19/12).
+      cuerpoEnvio.flete = { monto: montoFlete(),
+        titulo: flete.monto > 0 ? (flete.titulo || fleteAntes.titulo || 'Envío') : '' };
     }
     if (cambioDir()) cuerpoEnvio.direccion = dir.trim();
     if (cambioNota()) cuerpoEnvio.nota = nota.trim();

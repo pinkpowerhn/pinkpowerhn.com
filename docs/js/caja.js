@@ -2755,7 +2755,8 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
   let flete = opcionesFlete.find((f) => f.monto === fleteAntes.monto) || opcionesFlete[0];
   // Monto a mano para los express (Ailin, 12/12); null = el de la opción.
   let montoPropio = null;
-  const montoFlete = () => (flete.monto > 0 && montoPropio > 0 ? montoPropio : flete.monto);
+  // Un 0 escrito a mano también vale (Ailin, 19/12, #D1610): es dejarlo sin flete.
+  const montoFlete = () => (flete.monto > 0 && montoPropio !== null ? montoPropio : flete.monto);
   const cambioFlete = () => Math.abs(montoFlete() - fleteAntes.monto) > 0.009;
 
   // A un pedido de mayoreo lo que se agrega va a precio de mayorista; el que
@@ -2947,7 +2948,7 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     if (ev.target.id === 'ed-q') mostrarResultados(ev.target.value);
     if (ev.target.id === 'ed-flete-monto') {
       const v = num(ev.target.value);
-      montoPropio = v > 0 ? v : null;
+      montoPropio = /\d/.test(ev.target.value) ? v : null;
       el.querySelector('[data-ok]').disabled = !hayCambios();
     }
     if (ev.target.id === 'ed-dir') {

@@ -1278,7 +1278,9 @@
      del número: la lista y la ficha se quedan en un ancho de lectura. */
   #ped-lista, #ped-ficha { max-width:860px; margin:0 auto; }
   .ped-barra { padding:0.9rem 1rem; margin-bottom:0.9rem; }
-  .ped-filtros { display:flex; gap:0.4rem; overflow-x:auto; margin:0.75rem -0.2rem 0.2rem;
+  /* Todas a la vista (20/12): deslizando, "Despachados" quedaba fuera de la
+     pantalla y parecía que no existía. Ahora bajan de línea si no caben. */
+  .ped-filtros { display:flex; flex-wrap:wrap; gap:0.4rem; overflow:visible; margin:0.75rem -0.2rem 0.2rem;
                  padding:0.1rem 0.2rem 0.3rem; scrollbar-width:none; }
   .ped-filtros::-webkit-scrollbar { display:none; }
   .ped-filtro { flex:none; border:1.5px solid var(--linea); background:#fff; color:var(--ink);
@@ -1291,7 +1293,8 @@
                    background:var(--pink); color:#fff; font-size:0.7rem; font-weight:700; line-height:1; }
   .ped-filtro__n[hidden] { display:none; }
   .ped-filtro.is-activo .ped-filtro__n { background:#fff; color:var(--pink-dk); }
-  .ped-filtros--der { -webkit-mask-image:linear-gradient(to left, transparent, #000 28px);
+  .ped-filtros--der, .ped-filtros--izq { -webkit-mask-image:none !important; mask-image:none !important; }
+  .ped-filtros--x { -webkit-mask-image:linear-gradient(to left, transparent, #000 28px);
                       mask-image:linear-gradient(to left, transparent, #000 28px); }
   .ped-filtros--izq { -webkit-mask-image:linear-gradient(to right, transparent, #000 28px);
                       mask-image:linear-gradient(to right, transparent, #000 28px); }
@@ -1392,6 +1395,7 @@
 
   @media (max-width: 560px) {
     .ped-card { padding:0.1rem 0.75rem 0.75rem; }
+    .ped-filtro { padding:0.36rem 0.75rem; font-size:0.78rem; }
     #ped-lista > .card:first-child, #ped-ficha .card { padding-left:0.85rem; padding-right:0.85rem; }
     .ped-foto { width:52px; height:52px; }
     .ped-datos { gap:0.6rem 0.9rem; }
@@ -1542,49 +1546,45 @@
     }
   }
 
-  /* ── Inicio: opciones en cuadritos (20/12) ── */
-  .ini { max-width: 980px; margin: 0 auto; }
-  .ini__hola { margin: 0.2rem 0.2rem 1.1rem; }
-  .ini__hola h2 { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); }
-  .ini__hola p { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); }
-  .ini__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
-  @media (min-width: 700px) { .ini__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
-  @media (min-width: 1200px) { .ini__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  /* ── Inicio: opciones (20/12) ──
+     Segunda versión: tarjetas bajitas en dos columnas, con el icono chico al
+     lado del nombre. La primera (cuadros altos con el icono grande) obligaba a
+     desplazar mucho en el teléfono (David, 20/12). */
+  .ini { max-width: 900px; margin: 0 auto; }
+  .ini__hola { margin: 0.1rem 0.25rem 0.9rem; }
+  .ini__hola h2 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+  .ini__hola p { margin: 0.15rem 0 0; font-size: 0.76rem; color: var(--muted); }
+  .ini__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  @media (min-width: 900px) { .ini__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; } }
   .ini__op {
-    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.85rem;
-    min-height: 132px; padding: 1rem 0.95rem; border-radius: 20px; text-align: left;
+    position: relative; display: flex; align-items: center; gap: 0.55rem; min-width: 0;
+    padding: 0.7rem 0.75rem; border-radius: 14px; text-align: left;
     background: #fff; border: 1px solid rgba(232,67,122,0.1); color: var(--ink);
-    box-shadow: 0 8px 24px -14px rgba(150,30,80,0.35); cursor: pointer;
+    box-shadow: 0 4px 14px -10px rgba(150,30,80,0.4); cursor: pointer;
     font-family: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-    animation: tabIn 0.3s ease both;
+    transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   }
-  .ini__op:hover { transform: translateY(-2px); border-color: rgba(232,67,122,0.3);
-                   box-shadow: 0 14px 30px -14px rgba(150,30,80,0.45); }
+  .ini__op:hover { border-color: rgba(232,67,122,0.35); background: #fffafc; }
   .ini__op:active { transform: scale(0.97); }
   .ini__op:focus { outline: none; }
   .ini__op:focus-visible { box-shadow: 0 0 0 3px rgba(232,67,122,0.35); }
-  .ini__ic { width: 46px; height: 46px; border-radius: 15px; flex: 0 0 auto;
-             display: inline-flex; align-items: center; justify-content: center;
-             background: #ffeaf3; color: var(--pink-dk); }
-  .ini__ic svg { width: 23px; height: 23px; }
-  .ini__txt { display: flex; flex-direction: column; gap: 0.2rem; line-height: 1.2; margin-top: auto; }
-  .ini__txt b { font-size: 0.98rem; font-weight: 700; }
-  .ini__txt small { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
-  .ini__op--caja { background: linear-gradient(140deg, #f0568a, var(--pink-dk)); color: #fff;
-                   border-color: transparent; box-shadow: 0 14px 28px -14px rgba(192,31,107,0.9); }
-  .ini__op--caja .ini__ic { background: rgba(255,255,255,0.2); color: #fff; }
-  .ini__op--caja .ini__txt small { color: rgba(255,255,255,0.85); }
-  .ini__op--caja:hover { border-color: transparent; filter: brightness(1.05); }
-  .ini__n { position: absolute; top: 0.9rem; right: 0.85rem; padding: 0.22rem 0.55rem;
+  .ini__ic { flex: 0 0 auto; display: inline-flex; color: var(--pink); }
+  .ini__ic svg { width: 19px; height: 19px; }
+  .ini__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .ini__txt b { font-size: 0.84rem; font-weight: 700; white-space: nowrap;
+                overflow: hidden; text-overflow: ellipsis; }
+  .ini__txt small { font-size: 0.67rem; color: var(--muted); font-weight: 500; margin-top: 1px; }
+  /* La caja: la misma tarjeta, rellena de rosa para encontrarla de un vistazo. */
+  .ini__op--caja { background: linear-gradient(135deg, #f0568a, var(--pink-dk)); color: #fff;
+                   border-color: transparent; }
+  .ini__op--caja .ini__ic, .ini__op--caja .ini__txt small { color: rgba(255,255,255,0.9); }
+  .ini__op--caja:hover { background: linear-gradient(135deg, #f0568a, var(--pink-dk));
+                         border-color: transparent; filter: brightness(1.05); }
+  .ini__n { margin-left: auto; flex: 0 0 auto; min-width: 1.3rem; height: 1.3rem; padding: 0 0.35rem;
             border-radius: 99px; background: var(--pink); color: #fff;
-            font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.68rem; font-weight: 700; }
   .ini__n[hidden] { display: none; }
-  .ini__op:nth-child(2) { animation-delay: 0.03s; } .ini__op:nth-child(3) { animation-delay: 0.06s; }
-  .ini__op:nth-child(4) { animation-delay: 0.09s; } .ini__op:nth-child(5) { animation-delay: 0.12s; }
-  .ini__op:nth-child(6) { animation-delay: 0.15s; } .ini__op:nth-child(7) { animation-delay: 0.18s; }
-  .ini__op:nth-child(8) { animation-delay: 0.21s; } .ini__op:nth-child(9) { animation-delay: 0.24s; }
-  @media (max-width: 380px) { .ini__op { min-height: 120px; padding: 0.85rem 0.8rem; } .ini__txt b { font-size: 0.9rem; } }
 
   /* Migas: dónde estoy, y un toque para volver a cada nivel. */
   .migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
@@ -1832,7 +1832,7 @@
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
             <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
           </svg>
-          <span class="tab__txt"><b>Catálogos</b><small>Catálogos de las mayoristas</small></span>
+          <span class="tab__txt"><b>Catálogos</b><small>Los de las mayoristas</small></span>
         </button>
         <button class="tab" data-tab="general">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -2855,7 +2855,8 @@ function iniPintar() {
     api('/admin/pedidos/conteos').then((c) => {
       const e = $('ini-ped-n'); if (!e || n !== iniConteoN) return;
       const v = (Number(c.por_preparar) || 0) + (Number(c.parcial) || 0);
-      e.textContent = v > 99 ? '99+' : `${v} por preparar`;
+      e.textContent = v > 99 ? '99+' : String(v);
+      e.title = `${v} por preparar`;
       e.hidden = !v;
     }).catch(() => {});
   }

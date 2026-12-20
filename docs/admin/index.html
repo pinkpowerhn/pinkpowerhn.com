@@ -75,7 +75,7 @@
      de una a otra (David, 30/11). */
   .top__marca img { height: 34px; width: auto; display: block; }
   .top__der { display: contents; }
-  .top #ir-caja { order: 1; justify-self: start; }
+  .top__menu { order: 1; justify-self: start; }
   .top .cuenta { order: 3; justify-self: end; }
 
   /* Menú de la cuenta */
@@ -372,9 +372,8 @@
   /* Usuarios y permisos (5/12): cada colaboradora ve solo sus pestañas. El
      atributo hidden solo no basta: .tab tiene display propio y le gana. */
   .tabs .tab[hidden], .tabs.hidden { display: none; }
-  /* Sin permiso de caja el botón se vuelve invisible pero conserva su celda:
-     con display:none el logo se corría a la izquierda de la barra. */
-  .top #ir-caja.sin-permiso { visibility: hidden; pointer-events: none; }
+  /* Sin permiso de caja, el acceso del menú no sale. */
+  #ir-caja.sin-permiso { display: none; }
   .sin-acceso { max-width: 460px; margin: 2rem auto; text-align: center; }
   .sin-acceso h2 { margin: 0 0 0.5rem; }
   .sin-acceso p { color: var(--muted); font-size: 0.9rem; line-height: 1.5; margin: 0 0 1.1rem; }
@@ -1383,6 +1382,137 @@
     .ped-datos { gap:0.6rem 0.9rem; }
     .ped-acciones .ped-btn { flex:1 1 100%; }
   }
+
+  /* ══ Menú lateral (20/12) ══════════════════════════════════════════════ */
+  .top__menu {
+    width: 42px; height: 42px; border-radius: 13px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: #fff0f6; border: none; color: var(--pink-dk);
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .top__menu:hover { background: #ffe2ee; }
+  .top__menu:active { transform: scale(0.94); }
+  .top__menu svg { width: 22px; height: 22px; }
+
+  .lado {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 95;
+    width: min(300px, 86vw); display: flex; flex-direction: column;
+    background: #fff; border-right: 1px solid rgba(232,67,122,0.12);
+    box-shadow: 18px 0 44px -22px rgba(150,30,80,0.45);
+    transform: translateX(-104%); visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.28s;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .lado.hidden { display: none; }
+  .lado.is-abierto { transform: none; visibility: visible;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s; }
+  .lado-velo {
+    position: fixed; inset: 0; z-index: 94; background: rgba(58,20,36,0.38);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease;
+  }
+  .lado-velo.is-visible { opacity: 1; pointer-events: auto; }
+  body.lado-abierto { overflow: hidden; }
+
+  .lado__cab { display: flex; align-items: center; justify-content: space-between;
+               padding: 1.05rem 1rem 0.9rem 1.25rem; border-bottom: 1px solid #f7e7ef; }
+  .lado__marca img { height: 36px; width: auto; display: block; }
+  .lado__cerrar { width: 38px; height: 38px; border-radius: 12px; border: none; cursor: pointer;
+                  background: #fff0f6; color: var(--pink-dk);
+                  display: inline-flex; align-items: center; justify-content: center; }
+  .lado__cerrar svg { width: 19px; height: 19px; }
+  .lado__cuerpo { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain;
+                  padding: 0.9rem 0.75rem 1rem; }
+  .lado__cuerpo { scrollbar-width: thin; scrollbar-color: #f3cfe0 transparent; }
+  @media (max-height: 820px) {
+    .lado .tab { padding-top: 0.42rem; padding-bottom: 0.42rem; }
+    .lado .tab > svg { padding: 6px; }
+    .lado__titulo { margin-top: 0.9rem; }
+  }
+
+  .lado__caja {
+    display: flex; align-items: center; gap: 0.75rem; text-decoration: none;
+    padding: 0.75rem 0.85rem; border-radius: 16px; color: #fff;
+    background: linear-gradient(135deg, #f0568a, var(--pink-dk));
+    box-shadow: 0 10px 22px -12px rgba(192,31,107,0.9);
+    transition: filter 0.15s ease, transform 0.15s ease;
+  }
+  .lado__caja:hover { filter: brightness(1.06); }
+  .lado__caja:active { transform: scale(0.98); }
+  .lado__caja-ic { width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
+                   background: rgba(255,255,255,0.2);
+                   display: inline-flex; align-items: center; justify-content: center; }
+  .lado__caja-ic svg { width: 20px; height: 20px; }
+  .lado__caja .tab__txt small { color: rgba(255,255,255,0.82); }
+  .lado__caja-ir { width: 18px; height: 18px; margin-left: auto; opacity: 0.85; }
+
+  .lado__titulo { margin: 1.25rem 0.6rem 0.45rem; font-size: 0.66rem; font-weight: 700;
+                  letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+  .lado .tabs {
+    display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0;
+    background: none; border-radius: 0; width: auto; max-width: none; overflow: visible;
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  .lado .tab {
+    position: relative; width: 100%; text-align: left; white-space: normal;
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.7rem; border-radius: 14px; color: var(--ink); font-weight: 600;
+  }
+  .lado .tab svg { width: 19px; height: 19px; flex: 0 0 auto; color: var(--pink); }
+  .lado .tab > svg { box-sizing: content-box; padding: 8px; border-radius: 11px; background: #fff3f8; }
+  .lado .tab:hover { background: #fff5f9; color: var(--pink-dk); }
+  .lado .tab:focus { outline: none; }
+  .lado .tab:focus-visible, .lado__caja:focus-visible, .lado__op:focus-visible {
+    outline: 2px solid var(--pink); outline-offset: 2px; }
+  .lado .tab.is-active { background: #ffe8f1; color: var(--pink-dk); box-shadow: none; }
+  .lado .tab.is-active > svg { background: #fff; color: var(--pink-dk);
+                               box-shadow: 0 4px 10px -5px rgba(192,31,107,0.5); }
+  .lado .tab.is-active::before {
+    content: ''; position: absolute; left: -0.75rem; top: 22%; bottom: 22%;
+    width: 4px; border-radius: 0 4px 4px 0; background: var(--pink);
+  }
+  .tab__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .tab__txt b { font-size: 0.9rem; font-weight: 700; }
+  .tab__txt small { font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .lado .tab.is-active .tab__txt small { color: #c46a92; }
+
+  .lado__pie { border-top: 1px solid #f7e7ef; padding: 0.8rem 0.75rem 0.9rem; }
+  .lado__yo { display: flex; align-items: center; gap: 0.65rem; padding: 0.2rem 0.5rem 0.65rem; }
+  .lado__yo b { display: block; font-size: 0.88rem; }
+  .lado__yo span:not(.cuenta__ini) { font-size: 0.7rem; color: var(--muted); }
+  .lado__op {
+    display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left;
+    background: none; border: none; cursor: pointer; padding: 0.62rem 0.6rem; border-radius: 12px;
+    font-family: inherit; font-size: 0.84rem; font-weight: 600; color: var(--ink);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .lado__op svg { width: 17px; height: 17px; color: var(--muted); }
+  .lado__op:hover { background: #fff0f6; color: var(--pink-dk); }
+  .lado__op:hover svg { color: var(--pink-dk); }
+  .lado__op--salir { color: #b3264f; }
+  .lado__op--salir svg { color: #d2456f; }
+
+  /* Migas: dónde estoy, y un toque para volver a cada nivel. */
+  .migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
+           margin: 0 0 1.1rem; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+  .migas:empty { display: none; }
+  .migas a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+             text-decoration-color: rgba(154,115,133,0.4); }
+  .migas a:hover { color: var(--pink-dk); text-decoration-color: currentColor; }
+  .migas__casa { display: inline-flex; padding: 2px; border-radius: 7px; text-decoration: none !important; }
+  .migas__casa svg { width: 16px; height: 16px; display: block; }
+  .migas__sep { width: 14px; height: 14px; color: #dcbccb; flex: 0 0 auto; }
+  .migas [aria-current] { color: var(--ink); font-size: 1.05rem; font-weight: 700; }
+
+  /* Computadora: el menú queda fijo a la izquierda y la barra de arriba sobra. */
+  @media (min-width: 1024px) {
+    .lado { width: 268px; transform: none; visibility: visible; transition: none; box-shadow: none; }
+    .lado__cerrar, .lado-velo { display: none; }
+    .top { display: none !important; }
+    body.en-panel { padding-left: 268px; }
+    .admin { padding-top: 1.6rem; }
+  }
 </style>
 </head>
 <body>
@@ -1440,22 +1570,21 @@
     <!-- Barra blanca a todo el ancho: el logo manda al centro, la caja queda a
        mano a la izquierda y la sesion se administra desde el menu de la derecha. -->
   <header class="top hidden" id="panel-top">
+    <!-- Menú lateral (20/12): en el teléfono se abre con este botón; en la
+         computadora el menú queda fijo a la izquierda y esta barra no sale. -->
+    <button class="top__menu" id="lado-abrir" type="button" aria-label="Abrir el menú"
+            aria-controls="lado" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" aria-hidden="true">
+        <line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line>
+        <line x1="4" y1="17" x2="14" y2="17"></line>
+      </svg>
+    </button>
     <a class="top__marca" href="/" title="Ir a la tienda">
       <img src="/img/logo.png" alt="PinkPower HN" />
     </a>
 
     <div class="top__der">
-      <!-- La caja vende de verdad. El modo prueba sigue existiendo para ensayar
-         (las ventas se arman en Shopify y se borran, sin gastar numero de pedido
-         ni mover inventario), pero hay que pedirlo a mano: /caja/?prueba=1 -->
-    <a class="btn btn--sm btn--caja" href="/caja/" id="ir-caja">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-          <line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>
-        </svg>
-        <span>Caja</span>
-      </a>
       <div class="cuenta" id="cuenta">
         <button class="cuenta__btn" id="cuenta-btn" type="button"
                 aria-haspopup="menu" aria-expanded="false">
@@ -1497,82 +1626,153 @@
     </div>
   </header>
 
+  <!-- ══ Menú lateral (20/12) ══
+       Las pestañas ya no cabían arriba (8 y subiendo). En el teléfono se abre
+       con ☰ y se cierra al escoger, al tocar fuera o con el gesto de volver;
+       en la computadora queda fijo. Los botones .tab son los mismos de antes:
+       permisos, rutas y setTab no cambiaron. -->
+  <div class="lado-velo" id="lado-velo" aria-hidden="true"></div>
+  <aside class="lado hidden" id="lado" aria-label="Menú del panel">
+    <div class="lado__cab">
+      <a class="lado__marca" href="/" title="Ir a la tienda">
+        <img src="/img/logo.png" alt="PinkPower HN" />
+      </a>
+      <button class="lado__cerrar" id="lado-cerrar" type="button" aria-label="Cerrar el menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" aria-hidden="true">
+          <line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lado__cuerpo">
+      <!-- La caja vende de verdad. El modo prueba sigue existiendo para ensayar,
+           pero hay que pedirlo a mano: /caja/?prueba=1 -->
+      <a class="lado__caja" href="/caja/" id="ir-caja">
+        <span class="lado__caja-ic">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9.5 4.6 4h14.8L21 9.5"></path>
+            <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+            <path d="M5 12v8h14v-8"></path><path d="M10 20v-5h4v5"></path>
+          </svg>
+        </span>
+        <span class="tab__txt"><b>Caja</b><small>Vender en la tienda</small></span>
+        <svg class="lado__caja-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 6 15 12 9 18"></polyline>
+        </svg>
+      </a>
+
+      <div class="lado__titulo">Secciones</div>
+      <nav class="tabs" aria-label="Secciones">
+        <!-- Pedidos (19/12): reemplazó a Pagos, que Ailin no usaba (cobra los
+             pendientes desde la caja). Va de primero: es lo del día a día. -->
+        <button class="tab is-active" data-tab="pedidos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span class="tab__txt"><b>Pedidos</b><small>Preparar y despachar</small></span>
+        </button>
+        <button class="tab" data-tab="mayoristas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9.5" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+          </svg>
+          <span class="tab__txt"><b>Mayoristas</b><small>Cuentas de mayoreo</small></span>
+        </button>
+        <button class="tab" data-tab="reportes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span class="tab__txt"><b>Reportes</b><small>Ventas y ganancias</small></span>
+        </button>
+        <button class="tab" data-tab="gastos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="6" width="20" height="13" rx="2.5"></rect>
+            <path d="M2 10h20"></path><path d="M6 15h4"></path>
+          </svg>
+          <span class="tab__txt"><b>Gastos</b><small>Lo que sale del negocio</small></span>
+        </button>
+        <button class="tab" data-tab="compras">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path>
+            <path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path>
+          </svg>
+          <span class="tab__txt"><b>Compras</b><small>Órdenes, envíos y cajas</small></span>
+        </button>
+        <button class="tab" data-tab="catalogos">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+          <span class="tab__txt"><b>Catálogos</b><small>Catálogos de las mayoristas</small></span>
+        </button>
+        <button class="tab" data-tab="general">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="tab__txt"><b>General</b><small>Ajustes y la página</small></span>
+        </button>
+        <!-- Solo la dueña (5/12): nace escondida para que a una colaboradora no
+             se le asome ni un instante mientras se leen sus permisos. -->
+        <button class="tab" data-tab="usuarios" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+          <span class="tab__txt"><b>Usuarios</b><small>Accesos del equipo</small></span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="lado__pie">
+      <div class="lado__yo">
+        <span class="cuenta__ini cuenta__ini--gr" id="lado-ini">P</span>
+        <div>
+          <b id="lado-nom">Cuenta</b>
+          <span id="lado-rol">Administradora</span>
+        </div>
+      </div>
+      <button class="lado__op" id="lado-clave" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        Cambiar mi contraseña
+      </button>
+      <button class="lado__op lado__op--salir" id="lado-salir" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        Cerrar sesión
+      </button>
+    </div>
+  </aside>
+
   <div id="panel-view" class="admin hidden">
 
 
-    <!-- Navegación del panel: pastillas, que en el teléfono se entienden mejor
-         que un subrayado fino y se pueden tocar sin apuntar. -->
-    <nav class="tabs" role="tablist">
-      <!-- Pedidos (19/12): reemplazó a Pagos, que Ailin no usaba (cobra los
-           pendientes desde la caja). Va de primero: es lo del día a día. -->
-      <button class="tab is-active" data-tab="pedidos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
-          <line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>
-        </svg>
-        Pedidos
-      </button>
-      <button class="tab" data-tab="mayoristas">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-          <circle cx="9.5" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-        </svg>
-        Mayoristas
-      </button>
-      <button class="tab" data-tab="reportes">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="18" y1="20" x2="18" y2="10"></line>
-          <line x1="12" y1="20" x2="12" y2="4"></line>
-          <line x1="6" y1="20" x2="6" y2="14"></line>
-        </svg>
-        Reportes
-      </button>
-      <button class="tab" data-tab="gastos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="6" width="20" height="13" rx="2.5"></rect>
-          <path d="M2 10h20"></path><path d="M6 15h4"></path>
-        </svg>
-        Gastos
-      </button>
-      <button class="tab" data-tab="compras">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path>
-          <path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path>
-        </svg>
-        Compras
-      </button>
-      <button class="tab" data-tab="catalogos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-        </svg>
-        Catálogos
-      </button>
-      <button class="tab" data-tab="general">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-        General
-      </button>
-      <!-- Solo la dueña (5/12): nace escondida para que a una colaboradora no
-           se le asome ni un instante mientras se leen sus permisos. -->
-      <button class="tab" data-tab="usuarios" hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          <polyline points="9 12 11 14 15 10"></polyline>
-        </svg>
-        Usuarios
-      </button>
-    </nav>
+    <!-- Dónde estoy (20/12): Pedidos › #2491, Compras › Envíos › Envío #12.
+         Cada nivel se puede tocar para volver a él. -->
+    <nav class="migas" id="migas" aria-label="Dónde estás"></nav>
+
 
     <!-- Un usuario sin nada habilitado (ni panel ni caja) no se queda viendo
          una pantalla vacía: se le dice qué pasa y cómo salir (5/12). -->
@@ -2215,10 +2415,11 @@ async function traerYo() {
 function pintarCuenta() {
   const nombre = (yo && yo.nombre) || localStorage.getItem(USER_KEY) || 'Cuenta';
   const inicial = nombre.trim().charAt(0) || 'P';
-  ['cuenta-nom', 'cuenta-nom2'].forEach(id => { const e = $(id); if (e) e.textContent = nombre; });
-  ['cuenta-ini', 'cuenta-ini2'].forEach(id => { const e = $(id); if (e) e.textContent = inicial; });
-  const rol = $('cuenta-rol');
-  if (rol) rol.textContent = !yo || yo.duena ? 'Administradora' : 'Colaboradora';
+  ['cuenta-nom', 'cuenta-nom2', 'lado-nom'].forEach(id => { const e = $(id); if (e) e.textContent = nombre; });
+  ['cuenta-ini', 'cuenta-ini2', 'lado-ini'].forEach(id => { const e = $(id); if (e) e.textContent = inicial; });
+  ['cuenta-rol', 'lado-rol'].forEach((id) => {
+    const e = $(id); if (e) e.textContent = !yo || yo.duena ? 'Administradora' : 'Colaboradora';
+  });
   const btn = $('cuenta-btn');
   if (btn) btn.title = 'Conectada: ' + nombre;
 }
@@ -2290,6 +2491,9 @@ function show(view) {
   $('login-view').classList.toggle('hidden', view !== 'login');
   $('panel-view').classList.toggle('hidden', view !== 'panel');
   $('panel-top').classList.toggle('hidden', view !== 'panel');
+  $('lado').classList.toggle('hidden', view !== 'panel');
+  document.body.classList.toggle('en-panel', view === 'panel');
+  if (view !== 'panel') cerrarLadoYa();
 }
 
 const Toast = Swal.mixin({
@@ -2412,7 +2616,82 @@ $('mc-form').addEventListener('submit', async (e) => {
 });
 
 // ── Tabs ──
-document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => setTab(t.dataset.tab)));
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => desdeLado(() => setTab(t.dataset.tab))));
+
+// ── Menú lateral (20/12) ──
+// En el teléfono abrirlo deja un paso en el historial: el gesto de volver lo
+// cierra en vez de salirse del panel. Al escoger algo, primero se deshace ese
+// paso y luego se navega, para que no queden pasos fantasma al ir para atrás.
+const esCompu = () => matchMedia('(min-width: 1024px)').matches;
+let ladoEnHistorial = false, ladoLuego = null;
+const ladoAbierto = () => $('lado').classList.contains('is-abierto');
+function abrirLado() {
+  if (esCompu() || ladoAbierto()) return;
+  $('lado').classList.add('is-abierto');
+  $('lado-velo').classList.add('is-visible');
+  document.body.classList.add('lado-abierto');
+  $('lado-abrir').setAttribute('aria-expanded', 'true');
+  history.pushState({ lado: 1 }, '', location.href);
+  ladoEnHistorial = true;
+}
+function cerrarLadoYa() {
+  const l = $('lado'); if (!l) return;
+  l.classList.remove('is-abierto');
+  $('lado-velo').classList.remove('is-visible');
+  document.body.classList.remove('lado-abierto');
+  $('lado-abrir').setAttribute('aria-expanded', 'false');
+}
+function cerrarLado() {
+  if (!ladoAbierto()) return;
+  if (ladoEnHistorial) history.back(); else cerrarLadoYa();
+}
+// Lo que se escoge en el menú corre ya con el menú cerrado.
+function desdeLado(fn) {
+  if (ladoAbierto() && ladoEnHistorial) { ladoLuego = fn; history.back(); }
+  else { cerrarLadoYa(); fn(); }
+}
+window.addEventListener('popstate', () => {
+  if (!ladoEnHistorial) return;
+  ladoEnHistorial = false;
+  cerrarLadoYa();
+  const fn = ladoLuego; ladoLuego = null;
+  if (fn) fn();
+});
+$('lado-abrir').addEventListener('click', abrirLado);
+$('lado-cerrar').addEventListener('click', cerrarLado);
+$('lado-velo').addEventListener('click', cerrarLado);
+$('lado-clave').addEventListener('click', () => desdeLado(abrirMiClave));
+$('lado-salir').addEventListener('click', () => desdeLado(() => logout()));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ladoAbierto()) cerrarLado(); });
+matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) cerrarLado(); });
+
+// ── Migas ──
+const NOMBRE_TAB = { pedidos: 'Pedidos', mayoristas: 'Mayoristas', reportes: 'Reportes',
+  gastos: 'Gastos', compras: 'Compras', catalogos: 'Catálogos', general: 'General',
+  usuarios: 'Usuarios' };
+const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos', cajas: 'Cajas' };
+const FICHA_COMPRAS = { ordenes: 'Orden', envios: 'Envío', cajas: 'Caja' };
+let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
+function pintarMigas() {
+  const el = $('migas'); if (!el) return;
+  const [tab, vista, id] = rutaPartes();
+  if (!NOMBRE_TAB[tab]) { el.innerHTML = ''; return; }
+  const niveles = [{ t: NOMBRE_TAB[tab], r: [tab] }];
+  if (tab === 'pedidos' && vista) {
+    niveles.push({ t: pedNumeroAbierto && pedNumeroAbierto[0] === vista
+      ? 'Pedido ' + pedNumeroAbierto[1] : 'Pedido' });
+  }
+  if (tab === 'compras' && MIGA_COMPRAS[vista]) {
+    niveles.push({ t: MIGA_COMPRAS[vista], r: ['compras', vista] });
+    if (id && FICHA_COMPRAS[vista]) niveles.push({ t: FICHA_COMPRAS[vista] + ' #' + id });
+  }
+  const sep = '<svg class="migas__sep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>';
+  const inicio = ordenTabs().find(tabPermitida) || tab;
+  const casa = `<a class="migas__casa" href="#${inicio}" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></a>`;
+  el.innerHTML = casa + niveles.map((n, i) => sep + (i === niveles.length - 1
+    ? `<span aria-current="page">${esc(n.t)}</span>`
+    : `<a href="#${n.r.map(encodeURIComponent).join('/')}">${esc(n.t)}</a>`)).join('');
+}
 // En el teléfono las seis pestañas no caben: la barra se desplaza. Hay que
 // traer la elegida a la vista, o uno queda parado en "Compras" viendo
 // "Mayoristas · Catálogos · Reportes" y sin saber dónde está.
@@ -2465,6 +2744,7 @@ function irA(partes, reemplazar) {
   else location.hash = nueva;
   // El evento de cambio de dirección llega después; para entonces ya se soltó.
   setTimeout(() => { aplicandoRuta = false; }, 0);
+  pintarMigas();
 }
 
 // Al revés: la dirección manda y la pantalla se acomoda. Es lo que corre al
@@ -2508,7 +2788,7 @@ async function aplicarRuta() {
   else await comCajAbrir(Number(id), true);
 }
 
-window.addEventListener('hashchange', () => { if (!aplicandoRuta) aplicarRuta(); });
+window.addEventListener('hashchange', () => { pintarMigas(); if (!aplicandoRuta) aplicarRuta(); });
 
 
 function setTab(name, desdeRuta) {
@@ -2528,6 +2808,7 @@ function setTab(name, desdeRuta) {
   if (name === 'gastos') gasIniciar();
   if (name === 'compras') comIniciar();
   if (name === 'usuarios') usuIniciar();
+  pintarMigas();
 }
 
 // ── Datos ──
@@ -7355,6 +7636,8 @@ async function pedAbrir(id, desdeRuta) {
 }
 
 function pedPintarFicha(d) {
+  pedNumeroAbierto = [String(d.id), d.numero];
+  pintarMigas();
   const ficha = $('ped-ficha');
   const faltan = d.lineas.filter((l) => l.por_preparar > 0);
   const unidadesFaltan = faltan.reduce((s, l) => s + l.por_preparar, 0);

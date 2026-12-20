@@ -1285,6 +1285,20 @@
                 border-radius:99px; padding:0.42rem 0.9rem; font:inherit; font-size:0.82rem;
                 font-weight:600; cursor:pointer; white-space:nowrap; }
   .ped-filtro.is-activo { background:var(--pink); border-color:var(--pink); color:#fff; }
+  .ped-filtro { display:inline-flex; align-items:center; gap:0.4rem; }
+  .ped-filtro__n { min-width:1.35rem; height:1.35rem; padding:0 0.35rem; border-radius:99px;
+                   display:inline-flex; align-items:center; justify-content:center;
+                   background:var(--pink); color:#fff; font-size:0.7rem; font-weight:700; line-height:1; }
+  .ped-filtro__n[hidden] { display:none; }
+  .ped-filtro.is-activo .ped-filtro__n { background:#fff; color:var(--pink-dk); }
+  .ped-filtros--der { -webkit-mask-image:linear-gradient(to left, transparent, #000 28px);
+                      mask-image:linear-gradient(to left, transparent, #000 28px); }
+  .ped-filtros--izq { -webkit-mask-image:linear-gradient(to right, transparent, #000 28px);
+                      mask-image:linear-gradient(to right, transparent, #000 28px); }
+  .ped-filtros--izq.ped-filtros--der {
+    -webkit-mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+            mask-image:linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  .ped-vacio__todos { display:block; margin:-0.9rem auto 1.4rem; }
   .ped-msjs { background:none; border:none; padding:0.3rem 0 0; font:inherit; font-size:0.8rem;
               color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
   .ped-card { padding:0.3rem 1.1rem 1rem; }
@@ -7548,7 +7562,10 @@ const PED_PAGO = {
   VOIDED: ['Anulado', 'gris'], EXPIRED: ['Vencido', 'gris'],
 };
 let pedArrancada = false;
-let pedFiltro = '';
+// Abre en "Por preparar" (20/12): es lo que se trabaja en el día; Todos queda
+// a un toque.
+let pedFiltro = 'por_preparar';
+let pedConteoN = 0;
 let pedBuscar = '';
 let pedFilas = [];
 let pedSiguiente = null;
@@ -7581,9 +7598,22 @@ const pedFoto = (url, cls = 'ped-foto') => url
 function pedIniciar() {
   if (pedArrancada) return;
   pedArrancada = true;
+  // Por preparar y Parcial llevan cuántos hay (20/12): es el trabajo pendiente.
+  // Preparados y Despachados cuentan todo el historial y el número no diría nada.
   $('ped-filtros').innerHTML = PED_FILTROS.map((f) => `
     <button type="button" class="ped-filtro${f.v === pedFiltro ? ' is-activo' : ''}"
-      data-v="${esc(f.v)}">${esc(f.t)}</button>`).join('');
+      data-v="${esc(f.v)}">${esc(f.t)}${f.v === 'por_preparar' || f.v === 'parcial'
+        ? `<span class="ped-filtro__n" data-n="${f.v}" hidden></span>` : ''}</button>`).join('');
+  // La sombrita del lado dice que hay más pastillas deslizando.
+  const bordes = () => {
+    const b = $('ped-filtros'), mas = b.scrollWidth > b.clientWidth + 1;
+    b.classList.toggle('ped-filtros--izq', mas && b.scrollLeft > 4);
+    b.classList.toggle('ped-filtros--der', mas && b.scrollLeft + b.clientWidth < b.scrollWidth - 4);
+  };
+  $('ped-filtros').addEventListener('scroll', bordes, { passive: true });
+  // Se recalcula cuando la barra cambia de tamaño: al arrancar puede estar
+  // escondida (ancho 0) y los números llegan después.
+  new ResizeObserver(bordes).observe($('ped-filtros'));
   $('ped-filtros').addEventListener('click', (e) => {
     const b = e.target.closest('.ped-filtro');
     if (!b || b.dataset.v === pedFiltro) return;
@@ -7606,6 +7636,9 @@ function pedIniciar() {
   $('ped-filas').addEventListener('click', (e) => {
     if (e.target.closest('#ped-mas')) { pedCargar(true); return; }
     if (e.target.closest('#ped-reintentar')) { pedCargar(); return; }
+    if (e.target.closest('#ped-ver-todos')) {
+      $('ped-filtros').querySelector('.ped-filtro[data-v=""]').click(); return;
+    }
     const fila = e.target.closest('[data-ped]');
     if (fila) pedAbrir(fila.dataset.ped);
   });
@@ -7616,6 +7649,7 @@ async function pedCargar(mas) {
   const n = ++pedPedidoN;
   const caja = $('ped-filas');
   if (!mas) {
+    pedContar();
     pedFilas = []; pedSiguiente = null;
     caja.innerHTML = '<div id="ped-cargando"></div>';
     PPEsqueleto.pintar('ped-cargando', 'lista', { filas: 6 });
@@ -7641,12 +7675,29 @@ async function pedCargar(mas) {
   }
 }
 
+// Los números de las pastillas. Si falla no se dice nada: son de ayuda.
+async function pedContar() {
+  const n = ++pedConteoN;
+  try {
+    const c = await api('/admin/pedidos/conteos');
+    if (n !== pedConteoN) return;
+    document.querySelectorAll('#ped-filtros [data-n]').forEach((e) => {
+      const v = Number(c[e.dataset.n]) || 0;
+      e.textContent = v > 99 ? '99+' : String(v);
+      e.hidden = !v;
+    });
+    $('ped-filtros').dispatchEvent(new Event('scroll'));
+  } catch (_) {}
+}
+
 function pedPintarLista() {
   const caja = $('ped-filas');
   if (!pedFilas.length) {
     caja.innerHTML = `<p class="ped-vacio">${pedBuscar
       ? 'No se encontró ningún pedido con eso.'
-      : pedFiltro ? 'No hay pedidos en este estado.' : 'Todavía no hay pedidos.'}</p>`;
+      : pedFiltro === 'por_preparar' ? 'No hay pedidos por preparar. ¡Todo al día!'
+      : pedFiltro ? 'No hay pedidos en este estado.' : 'Todavía no hay pedidos.'}</p>${
+      !pedBuscar && pedFiltro ? '<button type="button" class="ped-msjs ped-vacio__todos" id="ped-ver-todos">Ver todos los pedidos</button>' : ''}`;
     return;
   }
   let html = '', dia = '';
@@ -7788,6 +7839,7 @@ function pedPintarFicha(d) {
 function pedTrasCambio(d) {
   if (pedAbierto === String(d.id)) pedPintarFicha(d);
   pedActualizarFila(d);
+  pedContar();
 }
 
 async function pedPreparar(d) {

@@ -1396,7 +1396,7 @@
 
   .lado {
     position: fixed; top: 0; bottom: 0; left: 0; z-index: 95;
-    width: min(300px, 86vw); display: flex; flex-direction: column;
+    width: min(280px, 84vw); display: flex; flex-direction: column;
     background: #fff; border-right: 1px solid rgba(232,67,122,0.12);
     box-shadow: 18px 0 44px -22px rgba(150,30,80,0.45);
     transform: translateX(-104%); visibility: hidden;
@@ -1415,83 +1415,117 @@
   body.lado-abierto { overflow: hidden; }
 
   .lado__cab { display: flex; align-items: center; justify-content: space-between;
-               padding: 1.05rem 1rem 0.9rem 1.25rem; border-bottom: 1px solid #f7e7ef; }
-  .lado__marca img { height: 36px; width: auto; display: block; }
-  .lado__cerrar { width: 38px; height: 38px; border-radius: 12px; border: none; cursor: pointer;
+               padding: 0.85rem 0.9rem 0.8rem 1.15rem; border-bottom: 1px solid #f7e7ef; }
+  .lado__marca img { height: 26px; width: auto; display: block; }
+  .lado__cerrar { width: 36px; height: 36px; border-radius: 11px; border: none; cursor: pointer;
                   background: #fff0f6; color: var(--pink-dk);
                   display: inline-flex; align-items: center; justify-content: center; }
-  .lado__cerrar svg { width: 19px; height: 19px; }
+  .lado__cerrar svg { width: 18px; height: 18px; }
   .lado__cuerpo { flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain;
-                  padding: 0.9rem 0.75rem 1rem; }
-  .lado__cuerpo { scrollbar-width: thin; scrollbar-color: #f3cfe0 transparent; }
-  @media (max-height: 820px) {
-    .lado .tab { padding-top: 0.42rem; padding-bottom: 0.42rem; }
-    .lado .tab > svg { padding: 6px; }
-    .lado__titulo { margin-top: 0.9rem; }
-  }
+                  padding: 0.4rem 0.65rem 0.9rem; }
 
-  .lado__caja {
-    display: flex; align-items: center; gap: 0.75rem; text-decoration: none;
-    padding: 0.75rem 0.85rem; border-radius: 16px; color: #fff;
-    background: linear-gradient(135deg, #f0568a, var(--pink-dk));
-    box-shadow: 0 10px 22px -12px rgba(192,31,107,0.9);
-    transition: filter 0.15s ease, transform 0.15s ease;
-  }
-  .lado__caja:hover { filter: brightness(1.06); }
-  .lado__caja:active { transform: scale(0.98); }
-  .lado__caja-ic { width: 38px; height: 38px; border-radius: 12px; flex: 0 0 auto;
-                   background: rgba(255,255,255,0.2);
-                   display: inline-flex; align-items: center; justify-content: center; }
-  .lado__caja-ic svg { width: 20px; height: 20px; }
-  .lado__caja .tab__txt small { color: rgba(255,255,255,0.82); }
-  .lado__caja-ir { width: 18px; height: 18px; margin-left: auto; opacity: 0.85; }
-
-  .lado__titulo { margin: 1.25rem 0.6rem 0.45rem; font-size: 0.66rem; font-weight: 700;
+  .lado__titulo { margin: 0.75rem 0.55rem 0.35rem; font-size: 0.62rem; font-weight: 700;
                   letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
   .lado .tabs {
-    display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0;
+    display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 0;
     background: none; border-radius: 0; width: auto; max-width: none; overflow: visible;
     -webkit-mask-image: none !important; mask-image: none !important;
   }
-  .lado .tab {
+  .lado .tab, .lado__item {
     position: relative; width: 100%; text-align: left; white-space: normal;
-    display: flex; align-items: center; gap: 0.75rem;
-    padding: 0.6rem 0.7rem; border-radius: 14px; color: var(--ink); font-weight: 600;
-  }
-  .lado .tab svg { width: 19px; height: 19px; flex: 0 0 auto; color: var(--pink); }
-  .lado .tab > svg { box-sizing: content-box; padding: 8px; border-radius: 11px; background: #fff3f8; }
-  .lado .tab:hover { background: #fff5f9; color: var(--pink-dk); }
-  .lado .tab:focus { outline: none; }
-  .lado .tab:focus-visible, .lado__caja:focus-visible, .lado__op:focus-visible {
-    outline: 2px solid var(--pink); outline-offset: 2px; }
-  .lado .tab.is-active { background: #ffe8f1; color: var(--pink-dk); box-shadow: none; }
-  .lado .tab.is-active > svg { background: #fff; color: var(--pink-dk);
-                               box-shadow: 0 4px 10px -5px rgba(192,31,107,0.5); }
-  .lado .tab.is-active::before {
-    content: ''; position: absolute; left: -0.75rem; top: 22%; bottom: 22%;
-    width: 4px; border-radius: 0 4px 4px 0; background: var(--pink);
-  }
-  .tab__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-  .tab__txt b { font-size: 0.9rem; font-weight: 700; }
-  .tab__txt small { font-size: 0.72rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
-  .lado .tab.is-active .tab__txt small { color: #c46a92; }
-
-  .lado__pie { border-top: 1px solid #f7e7ef; padding: 0.8rem 0.75rem 0.9rem; }
-  .lado__yo { display: flex; align-items: center; gap: 0.65rem; padding: 0.2rem 0.5rem 0.65rem; }
-  .lado__yo b { display: block; font-size: 0.88rem; }
-  .lado__yo span:not(.cuenta__ini) { font-size: 0.7rem; color: var(--muted); }
-  .lado__op {
-    display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left;
-    background: none; border: none; cursor: pointer; padding: 0.62rem 0.6rem; border-radius: 12px;
-    font-family: inherit; font-size: 0.84rem; font-weight: 600; color: var(--ink);
+    display: flex; align-items: center; gap: 0.65rem; text-decoration: none;
+    padding: 0.45rem 0.55rem; border-radius: 12px; border: none; background: none;
+    color: var(--ink); font-weight: 600; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
     transition: background 0.15s ease, color 0.15s ease;
   }
-  .lado__op svg { width: 17px; height: 17px; color: var(--muted); }
+  .lado__item { margin-bottom: 1px; }
+  .lado .tab > svg, .lado__item > svg:first-child {
+    width: 16px; height: 16px; flex: 0 0 auto; box-sizing: content-box; padding: 7px;
+    border-radius: 10px; background: #fff3f8; color: var(--pink);
+  }
+  .lado__item-ir { width: 15px; height: 15px; margin-left: auto; color: #d9a9bf; flex: 0 0 auto; }
+  .lado .tab:hover, .lado__item:hover { background: #fff5f9; color: var(--pink-dk); }
+  .lado__item:hover .lado__item-ir { color: var(--pink); }
+  /* Nada de contornos: en el teléfono el foco del toque dejaba un borde negro
+     alrededor de la seleccionada (David, 20/12). Con teclado, un anillo rosa. */
+  .lado .tab:focus, .lado__item:focus, .lado__op:focus, .lado__yo:focus { outline: none; }
+  .lado .tab:focus-visible, .lado__item:focus-visible, .lado__op:focus-visible,
+  .lado__yo:focus-visible { box-shadow: inset 0 0 0 2px rgba(232,67,122,0.45); }
+  .lado .tab.is-active { background: #ffe8f1; color: var(--pink-dk); }
+  .lado .tab.is-active > svg { background: #fff; color: var(--pink-dk);
+                               box-shadow: 0 3px 8px -4px rgba(192,31,107,0.45); }
+  .lado .tab.is-active::before {
+    content: ''; position: absolute; left: -0.65rem; top: 24%; bottom: 24%;
+    width: 3px; border-radius: 0 3px 3px 0; background: var(--pink);
+  }
+  .tab__txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .tab__txt b { font-size: 0.8rem; font-weight: 700; }
+  .tab__txt small { font-size: 0.66rem; font-weight: 500; color: var(--muted); margin-top: 1px; }
+  .lado .tab.is-active .tab__txt small { color: #c46a92; }
+
+  .lado__pie { border-top: 1px solid #f7e7ef; padding: 0.55rem 0.65rem 0.7rem; }
+  .lado__cuenta { position: relative; }
+  .lado__yo {
+    display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left;
+    padding: 0.45rem 0.5rem; border-radius: 12px; border: none; background: none;
+    cursor: pointer; font-family: inherit; color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .lado__yo:hover, .lado__yo[aria-expanded="true"] { background: #fff5f9; }
+  .lado__yo .cuenta__ini { width: 32px; height: 32px; font-size: 0.85rem; }
+  .lado__yo-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .lado__yo-txt b { font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lado__yo-txt span { font-size: 0.66rem; color: var(--muted); }
+  .lado__yo-mas { width: 18px; height: 18px; margin-left: auto; color: var(--muted); flex: 0 0 auto; }
+  .lado__yo-menu {
+    position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 2;
+    background: #fff; border-radius: 14px; padding: 0.35rem;
+    border: 1px solid rgba(232,67,122,0.14); box-shadow: 0 16px 36px -16px rgba(150,30,80,0.45);
+    animation: tabIn 0.16s ease;
+  }
+  .lado__yo-menu[hidden] { display: none; }
+  .lado__op {
+    display: flex; align-items: center; gap: 0.6rem; width: 100%; text-align: left;
+    background: none; border: none; cursor: pointer; padding: 0.55rem 0.55rem; border-radius: 10px;
+    font-family: inherit; font-size: 0.8rem; font-weight: 600; color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .lado__op svg { width: 16px; height: 16px; color: var(--muted); }
   .lado__op:hover { background: #fff0f6; color: var(--pink-dk); }
   .lado__op:hover svg { color: var(--pink-dk); }
   .lado__op--salir { color: #b3264f; }
   .lado__op--salir svg { color: #d2456f; }
+
+  /* Barras de desplazamiento finas y rosadas (David, 20/12): la del sistema,
+     con flechas, se veía tosca en la computadora. */
+  @media (hover: hover) {
+    /* La de la página es del <html>, que no está dentro del body (y Chrome no
+       la repinta si depende de una clase que llega después: va fija). */
+    html::-webkit-scrollbar { width: 10px; }
+    html::-webkit-scrollbar-track { background: #fff5fa; }
+    html::-webkit-scrollbar-thumb { background: #f1c9da; border-radius: 999px;
+      border: 2px solid #fff5fa; }
+    html::-webkit-scrollbar-thumb:hover { background: #e59bbb; }
+    html::-webkit-scrollbar-button { display: none; height: 0; }
+    .en-panel ::-webkit-scrollbar { width: 10px; height: 10px; }
+    .en-panel ::-webkit-scrollbar-track { background: transparent; }
+    .en-panel ::-webkit-scrollbar-thumb { background: #f1c9da; border-radius: 999px;
+      border: 3px solid transparent; background-clip: padding-box; }
+    .en-panel ::-webkit-scrollbar-thumb:hover { background: #e59bbb; border-width: 2px;
+      background-clip: padding-box; }
+    .en-panel ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+    .en-panel ::-webkit-scrollbar-corner { background: transparent; }
+    /* La del menú solo aparece al pasar el ratón por encima. */
+    .en-panel .lado__cuerpo::-webkit-scrollbar-thumb { background: transparent; background-clip: padding-box; }
+    .en-panel .lado__cuerpo:hover::-webkit-scrollbar-thumb { background: #f1c9da; background-clip: padding-box; }
+    /* Firefox no tiene los de arriba: ahí, la fina del sistema en rosa. */
+    @supports not selector(::-webkit-scrollbar) {
+      .en-panel, .en-panel * { scrollbar-width: thin; scrollbar-color: #f1c9da transparent; }
+    }
+  }
 
   /* Migas: dónde estoy, y un toque para volver a cada nivel. */
   .migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
@@ -1507,10 +1541,10 @@
 
   /* Computadora: el menú queda fijo a la izquierda y la barra de arriba sobra. */
   @media (min-width: 1024px) {
-    .lado { width: 268px; transform: none; visibility: visible; transition: none; box-shadow: none; }
+    .lado { width: 248px; transform: none; visibility: visible; transition: none; box-shadow: none; }
     .lado__cerrar, .lado-velo { display: none; }
     .top { display: none !important; }
-    body.en-panel { padding-left: 268px; }
+    body.en-panel { padding-left: 248px; }
     .admin { padding-top: 1.6rem; }
   }
 </style>
@@ -1574,10 +1608,9 @@
          computadora el menú queda fijo a la izquierda y esta barra no sale. -->
     <button class="top__menu" id="lado-abrir" type="button" aria-label="Abrir el menú"
             aria-controls="lado" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
            stroke-linecap="round" aria-hidden="true">
-        <line x1="4" y1="7" x2="20" y2="7"></line><line x1="4" y1="12" x2="20" y2="12"></line>
-        <line x1="4" y1="17" x2="14" y2="17"></line>
+        <path d="M4 6.5h16M4 12h16M4 17.5h16"></path>
       </svg>
     </button>
     <a class="top__marca" href="/" title="Ir a la tienda">
@@ -1600,7 +1633,7 @@
             <span class="cuenta__ini cuenta__ini--gr" id="cuenta-ini2">P</span>
             <div>
               <b id="cuenta-nom2">Cuenta</b>
-              <span id="cuenta-rol">Administradora</span>
+              <span id="cuenta-rol">Dueña</span>
             </div>
           </div>
           <!-- Cada quien cambia su propia contraseña (Ailin, 9/12). -->
@@ -1646,25 +1679,23 @@
     </div>
 
     <div class="lado__cuerpo">
-      <!-- La caja vende de verdad. El modo prueba sigue existiendo para ensayar,
-           pero hay que pedirlo a mano: /caja/?prueba=1 -->
-      <a class="lado__caja" href="/caja/" id="ir-caja">
-        <span class="lado__caja-ic">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9.5 4.6 4h14.8L21 9.5"></path>
-            <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
-            <path d="M5 12v8h14v-8"></path><path d="M10 20v-5h4v5"></path>
-          </svg>
-        </span>
+      <div class="lado__titulo">Secciones</div>
+      <!-- La caja vende de verdad (el modo prueba hay que pedirlo a mano:
+           /caja/?prueba=1). Va como una sección más; la flechita dice que se
+           sale del panel. No lleva la clase .tab: esas son pestañas del panel. -->
+      <a class="lado__item" href="/caja/" id="ir-caja">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9.5 4.6 4h14.8L21 9.5"></path>
+          <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+          <path d="M5 12v8h14v-8"></path><path d="M10 20v-5h4v5"></path>
+        </svg>
         <span class="tab__txt"><b>Caja</b><small>Vender en la tienda</small></span>
-        <svg class="lado__caja-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <svg class="lado__item-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
              stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <polyline points="9 6 15 12 9 18"></polyline>
+          <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
         </svg>
       </a>
-
-      <div class="lado__titulo">Secciones</div>
       <nav class="tabs" aria-label="Secciones">
         <!-- Pedidos (19/12): reemplazó a Pagos, que Ailin no usaba (cobra los
              pendientes desde la caja). Va de primero: es lo del día a día. -->
@@ -1739,21 +1770,32 @@
     </div>
 
     <div class="lado__pie">
-      <div class="lado__yo">
-        <span class="cuenta__ini cuenta__ini--gr" id="lado-ini">P</span>
-        <div>
-          <b id="lado-nom">Cuenta</b>
-          <span id="lado-rol">Administradora</span>
+      <!-- Tocar la cuenta muestra lo poco que se usa (cambiar la contraseña):
+           no merece estar a la vista todo el tiempo (David, 20/12). -->
+      <div class="lado__cuenta">
+        <button class="lado__yo" id="lado-yo" type="button" aria-haspopup="menu"
+                aria-expanded="false" aria-controls="lado-yo-menu">
+          <span class="cuenta__ini cuenta__ini--gr" id="lado-ini">P</span>
+          <span class="lado__yo-txt">
+            <b id="lado-nom">Cuenta</b>
+            <span id="lado-rol">Dueña</span>
+          </span>
+          <svg class="lado__yo-mas" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle>
+            <circle cx="19" cy="12" r="1.8"></circle>
+          </svg>
+        </button>
+        <div class="lado__yo-menu" id="lado-yo-menu" role="menu" hidden>
+          <button class="lado__op" id="lado-clave" type="button" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            Cambiar mi contraseña
+          </button>
         </div>
       </div>
-      <button class="lado__op" id="lado-clave" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-        Cambiar mi contraseña
-      </button>
       <button class="lado__op lado__op--salir" id="lado-salir" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2418,10 +2460,12 @@ function pintarCuenta() {
   ['cuenta-nom', 'cuenta-nom2', 'lado-nom'].forEach(id => { const e = $(id); if (e) e.textContent = nombre; });
   ['cuenta-ini', 'cuenta-ini2', 'lado-ini'].forEach(id => { const e = $(id); if (e) e.textContent = inicial; });
   ['cuenta-rol', 'lado-rol'].forEach((id) => {
-    const e = $(id); if (e) e.textContent = !yo || yo.duena ? 'Administradora' : 'Colaboradora';
+    // Solo la dueña es Ailin; del resto no se sabe si es chico o chica, así
+    // que va sin género (David salía "Colaboradora", 20/12).
+    const e = $(id); if (e) e.textContent = !yo || yo.duena ? 'Dueña' : 'Equipo';
   });
   const btn = $('cuenta-btn');
-  if (btn) btn.title = 'Conectada: ' + nombre;
+  if (btn) btn.title = 'Sesión de ' + nombre;
 }
 
 // Esconde lo que no le toca y la deja en una pestaña que sí puede ver.
@@ -2660,7 +2704,21 @@ window.addEventListener('popstate', () => {
 $('lado-abrir').addEventListener('click', abrirLado);
 $('lado-cerrar').addEventListener('click', cerrarLado);
 $('lado-velo').addEventListener('click', cerrarLado);
-$('lado-clave').addEventListener('click', () => desdeLado(abrirMiClave));
+$('lado-yo').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const m = $('lado-yo-menu'), abrir = m.hidden;
+  m.hidden = !abrir; $('lado-yo').setAttribute('aria-expanded', String(abrir));
+});
+document.addEventListener('click', (e) => {
+  const m = $('lado-yo-menu');
+  if (!m.hidden && !e.target.closest('.lado__cuenta')) {
+    m.hidden = true; $('lado-yo').setAttribute('aria-expanded', 'false');
+  }
+});
+$('lado-clave').addEventListener('click', () => {
+  $('lado-yo-menu').hidden = true; $('lado-yo').setAttribute('aria-expanded', 'false');
+  desdeLado(abrirMiClave);
+});
 $('lado-salir').addEventListener('click', () => desdeLado(() => logout()));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ladoAbierto()) cerrarLado(); });
 matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) cerrarLado(); });

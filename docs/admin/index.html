@@ -7784,13 +7784,18 @@ const PED_FILTROS = [
   { v: 'por_despachar', t: 'Por despachar' },
   { v: 'preparado', t: 'Preparados' },
   { v: 'despachado', t: 'Despachados' },
+  // No pagados (Ailin, 20/12): pago pendiente o parcial. No es un estado de
+  // preparación sino del pago: al tocarla filtra por pago (ver pedPastilla).
+  { v: 'no_pagado', t: 'No pagados' },
 ];
 // Las pastillas con número: lo que es trabajo por hacer.
-const PED_CON_NUMERO = ['por_preparar', 'por_despachar'];
+const PED_CON_NUMERO = ['por_preparar', 'por_despachar', 'no_pagado'];
+// Lo que está marcado en las pastillas: "No pagados" manda cuando está puesto.
+const pedPastilla = () => (pedPago === 'no_pagado' && !pedFiltro ? 'no_pagado' : pedFiltro);
 // Los otros dos filtros (Ailin, 20/12), como en Shopify.
 const PED_F_PEDIDO = [{ v: '', t: 'Todos' }, { v: 'abierto', t: 'Abierto' },
   { v: 'archivado', t: 'Archivado' }, { v: 'cancelado', t: 'Cancelado' }];
-const PED_F_PAGO = [{ v: '', t: 'Todos' }, { v: 'pagado', t: 'Pagado' },
+const PED_F_PAGO = [{ v: '', t: 'Todos' }, { v: 'no_pagado', t: 'No pagados' }, { v: 'pagado', t: 'Pagado' },
   { v: 'pendiente', t: 'Pendiente' }, { v: 'parcial', t: 'Pago parcial' },
   { v: 'reembolsado', t: 'Reembolsado' }, { v: 'parc_reembolsado', t: 'Reembolso parcial' }];
 let pedPedido = '';
@@ -7860,8 +7865,9 @@ function pedIniciar() {
   new ResizeObserver(bordes).observe($('ped-filtros'));
   $('ped-filtros').addEventListener('click', (e) => {
     const b = e.target.closest('.ped-filtro');
-    if (!b || b.dataset.v === pedFiltro) return;
-    pedFiltro = b.dataset.v;
+    if (!b || b.dataset.v === pedPastilla()) return;
+    if (b.dataset.v === 'no_pagado') { pedFiltro = ''; pedPago = 'no_pagado'; }
+    else { pedFiltro = b.dataset.v; if (pedPago === 'no_pagado') pedPago = ''; }
     pedAplicarFiltros();
   });
   let espera = null;
@@ -8231,11 +8237,12 @@ async function pedDespachar(d, marcar) {
 // vuelve a pedir la lista.
 function pedAplicarFiltros() {
   $('ped-filtros').querySelectorAll('.ped-filtro')
-    .forEach((x) => x.classList.toggle('is-activo', x.dataset.v === pedFiltro));
+    .forEach((x) => x.classList.toggle('is-activo', x.dataset.v === pedPastilla()));
   const t = (lista, v) => (lista.find((x) => x.v === v) || {}).t || v;
   const activos = [];
   if (pedPedido) activos.push(['pedido', 'Pedido: ' + t(PED_F_PEDIDO, pedPedido)]);
-  if (pedPago) activos.push(['pago', 'Pago: ' + t(PED_F_PAGO, pedPago)]);
+  // Si ya lo dice la pastilla de No pagados, no se repite como etiqueta.
+  if (pedPago && pedPastilla() !== 'no_pagado') activos.push(['pago', 'Pago: ' + t(PED_F_PAGO, pedPago)]);
   $('ped-activos').innerHTML = activos.map(([k, txt]) => `
     <button type="button" class="ped-activo" data-quitar="${k}" title="Quitar este filtro">
       ${esc(txt)}<span aria-hidden="true">×</span></button>`).join('');
@@ -8259,7 +8266,7 @@ async function pedFiltrar() {
     titulo: 'Filtrar por', ancho: 520, confirmar: 'Ver pedidos', cancelar: 'Cancelar',
     cuerpo: grupo('Estado del pedido', 'pedido', PED_F_PEDIDO, pedPedido)
       + grupo('Estado del pago', 'pago', PED_F_PAGO, pedPago)
-      + grupo('Estado de preparación', 'prep', PED_FILTROS, pedFiltro)
+      + grupo('Estado de preparación', 'prep', PED_FILTROS.filter((f) => f.v !== 'no_pagado'), pedFiltro)
       + '<button type="button" class="ped-msjs ped-flimpiar" data-limpiar>Limpiar filtros</button>'
       + '<p class="ped-nota">"Archivado" es como lo deja Shopify: archiva solo los pedidos que ya están pagados y preparados.</p>',
     alAbrir: (caja) => {

@@ -1343,6 +1343,34 @@
   .ped-msjs { background:none; border:none; padding:0.3rem 0 0; font:inherit; font-size:0.8rem;
               color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
   .ped-card { padding:0.3rem 1.1rem 1rem; }
+  .ped-texto { margin:0 0 0.7rem; font-size:0.9rem; line-height:1.5; }
+  .ped-enlaces { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+  /* Selección de varios pedidos (Ailin, 20/12) */
+  .ped-fila { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .ped-fila img { pointer-events:none; }
+  .ped-check { width:22px; height:22px; flex:none; border-radius:6px; border:2px solid #e3b9cc;
+               background:#fff; display:inline-grid; place-content:center; margin-top:0.1rem; }
+  .ped-check::after { content:''; width:10px; height:5px; border:solid #fff; border-width:0 0 2.4px 2.4px;
+                      transform:rotate(-45deg) translate(1px,-1px); opacity:0; }
+  .is-sel .ped-check, .ped-check.is-on { background:var(--pink); border-color:var(--pink); }
+  .is-sel .ped-check::after, .ped-check.is-on::after { opacity:1; }
+  .ped-check.is-medio { background:var(--pink); border-color:var(--pink); }
+  .ped-check.is-medio::after { opacity:1; width:10px; height:0; border-width:0 0 2.4px 0; transform:none; }
+  .ped-fila.is-sel { background:#fff5f9; }
+  .ped-seleccionando .ped-fila { align-items:center; }
+  .ped-accbar { position:sticky; bottom:0.6rem; z-index:20; margin-top:0.8rem; padding:0.75rem 0.85rem;
+                background:#fff; border:1px solid #f3dbe6; border-radius:18px;
+                box-shadow:0 10px 30px rgba(150,40,90,0.18); display:flex; flex-direction:column; gap:0.6rem; }
+  .ped-accbar[hidden] { display:none; }
+  .ped-accbar__l1 { display:flex; align-items:center; gap:0.7rem; font-size:0.86rem; }
+  .ped-accbar__l1 b { flex:1; text-align:center; }
+  .ped-accbar__todos, .ped-accbar__x { background:none; border:none; font:inherit; font-size:0.84rem;
+                       font-weight:600; color:var(--ink); display:inline-flex; align-items:center;
+                       gap:0.45rem; padding:0.2rem 0; cursor:pointer; }
+  .ped-accbar__x { color:var(--pink-dk); text-decoration:underline; }
+  .ped-accbar__l2 { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; }
+  .ped-accbar__l2 .ped-btn { margin:0; width:100%; font-size:0.84rem; padding-left:0.4rem; padding-right:0.4rem; }
+  .ped-accbar__l2 .ped-btn:disabled { opacity:0.5; cursor:default; }
   .ped-dia { font-size:0.92rem; margin:1.05rem 0 0.15rem; color:var(--ink); }
   .ped-fila { display:flex; gap:0.85rem; width:100%; text-align:left; align-items:flex-start;
               background:none; border:none; border-bottom:1px solid #f6e6ee; padding:0.75rem 0;
@@ -2270,9 +2298,26 @@
           </div>
           <div class="ped-filtros" id="ped-filtros" role="tablist"></div>
           <div class="ped-activos" id="ped-activos" hidden></div>
-          <button type="button" class="ped-msjs" id="ped-msjs">Mensajes de WhatsApp</button>
+          <div class="ped-enlaces">
+            <button type="button" class="ped-msjs" id="ped-msjs">Mensajes de WhatsApp</button>
+            <!-- Varios pedidos a la vez (Ailin, 20/12), como en Shopify: también
+                 dejando el dedo apretado sobre un pedido. -->
+            <button type="button" class="ped-msjs" id="ped-sel-entrar">Seleccionar</button>
+          </div>
         </div>
         <div class="card ped-card" id="ped-filas"></div>
+        <div class="ped-accbar" id="ped-accbar" hidden>
+          <div class="ped-accbar__l1">
+            <button type="button" class="ped-accbar__todos" id="ped-sel-todos">
+              <span class="ped-check" aria-hidden="true"></span><span>Todos</span></button>
+            <b id="ped-sel-n">0 seleccionados</b>
+            <button type="button" class="ped-accbar__x" id="ped-sel-salir">Cancelar</button>
+          </div>
+          <div class="ped-accbar__l2">
+            <button type="button" class="ped-btn" id="ped-sel-imprimir">Imprimir tickets</button>
+            <button type="button" class="ped-btn ped-btn--ppal" id="ped-sel-preparar">Marcar como preparados</button>
+          </div>
+        </div>
       </div>
       <div id="ped-ficha" class="hidden"></div>
     </section>
@@ -7835,6 +7880,9 @@ let pedArrancada = false;
 // Abre en "Por preparar" (20/12): es lo que se trabaja en el día; Todos queda
 // a un toque.
 let pedFiltro = ['por_preparar'];
+// Selección de varios (Ailin, 20/12): para imprimir tickets o marcar preparados.
+let pedSeleccionando = false;
+const pedSel = new Set();
 let pedConteoN = 0;
 let pedBuscar = '';
 let pedFilas = [];
@@ -7914,14 +7962,54 @@ function pedIniciar() {
     else pedFiltro = [];
     pedAplicarFiltros();
   });
+  // Dejar el dedo apretado sobre un pedido empieza a seleccionar, como en Shopify.
+  let toque = null, largo = false, x0 = 0, y0 = 0;
+  const sinToque = () => { clearTimeout(toque); toque = null; };
+  $('ped-filas').addEventListener('pointerdown', (e) => {
+    const f = e.target.closest('[data-ped]');
+    largo = false;
+    if (!f || pedSeleccionando || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    x0 = e.clientX; y0 = e.clientY;
+    sinToque();
+    toque = setTimeout(() => {
+      toque = null; largo = true;
+      if (navigator.vibrate) navigator.vibrate(15);
+      pedEntrarSeleccion(f.dataset.ped);
+    }, 550);
+  });
+  $('ped-filas').addEventListener('pointermove', (e) => {
+    if (toque && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) sinToque();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('ped-filas').addEventListener(ev, sinToque));
+  $('ped-filas').addEventListener('contextmenu', (e) => { if (e.target.closest('[data-ped]')) e.preventDefault(); });
+  $('ped-sel-entrar').addEventListener('click', () => pedEntrarSeleccion());
+  $('ped-sel-salir').addEventListener('click', pedSalirSeleccion);
+  $('ped-sel-todos').addEventListener('click', () => {
+    const todos = pedFilas.length && pedSel.size === pedFilas.length;
+    pedSel.clear();
+    if (!todos) pedFilas.forEach((p) => pedSel.add(String(p.id)));
+    pedPintarLista();
+  });
+  $('ped-sel-imprimir').addEventListener('click', () => pedImprimir([...pedSel]));
+  $('ped-sel-preparar').addEventListener('click', () => pedPrepararVarios([...pedSel]));
   $('ped-filas').addEventListener('click', (e) => {
+    if (largo) { largo = false; e.preventDefault(); return; }
     if (e.target.closest('#ped-mas')) { pedCargar(true); return; }
     if (e.target.closest('#ped-reintentar')) { pedCargar(); return; }
     if (e.target.closest('#ped-ver-todos')) {
       pedFiltro = []; pedPedido = []; pedPago = []; pedAplicarFiltros(); return;
     }
     const fila = e.target.closest('[data-ped]');
-    if (fila) pedAbrir(fila.dataset.ped);
+    if (!fila) return;
+    if (pedSeleccionando) {
+      const id = String(fila.dataset.ped);
+      if (pedSel.has(id)) pedSel.delete(id); else pedSel.add(id);
+      fila.classList.toggle('is-sel', pedSel.has(id));
+      fila.setAttribute('aria-pressed', String(pedSel.has(id)));
+      pedPintarSeleccion();
+      return;
+    }
+    pedAbrir(fila.dataset.ped);
   });
   pedCargar();
 }
@@ -7982,6 +8070,8 @@ function pedPintarLista() {
         ? 'No hay pedidos por preparar. ¡Todo al día!'
       : pedHayFiltro() ? 'No hay pedidos con estos filtros.' : 'Todavía no hay pedidos.'}</p>${
       !pedBuscar && pedHayFiltro() ? '<button type="button" class="ped-msjs ped-vacio__todos" id="ped-ver-todos">Ver todos los pedidos</button>' : ''}`;
+    pedSeleccionando = false; pedSel.clear();
+    pedPintarSeleccion();
     return;
   }
   let html = '', dia = '';
@@ -7989,8 +8079,10 @@ function pedPintarLista() {
     const d = pedDia(p.fecha);
     if (d !== dia) { html += `<h3 class="ped-dia">${esc(d)}</h3>`; dia = d; }
     html += `
-      <button type="button" class="ped-fila${p.estado === 'cancelado' ? ' ped-fila--cancelado' : ''}"
-        data-ped="${esc(p.id)}">
+      <button type="button" class="ped-fila${p.estado === 'cancelado' ? ' ped-fila--cancelado' : ''}${
+        pedSel.has(String(p.id)) ? ' is-sel' : ''}"
+        data-ped="${esc(p.id)}"${pedSeleccionando ? ` aria-pressed="${pedSel.has(String(p.id))}"` : ''}>
+        ${pedSeleccionando ? '<span class="ped-check" aria-hidden="true"></span>' : ''}
         ${pedFoto(p.imagen)}
         <span class="ped-fila__txt">
           <span class="ped-fila__l1"><b>${esc(p.numero)}</b><span class="ped-fila__total">${L(p.total)}</span></span>
@@ -8003,6 +8095,139 @@ function pedPintarLista() {
   }
   if (pedSiguiente) html += '<button type="button" class="ped-mas" id="ped-mas">Ver más pedidos</button>';
   caja.innerHTML = html;
+  pedPintarSeleccion();
+}
+
+// ── Varios pedidos a la vez ──────────────────────────────────────────────────
+function pedPintarSeleccion() {
+  $('ped-filas').classList.toggle('ped-seleccionando', pedSeleccionando);
+  $('ped-accbar').hidden = !pedSeleccionando;
+  $('ped-sel-entrar').hidden = pedSeleccionando || !pedFilas.length;
+  if (!pedSeleccionando) return;
+  // Solo cuenta lo que está en la lista (si se cambia el filtro, se olvida lo demás).
+  const visibles = new Set(pedFilas.map((p) => String(p.id)));
+  [...pedSel].forEach((id) => { if (!visibles.has(id)) pedSel.delete(id); });
+  const n = pedSel.size, total = pedFilas.length;
+  $('ped-sel-n').textContent = n === 1 ? '1 seleccionado' : `${n} seleccionados`;
+  const ck = $('ped-sel-todos').querySelector('.ped-check');
+  ck.classList.toggle('is-on', n > 0 && n === total);
+  ck.classList.toggle('is-medio', n > 0 && n < total);
+  $('ped-sel-imprimir').disabled = !n;
+  $('ped-sel-preparar').disabled = !n;
+  $('ped-sel-imprimir').textContent = n > 1 ? `Imprimir ${n} tickets` : 'Imprimir ticket';
+  $('ped-sel-preparar').textContent = n > 1 ? `Marcar ${n} como preparados` : 'Marcar como preparado';
+}
+
+function pedEntrarSeleccion(id) {
+  pedSeleccionando = true;
+  pedSel.clear();
+  if (id) pedSel.add(String(id));
+  pedPintarLista();
+}
+
+function pedSalirSeleccion() {
+  pedSeleccionando = false;
+  pedSel.clear();
+  pedPintarLista();
+}
+
+function pedNumeroDe(id) {
+  return (pedFilas.find((x) => String(x.id) === String(id)) || {}).numero || '';
+}
+
+// El ticket de la impresora, igual al de la caja: el recibo del pedido (si no
+// tenía, se arma) y de ahí el dibujo que va por USB.
+let pedImprimiendo = false;
+async function pedImprimir(ids) {
+  if (pedImprimiendo || !ids.length) return;
+  if (!navigator.usb) {
+    Toast.fire({ icon: 'error', title: 'Para imprimir abra el panel en Chrome, con la impresora conectada.' });
+    return;
+  }
+  pedImprimiendo = true;
+  let hechos = 0;
+  const fallas = [];
+  try {
+    const t = await import("/js/ticket.js");
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    for (const id of ids) {
+      Toast.fire({ icon: 'info', title: ids.length > 1
+        ? `Imprimiendo ${hechos + fallas.length + 1} de ${ids.length}…` : 'Imprimiendo…', timer: 60000 });
+      try {
+        const r = await api(`/admin/caja/ventas/${encodeURIComponent(id)}/recibo`, { method: 'POST' });
+        const res = await fetch(`${API}/recibo/${encodeURIComponent(r.recibo)}`);
+        if (!res.ok) throw new Error('No se pudo leer el recibo');
+        await t.imprimirPorUSB(await t.dibujarTicket(await res.json()));
+        hechos++;
+      } catch (ex) {
+        const msj = (ex && ex.message) || 'No se pudo imprimir';
+        // Sin impresora no tiene caso seguir con los demás.
+        if (/impresora|navegador|Chrome/i.test(msj)) throw ex;
+        fallas.push(pedNumeroDe(id) || id);
+      }
+    }
+    if (!fallas.length) {
+      Toast.fire({ icon: 'success', title: hechos > 1 ? `${hechos} tickets impresos` : 'Ticket impreso' });
+    } else {
+      Toast.fire({ icon: 'warning', title: `${hechos ? `${hechos} impresos. ` : ''}No se pudo imprimir: ${fallas.join(', ')}` });
+    }
+  } catch (ex) {
+    Toast.fire({ icon: 'error', title: (ex && ex.message) || 'No se pudo imprimir' });
+  } finally {
+    pedImprimiendo = false;
+  }
+}
+
+async function pedPrepararVarios(ids) {
+  const filas = ids.map((id) => pedFilas.find((x) => String(x.id) === String(id))).filter(Boolean);
+  const sirven = filas.filter((p) => ['por_preparar', 'parcial'].includes(p.estado));
+  const saltan = filas.length - sirven.length;
+  if (!sirven.length) {
+    Toast.fire({ icon: 'info', title: filas.length > 1
+      ? 'Ninguno de los seleccionados está por preparar.' : 'Ese pedido ya no está por preparar.' });
+    return;
+  }
+  const n = sirven.length;
+  const textoOk = n > 1 ? `Marcar ${n} como preparados` : 'Marcar como preparado';
+  const r = await PPModal.abrir({
+    titulo: n > 1 ? `Marcar ${n} pedidos como preparados` : `Marcar ${sirven[0].numero} como preparado`,
+    ancho: 480, confirmar: textoOk, cancelar: 'Cancelar',
+    cuerpo: `<p class="ped-texto">Se prepara todo lo que les falta a
+        <b>${sirven.map((p) => esc(p.numero)).join(', ')}</b>. No se le avisa a la clienta.</p>
+      ${saltan ? `<p class="ped-nota">${saltan === 1 ? '1 de los seleccionados ya estaba preparado, despachado o cancelado'
+        : `${saltan} de los seleccionados ya estaban preparados, despachados o cancelados`}: se deja${saltan === 1 ? '' : 'n'} como está${saltan === 1 ? '' : 'n'}.</p>` : ''}`,
+    alConfirmar: async (caja) => {
+      const ok = caja.closest('.ppmodal__caja').querySelector('.ppmodal__ok');
+      ok.disabled = true;
+      const res = { hechos: [], fallas: [] };
+      for (const [i, p] of sirven.entries()) {
+        ok.textContent = n > 1 ? `Preparando ${i + 1} de ${n}…` : 'Preparando…';
+        try {
+          await api(`/admin/pedidos/${encodeURIComponent(p.id)}/preparar`,
+            { method: 'POST', body: JSON.stringify({ todo: true }) });
+          res.hechos.push(p.numero);
+        } catch (ex) {
+          res.fallas.push(`${p.numero} (${ex.message})`);
+        }
+      }
+      return res;
+    },
+  });
+  if (!r) return;
+  pedSalirSeleccion();
+  pedCargar();
+  setTimeout(pedContar, 7000);
+  if (!r.fallas.length) {
+    Toast.fire({ icon: 'success', title: r.hechos.length > 1
+      ? `${r.hechos.length} pedidos preparados` : `${r.hechos[0]} preparado` });
+  } else {
+    PPModal.abrir({
+      titulo: r.hechos.length ? 'Algunos no se pudieron preparar' : 'No se pudieron preparar',
+      cuerpo: `${r.hechos.length ? `<p class="ped-texto">Preparados: <b>${r.hechos.map(esc).join(', ')}</b></p>` : ''}
+        <p class="ped-texto">No se pudo: ${r.fallas.map(esc).join('; ')}</p>`,
+      confirmar: 'Entendido', cancelar: false,
+    });
+  }
 }
 
 function pedCerrarFicha(desdeRuta) {
@@ -8082,10 +8307,11 @@ function pedPintarFicha(d) {
         ${dato('Atendió', d.atendio)}
       </div>
       ${vivo ? `<div class="ped-acciones">
-        ${puedePreparar ? `<button type="button" class="ped-btn ped-btn--ppal" data-pf="preparar">Preparar</button>` : ''}
+        ${puedePreparar ? `<button type="button" class="ped-btn ped-btn--ppal" data-pf="preparar">Marcar como preparado</button>` : ''}
         ${puedeDespachar ? `<button type="button" class="ped-btn${puedePreparar ? '' : ' ped-btn--ppal'}" data-pf="despachar">Marcar como despachado</button>` : ''}
         ${d.estado === 'despachado' && w && w.url ? `<a class="ped-btn ped-btn--wa" href="${esc(w.url)}" target="_blank" rel="noopener">WhatsApp a la clienta</a>` : ''}
         ${d.estado === 'despachado' ? `<button type="button" class="ped-btn" data-pf="no-despachado">Quitar despachado</button>` : ''}
+        <button type="button" class="ped-btn" data-pf="ticket">Imprimir ticket</button>
       </div>` : ''}
       ${d.retenido ? '<p class="ped-nota">Una parte de este pedido está retenida en Shopify: hay que soltarla allá para poder prepararla.</p>' : ''}
     </div>
@@ -8116,6 +8342,7 @@ function pedPintarFicha(d) {
     else if (que === 'cancelar') pedCancelar(d, b.dataset.f);
     else if (que === 'despachar') pedDespachar(d, true);
     else if (que === 'no-despachado') pedDespachar(d, false);
+    else if (que === 'ticket') pedImprimir([String(d.id)]);
   };
 }
 
@@ -8145,7 +8372,7 @@ async function pedPreparar(d) {
       </div>
     </div>`;
   const r = await PPModal.abrir({
-    titulo: 'Preparar ' + d.numero,
+    titulo: 'Marcar como preparado ' + d.numero,
     sub: 'Escoja cuántos de cada uno prepara. Lo que deje en 0 queda por preparar.',
     ancho: 520,
     confirmar: `Preparar ${pedArt(total())}`,

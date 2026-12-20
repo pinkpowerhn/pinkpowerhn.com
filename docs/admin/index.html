@@ -1278,6 +1278,30 @@
      del número: la lista y la ficha se quedan en un ancho de lectura. */
   #ped-lista, #ped-ficha { max-width:860px; margin:0 auto; }
   .ped-barra { padding:0.9rem 1rem; margin-bottom:0.9rem; }
+  .ped-busfila { display:flex; gap:0.5rem; align-items:stretch; }
+  .ped-busfila .ped-buscar { flex:1 1 auto; min-width:0; margin:0; }
+  .ped-filtrar { flex:none; display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer;
+                 padding:0 0.9rem; border-radius:12px; border:1.5px solid var(--linea); background:#fff;
+                 font:inherit; font-size:0.84rem; font-weight:600; color:var(--ink); }
+  .ped-filtrar svg { width:18px; height:18px; color:var(--pink-dk); }
+  .ped-filtrar:hover, .ped-filtrar.is-activo { border-color:var(--pink); color:var(--pink-dk); }
+  .ped-filtrar__n { min-width:1.2rem; height:1.2rem; border-radius:99px; background:var(--pink); color:#fff;
+                    font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; padding:0 0.3rem; }
+  .ped-filtrar__n[hidden] { display:none; }
+  .ped-activos { display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:0.55rem; }
+  .ped-activos[hidden] { display:none; }
+  .ped-activo { display:inline-flex; align-items:center; gap:0.35rem; cursor:pointer;
+                padding:0.3rem 0.45rem 0.3rem 0.7rem; border-radius:99px; border:none;
+                background:#ffe8f1; color:var(--pink-dk); font:inherit; font-size:0.76rem; font-weight:600; }
+  .ped-activo span { font-size:1rem; line-height:1; opacity:0.75; }
+  .ped-fgrupo + .ped-fgrupo { margin-top:1rem; }
+  .ped-flimpiar { display:block; margin-top:1rem; }
+  .ped-fgrupo__t { font-size:0.78rem; font-weight:700; color:var(--ink); margin-bottom:0.5rem; }
+  .ped-fgrupo__ops { display:flex; flex-wrap:wrap; gap:0.4rem; }
+  .ped-fop { border:1.5px solid var(--linea); background:#fff; color:var(--ink); border-radius:99px;
+             padding:0.4rem 0.85rem; font:inherit; font-size:0.8rem; font-weight:600; cursor:pointer; }
+  .ped-fop.is-activo { background:var(--pink); border-color:var(--pink); color:#fff; }
+  @media (max-width:560px) { .ped-filtrar span { display:none; } .ped-filtrar { padding:0 0.75rem; } }
   /* Todas a la vista (20/12): deslizando, "Despachados" quedaba fuera de la
      pantalla y parecía que no existía. Ahora bajan de línea si no caben. */
   .ped-filtros { display:flex; flex-wrap:wrap; gap:0.4rem; overflow:visible; margin:0.75rem -0.2rem 0.2rem;
@@ -1648,12 +1672,33 @@
     .admin { padding-left: 0.6rem; padding-right: 0.6rem; padding-top: 0.85rem; }
     .migas { margin-left: 0.3rem; }
   }
+  .lado__plegar { display: none; }
   /* Computadora: el menú queda fijo a la izquierda y la barra de arriba sobra. */
   @media (min-width: 1024px) {
     .lado { width: 248px; transform: none; visibility: visible; transition: none; box-shadow: none; }
     .lado__cerrar, .lado-velo { display: none; }
     .top { display: none !important; }
-    body.en-panel { padding-left: 248px; }
+    body.en-panel { padding-left: 248px; transition: padding-left 0.22s ease; }
+    .lado { transition: width 0.22s ease; }
+    .lado__plegar { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; border: none;
+                    cursor: pointer; align-items: center; justify-content: center;
+                    background: #fff0f6; color: var(--pink-dk); flex: 0 0 auto; }
+    .lado__plegar svg { width: 16px; height: 16px; transition: transform 0.22s ease; }
+    .lado__plegar:hover { background: #ffe2ee; }
+    /* Plegado: solo los iconos. */
+    body.lado-mini.en-panel { padding-left: 72px; }
+    body.lado-mini .lado { width: 72px; }
+    body.lado-mini .lado__cab { justify-content: center; padding: 0.85rem 0; }
+    body.lado-mini .lado__marca { display: none; }
+    body.lado-mini .lado__plegar svg { transform: rotate(180deg); }
+    body.lado-mini .lado__titulo, body.lado-mini .tab__txt, body.lado-mini .lado__item-ir,
+    body.lado-mini .lado__yo-txt, body.lado-mini .lado__yo-mas { display: none; }
+    body.lado-mini .lado .tab, body.lado-mini .lado__item, body.lado-mini .lado__yo { justify-content: center; padding-left: 0; padding-right: 0; }
+    body.lado-mini .lado__cuerpo { padding-top: 0.8rem; }
+    body.lado-mini .lado__yo-menu { right: auto; width: 230px; }
+    /* Más ancho para el contenido (David, 20/12): en la computadora sobraba. */
+    #ped-lista, #ped-ficha { max-width: 1180px; }
+    .ini { max-width: 1240px; }
     .admin { padding-top: 1.6rem; }
   }
 </style>
@@ -1779,6 +1824,14 @@
       <a class="lado__marca" href="/" title="Ir a la tienda">
         <img src="/img/logo.png" alt="PinkPower HN" />
       </a>
+      <!-- Computadora: plegar el menú a solo iconos (David, 20/12). -->
+      <button class="lado__plegar" id="lado-plegar" type="button" aria-label="Plegar el menú"
+              title="Plegar el menú">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 6 9 12 15 18"></polyline>
+        </svg>
+      </button>
       <button class="lado__cerrar" id="lado-cerrar" type="button" aria-label="Cerrar el menú">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
              stroke-linecap="round" aria-hidden="true">
@@ -2184,14 +2237,25 @@
     <section class="tab-panel" data-tab="pedidos">
       <div id="ped-lista">
         <div class="card ped-barra">
-          <div class="bus-campo ped-buscar">
-            <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
-            <input id="ped-q" type="search" autocomplete="off"
-                   placeholder="Número, clienta o teléfono" />
+          <div class="ped-busfila">
+            <div class="bus-campo ped-buscar">
+              <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
+              <input id="ped-q" type="search" autocomplete="off"
+                     placeholder="Número, clienta o teléfono" />
+            </div>
+            <!-- Filtrar por estado del pedido, del pago y de la preparación, como
+                 en Shopify (Ailin, 20/12). -->
+            <button type="button" class="ped-filtrar" id="ped-filtrar" aria-label="Filtrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4"></path></svg>
+              <span>Filtrar</span><b class="ped-filtrar__n" id="ped-filtrar-n" hidden></b>
+            </button>
           </div>
           <div class="ped-filtros" id="ped-filtros" role="tablist"></div>
+          <div class="ped-activos" id="ped-activos" hidden></div>
           <button type="button" class="ped-msjs" id="ped-msjs">Mensajes de WhatsApp</button>
         </div>
         <div class="card ped-card" id="ped-filas"></div>
@@ -2840,6 +2904,20 @@ window.addEventListener('popstate', () => {
   if (fn) fn();
 });
 $('lado-abrir').addEventListener('click', abrirLado);
+// Plegado en la computadora: se recuerda de una vez para otra.
+const LADO_MINI_KEY = 'pinkpower_admin_lado_mini';
+function plegarLado(mini) {
+  document.body.classList.toggle('lado-mini', mini);
+  $('lado-plegar').setAttribute('aria-label', mini ? 'Abrir el menú' : 'Plegar el menú');
+  $('lado-plegar').title = mini ? 'Abrir el menú' : 'Plegar el menú';
+  try { localStorage.setItem(LADO_MINI_KEY, mini ? '1' : ''); } catch (_) {}
+}
+$('lado-plegar').addEventListener('click', () => plegarLado(!document.body.classList.contains('lado-mini')));
+try { if (localStorage.getItem(LADO_MINI_KEY)) plegarLado(true); } catch (_) {}
+// Plegado solo se ven los iconos: el nombre sale al pasar el ratón.
+document.querySelectorAll('.lado .tabs > .tab, .lado .tabs > #ir-caja').forEach((el) => {
+  const b = el.querySelector('.tab__txt b'); if (b) el.title = b.textContent;
+});
 $('lado-cerrar').addEventListener('click', cerrarLado);
 $('lado-velo').addEventListener('click', cerrarLado);
 $('lado-yo').addEventListener('click', (e) => {
@@ -7701,9 +7779,20 @@ function comIniciarBotones() {
 // momento) y se marca Despachado, que abre WhatsApp con el mensaje listo.
 const PED_FILTROS = [
   { v: '', t: 'Todos' }, { v: 'por_preparar', t: 'Por preparar' },
-  { v: 'parcial', t: 'Parcial' }, { v: 'preparado', t: 'Preparados' },
+  { v: 'parcial', t: 'Parcial' }, { v: 'por_despachar', t: 'Por despachar' },
+  { v: 'preparado', t: 'Preparados' },
   { v: 'despachado', t: 'Despachados' },
 ];
+// Las pastillas con número: lo que es trabajo por hacer.
+const PED_CON_NUMERO = ['por_preparar', 'parcial', 'por_despachar'];
+// Los otros dos filtros (Ailin, 20/12), como en Shopify.
+const PED_F_PEDIDO = [{ v: '', t: 'Todos' }, { v: 'abierto', t: 'Abierto' },
+  { v: 'archivado', t: 'Archivado' }, { v: 'cancelado', t: 'Cancelado' }];
+const PED_F_PAGO = [{ v: '', t: 'Todos' }, { v: 'pagado', t: 'Pagado' },
+  { v: 'pendiente', t: 'Pendiente' }, { v: 'parcial', t: 'Pago parcial' },
+  { v: 'reembolsado', t: 'Reembolsado' }, { v: 'parc_reembolsado', t: 'Reembolso parcial' }];
+let pedPedido = '';
+let pedPago = '';
 const PED_ESTADO = {
   por_preparar: 'Por preparar', parcial: 'Parcialmente preparado', preparado: 'Preparado',
   despachado: 'Despachado', cancelado: 'Cancelado',
@@ -7755,7 +7844,7 @@ function pedIniciar() {
   // Preparados y Despachados cuentan todo el historial y el número no diría nada.
   $('ped-filtros').innerHTML = PED_FILTROS.map((f) => `
     <button type="button" class="ped-filtro${f.v === pedFiltro ? ' is-activo' : ''}"
-      data-v="${esc(f.v)}">${esc(f.t)}${f.v === 'por_preparar' || f.v === 'parcial'
+      data-v="${esc(f.v)}">${esc(f.t)}${PED_CON_NUMERO.includes(f.v)
         ? `<span class="ped-filtro__n" data-n="${f.v}" hidden></span>` : ''}</button>`).join('');
   // La sombrita del lado dice que hay más pastillas deslizando.
   const bordes = () => {
@@ -7771,9 +7860,7 @@ function pedIniciar() {
     const b = e.target.closest('.ped-filtro');
     if (!b || b.dataset.v === pedFiltro) return;
     pedFiltro = b.dataset.v;
-    $('ped-filtros').querySelectorAll('.ped-filtro')
-      .forEach((x) => x.classList.toggle('is-activo', x === b));
-    pedCargar();
+    pedAplicarFiltros();
   });
   let espera = null;
   $('ped-q').addEventListener('input', (e) => {
@@ -7786,6 +7873,15 @@ function pedIniciar() {
     }, 450);
   });
   $('ped-msjs').addEventListener('click', pedMensajes);
+  $('ped-filtrar').addEventListener('click', pedFiltrar);
+  $('ped-activos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-quitar]');
+    if (!b) return;
+    if (b.dataset.quitar === 'pedido') pedPedido = '';
+    else if (b.dataset.quitar === 'pago') pedPago = '';
+    else pedFiltro = '';
+    pedAplicarFiltros();
+  });
   $('ped-filas').addEventListener('click', (e) => {
     if (e.target.closest('#ped-mas')) { pedCargar(true); return; }
     if (e.target.closest('#ped-reintentar')) { pedCargar(); return; }
@@ -7812,6 +7908,8 @@ async function pedCargar(mas) {
   }
   const qs = new URLSearchParams();
   if (pedFiltro) qs.set('estado', pedFiltro);
+  if (pedPedido) qs.set('pedido', pedPedido);
+  if (pedPago) qs.set('pago', pedPago);
   if (pedBuscar) qs.set('buscar', pedBuscar);
   if (mas && pedSiguiente) qs.set('despues', pedSiguiente);
   try {
@@ -8125,6 +8223,62 @@ async function pedDespachar(d, marcar) {
       if (a) a.addEventListener('click', () => setTimeout(() => m.cerrar(true), 300));
     },
   });
+}
+
+// Pinta lo que está filtrado (pastillas, etiquetas y el número del botón) y
+// vuelve a pedir la lista.
+function pedAplicarFiltros() {
+  $('ped-filtros').querySelectorAll('.ped-filtro')
+    .forEach((x) => x.classList.toggle('is-activo', x.dataset.v === pedFiltro));
+  const t = (lista, v) => (lista.find((x) => x.v === v) || {}).t || v;
+  const activos = [];
+  if (pedPedido) activos.push(['pedido', 'Pedido: ' + t(PED_F_PEDIDO, pedPedido)]);
+  if (pedPago) activos.push(['pago', 'Pago: ' + t(PED_F_PAGO, pedPago)]);
+  $('ped-activos').innerHTML = activos.map(([k, txt]) => `
+    <button type="button" class="ped-activo" data-quitar="${k}" title="Quitar este filtro">
+      ${esc(txt)}<span aria-hidden="true">×</span></button>`).join('');
+  $('ped-activos').hidden = !activos.length;
+  $('ped-filtrar-n').textContent = String(activos.length);
+  $('ped-filtrar-n').hidden = !activos.length;
+  $('ped-filtrar').classList.toggle('is-activo', !!activos.length);
+  pedCargar();
+}
+
+// La ventana de filtros, como la de Shopify: estado del pedido, del pago y de
+// la preparación. Se escoge una opción por grupo.
+async function pedFiltrar() {
+  const grupo = (titulo, clave, lista, actual) => `
+    <div class="ped-fgrupo" data-grupo="${clave}">
+      <div class="ped-fgrupo__t">${titulo}</div>
+      <div class="ped-fgrupo__ops">${lista.map((o) => `
+        <button type="button" class="ped-fop${o.v === actual ? ' is-activo' : ''}" data-v="${esc(o.v)}">${esc(o.t)}</button>`).join('')}
+      </div></div>`;
+  const r = await PPModal.abrir({
+    titulo: 'Filtrar por', ancho: 520, confirmar: 'Ver pedidos', cancelar: 'Cancelar',
+    cuerpo: grupo('Estado del pedido', 'pedido', PED_F_PEDIDO, pedPedido)
+      + grupo('Estado del pago', 'pago', PED_F_PAGO, pedPago)
+      + grupo('Estado de preparación', 'prep', PED_FILTROS, pedFiltro)
+      + '<button type="button" class="ped-msjs ped-flimpiar" data-limpiar>Limpiar filtros</button>'
+      + '<p class="ped-nota">"Archivado" es como lo deja Shopify: archiva solo los pedidos que ya están pagados y preparados.</p>',
+    alAbrir: (caja) => {
+      caja.addEventListener('click', (e) => {
+        if (e.target.closest('[data-limpiar]')) {
+          caja.querySelectorAll('.ped-fgrupo__ops').forEach((g) => g.querySelectorAll('.ped-fop')
+            .forEach((x) => x.classList.toggle('is-activo', x.dataset.v === '')));
+          return;
+        }
+        const b = e.target.closest('.ped-fop'); if (!b) return;
+        b.parentElement.querySelectorAll('.ped-fop').forEach((x) => x.classList.toggle('is-activo', x === b));
+      });
+    },
+    alConfirmar: (caja) => {
+      const v = (g) => (caja.querySelector(`[data-grupo="${g}"] .ped-fop.is-activo`) || {}).dataset?.v || '';
+      return { pedido: v('pedido'), pago: v('pago'), prep: v('prep') };
+    },
+  });
+  if (!r) return;
+  pedPedido = r.pedido; pedPago = r.pago; pedFiltro = r.prep;
+  pedAplicarFiltros();
 }
 
 async function pedMensajes() {

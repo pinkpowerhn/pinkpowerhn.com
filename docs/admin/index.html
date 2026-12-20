@@ -2968,7 +2968,7 @@ function iniPintar() {
     const n = ++iniConteoN;
     api('/admin/pedidos/conteos').then((c) => {
       const e = $('ini-ped-n'); if (!e || n !== iniConteoN) return;
-      const v = (Number(c.por_preparar) || 0) + (Number(c.parcial) || 0);
+      const v = Number(c.por_preparar) || 0;   // ya incluye los parciales
       e.textContent = v > 99 ? '99+' : String(v);
       e.title = `${v} por preparar`;
       e.hidden = !v;
@@ -7779,12 +7779,14 @@ function comIniciarBotones() {
 // momento) y se marca Despachado, que abre WhatsApp con el mensaje listo.
 const PED_FILTROS = [
   { v: '', t: 'Todos' }, { v: 'por_preparar', t: 'Por preparar' },
-  { v: 'parcial', t: 'Parcial' }, { v: 'por_despachar', t: 'Por despachar' },
+  // Sin "Parcial" (Ailin, 20/12): los parcialmente preparados salen en Por
+  // preparar, que es lo que todavía tiene algo pendiente.
+  { v: 'por_despachar', t: 'Por despachar' },
   { v: 'preparado', t: 'Preparados' },
   { v: 'despachado', t: 'Despachados' },
 ];
 // Las pastillas con número: lo que es trabajo por hacer.
-const PED_CON_NUMERO = ['por_preparar', 'parcial', 'por_despachar'];
+const PED_CON_NUMERO = ['por_preparar', 'por_despachar'];
 // Los otros dos filtros (Ailin, 20/12), como en Shopify.
 const PED_F_PEDIDO = [{ v: '', t: 'Todos' }, { v: 'abierto', t: 'Abierto' },
   { v: 'archivado', t: 'Archivado' }, { v: 'cancelado', t: 'Cancelado' }];

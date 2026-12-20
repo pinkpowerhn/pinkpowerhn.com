@@ -7839,7 +7839,10 @@ function pedPintarFicha(d) {
 function pedTrasCambio(d) {
   if (pedAbierto === String(d.id)) pedPintarFicha(d);
   pedActualizarFila(d);
+  // El buscador de Shopify tarda unos 5 s en enterarse del cambio (probado con
+  // el #2464, 20/12): se cuenta ya y otra vez un rato después.
   pedContar();
+  setTimeout(pedContar, 7000);
 }
 
 async function pedPreparar(d) {

@@ -1542,6 +1542,50 @@
     }
   }
 
+  /* ── Inicio: opciones en cuadritos (20/12) ── */
+  .ini { max-width: 980px; margin: 0 auto; }
+  .ini__hola { margin: 0.2rem 0.2rem 1.1rem; }
+  .ini__hola h2 { margin: 0; font-size: 1.35rem; font-weight: 700; color: var(--ink); }
+  .ini__hola p { margin: 0.2rem 0 0; font-size: 0.82rem; color: var(--muted); }
+  .ini__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  @media (min-width: 700px) { .ini__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; } }
+  @media (min-width: 1200px) { .ini__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .ini__op {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.85rem;
+    min-height: 132px; padding: 1rem 0.95rem; border-radius: 20px; text-align: left;
+    background: #fff; border: 1px solid rgba(232,67,122,0.1); color: var(--ink);
+    box-shadow: 0 8px 24px -14px rgba(150,30,80,0.35); cursor: pointer;
+    font-family: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    animation: tabIn 0.3s ease both;
+  }
+  .ini__op:hover { transform: translateY(-2px); border-color: rgba(232,67,122,0.3);
+                   box-shadow: 0 14px 30px -14px rgba(150,30,80,0.45); }
+  .ini__op:active { transform: scale(0.97); }
+  .ini__op:focus { outline: none; }
+  .ini__op:focus-visible { box-shadow: 0 0 0 3px rgba(232,67,122,0.35); }
+  .ini__ic { width: 46px; height: 46px; border-radius: 15px; flex: 0 0 auto;
+             display: inline-flex; align-items: center; justify-content: center;
+             background: #ffeaf3; color: var(--pink-dk); }
+  .ini__ic svg { width: 23px; height: 23px; }
+  .ini__txt { display: flex; flex-direction: column; gap: 0.2rem; line-height: 1.2; margin-top: auto; }
+  .ini__txt b { font-size: 0.98rem; font-weight: 700; }
+  .ini__txt small { font-size: 0.74rem; color: var(--muted); font-weight: 500; }
+  .ini__op--caja { background: linear-gradient(140deg, #f0568a, var(--pink-dk)); color: #fff;
+                   border-color: transparent; box-shadow: 0 14px 28px -14px rgba(192,31,107,0.9); }
+  .ini__op--caja .ini__ic { background: rgba(255,255,255,0.2); color: #fff; }
+  .ini__op--caja .ini__txt small { color: rgba(255,255,255,0.85); }
+  .ini__op--caja:hover { border-color: transparent; filter: brightness(1.05); }
+  .ini__n { position: absolute; top: 0.9rem; right: 0.85rem; padding: 0.22rem 0.55rem;
+            border-radius: 99px; background: var(--pink); color: #fff;
+            font-size: 0.68rem; font-weight: 700; white-space: nowrap; }
+  .ini__n[hidden] { display: none; }
+  .ini__op:nth-child(2) { animation-delay: 0.03s; } .ini__op:nth-child(3) { animation-delay: 0.06s; }
+  .ini__op:nth-child(4) { animation-delay: 0.09s; } .ini__op:nth-child(5) { animation-delay: 0.12s; }
+  .ini__op:nth-child(6) { animation-delay: 0.15s; } .ini__op:nth-child(7) { animation-delay: 0.18s; }
+  .ini__op:nth-child(8) { animation-delay: 0.21s; } .ini__op:nth-child(9) { animation-delay: 0.24s; }
+  @media (max-width: 380px) { .ini__op { min-height: 120px; padding: 0.85rem 0.8rem; } .ini__txt b { font-size: 0.9rem; } }
+
   /* Migas: dónde estoy, y un toque para volver a cada nivel. */
   .migas { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem;
            margin: 0 0 0.85rem; font-size: 0.76rem; font-weight: 500; color: var(--muted); }
@@ -1710,26 +1754,38 @@
 
     <div class="lado__cuerpo">
       <div class="lado__titulo">Secciones</div>
-      <!-- La caja vende de verdad (el modo prueba hay que pedirlo a mano:
-           /caja/?prueba=1). Va como una sección más; la flechita dice que se
-           sale del panel. No lleva la clase .tab: esas son pestañas del panel. -->
-      <a class="lado__item" href="/caja/" id="ir-caja">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9.5 4.6 4h14.8L21 9.5"></path>
-          <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
-          <path d="M5 12v8h14v-8"></path><path d="M10 20v-5h4v5"></path>
-        </svg>
-        <span class="tab__txt"><b>Caja</b><small>Vender en la tienda</small></span>
-        <svg class="lado__item-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-             stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
-        </svg>
-      </a>
       <nav class="tabs" aria-label="Secciones">
+        <!-- Inicio (20/12): Ailin pidió todas las opciones en cuadritos al
+             entrar, para tocar directo lo que quiere sin abrir el menú. -->
+        <button class="tab is-active" data-tab="inicio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7.5" height="7.5" rx="2"></rect>
+            <rect x="13.5" y="3" width="7.5" height="7.5" rx="2"></rect>
+            <rect x="3" y="13.5" width="7.5" height="7.5" rx="2"></rect>
+            <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"></rect>
+          </svg>
+          <span class="tab__txt"><b>Inicio</b><small>Todas las opciones</small></span>
+        </button>
+        <!-- La caja vende de verdad (el modo prueba hay que pedirlo a mano:
+             /caja/?prueba=1). Va como una sección más; la flechita dice que se
+             sale del panel. No lleva la clase .tab: esas son pestañas del panel. -->
+        <a class="lado__item" href="/caja/" id="ir-caja">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 9.5 4.6 4h14.8L21 9.5"></path>
+            <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+            <path d="M5 12v8h14v-8"></path><path d="M10 20v-5h4v5"></path>
+          </svg>
+          <span class="tab__txt"><b>Caja</b><small>Vender en la tienda</small></span>
+          <svg class="lado__item-ir" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17 17 7"></path><path d="M8 7h9v9"></path>
+          </svg>
+        </a>
         <!-- Pedidos (19/12): reemplazó a Pagos, que Ailin no usaba (cobra los
              pendientes desde la caja). Va de primero: es lo del día a día. -->
-        <button class="tab is-active" data-tab="pedidos">
+        <button class="tab" data-tab="pedidos">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -2073,6 +2129,18 @@
           <p class="rep-nota">Los pedidos que se hacen a mano en Shopify no guardan
             el tipo de entrega ni la forma de pago: esos salen en blanco.</p>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB: Inicio (20/12). Los cuadritos se arman desde el menú lateral, así
+         siempre son las mismas opciones y respetan los permisos de cada quien. -->
+    <section class="tab-panel is-active" data-tab="inicio">
+      <div class="ini">
+        <div class="ini__hola">
+          <h2 id="ini-hola">Hola</h2>
+          <p id="ini-fecha"></p>
+        </div>
+        <div class="ini__grid" id="ini-grid"></div>
       </div>
     </section>
 
@@ -2464,7 +2532,11 @@ function guardarYo(d) {
 }
 
 const puede = (clave) => !!yo && (yo.duena || yo.permisos.includes(clave));
-const tabPermitida = (tab) => !!yo && (tab === 'usuarios' ? yo.duena : puede(PERMISO_DE_TAB[tab]));
+const tabPermitida = (tab) => !!yo && (tab === 'usuarios' ? yo.duena
+  // Inicio sale si hay al menos una sección del panel: quien solo vende sigue
+  // yéndose directo a la caja.
+  : tab === 'inicio' ? Object.keys(PERMISO_DE_TAB).some((t) => puede(PERMISO_DE_TAB[t]))
+  : puede(PERMISO_DE_TAB[tab]));
 
 // Pide al servidor los permisos al día: si Ailin cambió algo, se ve sin tener
 // que volver a entrar. Si el servidor todavía no conoce /admin/yo (404), se
@@ -2532,6 +2604,7 @@ function asegurarTabPermitida() {
     // La que viene abierta de fábrica es Pedidos (19/12): a diferencia de
     // Mayoristas, su lista no la pide loadAll(), así que hay que arrancarla.
     if (actual === 'pedidos') pedIniciar();
+    if (actual === 'inicio') iniPintar();
     return;
   }
   const primera = ordenTabs().find(tabPermitida);
@@ -2753,8 +2826,49 @@ $('lado-salir').addEventListener('click', () => desdeLado(() => logout()));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ladoAbierto()) cerrarLado(); });
 matchMedia('(min-width: 1024px)').addEventListener('change', (e) => { if (e.matches) cerrarLado(); });
 
+// ── Inicio: las opciones en cuadritos (20/12) ──
+// Se copian del menú lateral (icono, nombre y descripción) solo las que se ven,
+// o sea, las que el usuario tiene permitidas.
+let iniConteoN = 0;
+function iniPintar() {
+  const nombre = ((yo && yo.nombre) || '').trim().split(/\s+/)[0];
+  $('ini-hola').textContent = nombre ? `Hola, ${nombre}` : 'Hola';
+  const hoy = new Date().toLocaleDateString('es-HN', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('ini-fecha').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
+  const items = [...document.querySelectorAll('.lado .tabs > .tab, .lado .tabs > #ir-caja')]
+    .filter((el) => el.dataset.tab !== 'inicio' && !el.hidden && !el.classList.contains('sin-permiso'));
+  $('ini-grid').innerHTML = items.map((el) => {
+    const svg = el.querySelector('svg').outerHTML;
+    const b = el.querySelector('.tab__txt b').textContent;
+    const sm = el.querySelector('.tab__txt small').textContent;
+    const caja = el.id === 'ir-caja';
+    return `<${caja ? 'a href="' + el.getAttribute('href') + '"' : 'button type="button"'}
+        class="ini__op${caja ? ' ini__op--caja' : ''}" ${caja ? 'id="ini-caja"' : `data-ir="${el.dataset.tab}"`}>
+        <span class="ini__ic">${svg}</span>
+        <span class="ini__txt"><b>${esc(b)}</b><small>${esc(sm)}</small></span>
+        ${el.dataset.tab === 'pedidos' ? '<span class="ini__n" id="ini-ped-n" hidden></span>' : ''}
+      </${caja ? 'a' : 'button'}>`;
+  }).join('');
+  // Cuántos pedidos faltan por preparar, en el cuadrito de Pedidos.
+  if (puede('pagos')) {
+    const n = ++iniConteoN;
+    api('/admin/pedidos/conteos').then((c) => {
+      const e = $('ini-ped-n'); if (!e || n !== iniConteoN) return;
+      const v = (Number(c.por_preparar) || 0) + (Number(c.parcial) || 0);
+      e.textContent = v > 99 ? '99+' : `${v} por preparar`;
+      e.hidden = !v;
+    }).catch(() => {});
+  }
+}
+$('ini-grid').addEventListener('click', (e) => {
+  const caja = e.target.closest('#ini-caja');
+  if (caja) { if (token && sesionVencida(token)) { e.preventDefault(); logout('vencida'); } return; }
+  const op = e.target.closest('[data-ir]');
+  if (op) setTab(op.dataset.ir);
+});
+
 // ── Migas ──
-const NOMBRE_TAB = { pedidos: 'Pedidos', mayoristas: 'Mayoristas', reportes: 'Reportes',
+const NOMBRE_TAB = { inicio: 'Inicio', pedidos: 'Pedidos', mayoristas: 'Mayoristas', reportes: 'Reportes',
   gastos: 'Gastos', compras: 'Compras', catalogos: 'Catálogos', general: 'General',
   usuarios: 'Usuarios' };
 const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos', cajas: 'Cajas' };
@@ -2763,7 +2877,8 @@ let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
 function pintarMigas() {
   const el = $('migas'); if (!el) return;
   const [tab, vista, id] = rutaPartes();
-  if (!NOMBRE_TAB[tab]) { el.innerHTML = ''; return; }
+  // En el inicio no hace falta: ya es la casita.
+  if (!NOMBRE_TAB[tab] || tab === 'inicio') { el.innerHTML = ''; return; }
   const niveles = [{ t: NOMBRE_TAB[tab], r: [tab] }];
   if (tab === 'pedidos' && vista) {
     niveles.push({ t: pedNumeroAbierto && pedNumeroAbierto[0] === vista
@@ -2774,7 +2889,7 @@ function pintarMigas() {
     if (id && FICHA_COMPRAS[vista]) niveles.push({ t: FICHA_COMPRAS[vista] + ' #' + id });
   }
   const sep = '<svg class="migas__sep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>';
-  const inicio = ordenTabs().find(tabPermitida) || tab;
+  const inicio = tabPermitida('inicio') ? 'inicio' : (ordenTabs().find(tabPermitida) || tab);
   const casa = `<a class="migas__casa" href="#${inicio}" title="Inicio" aria-label="Inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg></a>`;
   el.innerHTML = casa + niveles.map((n, i) => sep + (i === niveles.length - 1
     ? `<span aria-current="page">${esc(n.t)}</span>`
@@ -2815,7 +2930,7 @@ function bordesTabs() {
 //   #gastos · #compras/envios · #compras/cajas/14
 // Recargar deja a uno donde estaba, y el botón de volver del teléfono va a la
 // pantalla anterior en vez de salirse del panel.
-const TABS_VALIDAS = ['pedidos', 'mayoristas', 'catalogos', 'reportes', 'gastos',
+const TABS_VALIDAS = ['inicio', 'pedidos', 'mayoristas', 'catalogos', 'reportes', 'gastos',
                       'compras', 'general', 'usuarios'];
 let aplicandoRuta = false;
 
@@ -2896,6 +3011,7 @@ function setTab(name, desdeRuta) {
   if (name === 'gastos') gasIniciar();
   if (name === 'compras') comIniciar();
   if (name === 'usuarios') usuIniciar();
+  if (name === 'inicio') iniPintar();
   pintarMigas();
 }
 

@@ -1273,6 +1273,116 @@
   .pc-nueva summary { cursor: pointer; font-weight: 600; color: var(--pink-dk); padding: 0.3rem 0; }
   .pc-may { display: flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; text-transform: none; letter-spacing: 0; }
   .pc-may input { width: auto; margin: 0; }
+
+  /* ── Pedidos (19/12): la lista como la de la app de Shopify ── */
+  /* En la computadora, a lo ancho de la pantalla el total quedaba lejísimos
+     del número: la lista y la ficha se quedan en un ancho de lectura. */
+  #ped-lista, #ped-ficha { max-width:860px; margin:0 auto; }
+  .ped-barra { padding:0.9rem 1rem; margin-bottom:0.9rem; }
+  .ped-filtros { display:flex; gap:0.4rem; overflow-x:auto; margin:0.75rem -0.2rem 0.2rem;
+                 padding:0.1rem 0.2rem 0.3rem; scrollbar-width:none; }
+  .ped-filtros::-webkit-scrollbar { display:none; }
+  .ped-filtro { flex:none; border:1.5px solid var(--linea); background:#fff; color:var(--ink);
+                border-radius:99px; padding:0.42rem 0.9rem; font:inherit; font-size:0.82rem;
+                font-weight:600; cursor:pointer; white-space:nowrap; }
+  .ped-filtro.is-activo { background:var(--pink); border-color:var(--pink); color:#fff; }
+  .ped-msjs { background:none; border:none; padding:0.3rem 0 0; font:inherit; font-size:0.8rem;
+              color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
+  .ped-card { padding:0.3rem 1.1rem 1rem; }
+  .ped-dia { font-size:0.92rem; margin:1.05rem 0 0.15rem; color:var(--ink); }
+  .ped-fila { display:flex; gap:0.85rem; width:100%; text-align:left; align-items:flex-start;
+              background:none; border:none; border-bottom:1px solid #f6e6ee; padding:0.75rem 0;
+              font:inherit; color:var(--ink); cursor:pointer; }
+  .ped-fila:last-of-type { border-bottom:none; }
+  .ped-fila:hover .ped-fila__l1 b { color:var(--pink-dk); }
+  .ped-fila--cancelado { opacity:0.55; }
+  .ped-foto { width:58px; height:58px; flex:none; border-radius:12px; object-fit:cover;
+              border:1px solid #f3e3ea; background:#fff; }
+  .ped-foto--no, .ped-li__foto--no { display:inline-block; background:#f8eef3; }
+  .ped-fila__txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:0.28rem; }
+  .ped-fila__l1 { display:flex; justify-content:space-between; gap:0.6rem; align-items:baseline; }
+  .ped-fila__l1 b { font-size:1rem; }
+  .ped-fila__total { font-size:0.9rem; font-weight:600; white-space:nowrap; }
+  .ped-fila__chips { display:flex; flex-wrap:wrap; gap:0.3rem; }
+  .ped-fila__meta, .ped-fila__envio { font-size:0.8rem; color:var(--muted); }
+  .ped-fila__meta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ped-fila__meta i { font-style:normal; color:#e2c9d4; margin:0 0.4rem; }
+  .ped-chip { display:inline-block; padding:0.16rem 0.6rem; border-radius:99px; font-size:0.74rem;
+              font-weight:700; white-space:nowrap; }
+  .ped-chip--por_preparar     { background:#fff0bf; color:#7a5600; }
+  .ped-chip--parcial          { background:#ffe0c4; color:#8f4300; }
+  .ped-chip--preparado        { background:#ececf0; color:#4a4a55; }
+  .ped-chip--despachado       { background:#dbe8fb; color:#1f4f91; }
+  .ped-chip--cancelado        { background:#fbe3e7; color:#a3203a; }
+  .ped-chip--pago-pagado      { background:#dff3e5; color:#1f6b3a; }
+  .ped-chip--pago-pendiente   { background:#ffd6a6; color:#8a3c00; }
+  .ped-chip--pago-parcial     { background:#fff0bf; color:#7a5600; }
+  .ped-chip--pago-gris        { background:#ececf0; color:#555; }
+  .ped-mas { display:block; width:100%; margin-top:0.9rem; padding:0.75rem; border-radius:12px;
+             border:1.5px solid var(--linea); background:#fff8fb; color:var(--pink-dk);
+             font:inherit; font-weight:600; cursor:pointer; }
+  .ped-mas:disabled { opacity:0.6; cursor:default; }
+  .ped-vacio { text-align:center; color:var(--muted); padding:1.6rem 0.5rem; margin:0; }
+  .ped-vacio .ped-mas { max-width:240px; margin:0.9rem auto 0; }
+
+  /* La ficha */
+  .ped-cab { margin-bottom:0.9rem; }
+  .ped-cab__l1 { display:flex; justify-content:space-between; align-items:baseline; gap:0.8rem;
+                 margin-bottom:0.45rem; }
+  .ped-cab__l1 h2 { font-size:1.3rem; margin:0; }
+  .ped-cab__total { font-size:1.1rem; font-weight:700; white-space:nowrap; }
+  .ped-cab__sub { font-size:0.82rem; color:var(--muted); margin:0.5rem 0 0.9rem; }
+  .ped-datos { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0.7rem 1.2rem; }
+  .ped-dato span { display:block; font-size:0.66rem; font-weight:600; letter-spacing:0.06em;
+                   text-transform:uppercase; color:var(--muted); margin-bottom:0.1rem; }
+  .ped-dato--ancho { grid-column:1 / -1; }
+  .ped-dato b { font-weight:500; font-size:0.9rem; overflow-wrap:anywhere; }
+  .ped-acciones { display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1.1rem; }
+  .ped-btn { display:inline-flex; align-items:center; justify-content:center; padding:0.72rem 1.1rem;
+             border-radius:12px; border:1.5px solid var(--linea); background:#fff; color:var(--ink);
+             font:inherit; font-size:0.88rem; font-weight:600; cursor:pointer; text-decoration:none; }
+  .ped-btn--ppal { background:var(--pink); border-color:var(--pink); color:#fff; }
+  .ped-btn--wa { background:#1faa59; border-color:#1faa59; color:#fff; }
+  .ped-btn--ancho { display:flex; width:100%; margin-top:0.9rem; }
+  .ped-nota { font-size:0.8rem; color:var(--muted); margin:0.8rem 0 0; }
+  .ped-bloque { margin-bottom:0.9rem; padding:1rem 1.1rem 0.5rem; }
+  .ped-bloque__cab { display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.4rem; }
+  .ped-bloque__n { font-size:0.8rem; color:var(--muted); }
+  .ped-cancelar { margin-left:auto; background:none; border:none; padding:0.2rem 0; font:inherit;
+                  font-size:0.82rem; font-weight:600; color:#a3203a; text-decoration:underline;
+                  cursor:pointer; }
+  .ped-notas { font-size:0.86rem; margin:0 0 0.6rem; color:var(--ink); }
+  .ped-li { display:flex; align-items:center; gap:0.75rem; padding:0.6rem 0; border-top:1px solid #f6e6ee; }
+  .ped-li__foto { width:46px; height:46px; flex:none; border-radius:10px; object-fit:cover;
+                  border:1px solid #f3e3ea; }
+  .ped-li__txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:0.1rem; font-size:0.88rem; }
+  .ped-li__txt span { font-size:0.78rem; color:var(--muted); }
+  .ped-li__cant { font-weight:700; font-size:0.9rem; white-space:nowrap; }
+
+  /* Escoger qué se prepara */
+  .ped-elegir__todo { display:flex; justify-content:flex-end; gap:1rem; margin-bottom:0.2rem; }
+  .ped-elegir__todo button { background:none; border:none; padding:0.2rem 0; font:inherit; font-size:0.82rem;
+                             color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
+  .ped-li--elegir.is-cero { opacity:0.5; }
+  .ped-paso { display:flex; align-items:center; gap:0.45rem; flex:none; }
+  .ped-paso button { width:34px; height:34px; border-radius:50%; border:1.5px solid var(--linea);
+                     background:#fff; color:var(--pink-dk); font-size:1.1rem; line-height:1; cursor:pointer; }
+  .ped-paso b { min-width:1.5rem; text-align:center; }
+  .ped-wa-txt { background:#f2faf5; border:1px solid #d5eedd; border-radius:12px; padding:0.8rem 0.9rem;
+                font-size:0.9rem; white-space:pre-wrap; margin:0; }
+  .ped-msj textarea { width:100%; border:1.5px solid var(--linea); border-radius:10px; background:#fff8fb;
+                      padding:0.7rem 0.85rem; font:inherit; font-size:0.9rem; color:var(--ink);
+                      margin-bottom:0.9rem; resize:vertical; }
+  .ped-msj textarea:focus { outline:none; border-color:var(--pink); }
+  .ped-msj__fab { background:none; border:none; padding:0; font:inherit; font-size:0.8rem;
+                  color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
+
+  @media (max-width: 560px) {
+    .ped-card { padding:0.1rem 0.85rem 0.8rem; }
+    .ped-foto { width:52px; height:52px; }
+    .ped-datos { gap:0.6rem 0.9rem; }
+    .ped-acciones .ped-btn { flex:1 1 100%; }
+  }
 </style>
 </head>
 <body>
@@ -1393,7 +1503,17 @@
     <!-- Navegación del panel: pastillas, que en el teléfono se entienden mejor
          que un subrayado fino y se pueden tocar sin apuntar. -->
     <nav class="tabs" role="tablist">
-      <button class="tab is-active" data-tab="mayoristas">
+      <!-- Pedidos (19/12): reemplazó a Pagos, que Ailin no usaba (cobra los
+           pendientes desde la caja). Va de primero: es lo del día a día. -->
+      <button class="tab is-active" data-tab="pedidos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+          <line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path>
+        </svg>
+        Pedidos
+      </button>
+      <button class="tab" data-tab="mayoristas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
@@ -1409,14 +1529,6 @@
           <line x1="6" y1="20" x2="6" y2="14"></line>
         </svg>
         Reportes
-      </button>
-      <button class="tab" data-tab="pagos">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="2" y="6" width="20" height="12" rx="2.5"></rect>
-          <circle cx="12" cy="12" r="2.6"></circle><path d="M6 9.5v5"></path><path d="M18 9.5v5"></path>
-        </svg>
-        Pagos
       </button>
       <button class="tab" data-tab="gastos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
@@ -1472,7 +1584,7 @@
     </div>
 
     <!-- TAB: Mayoristas (lista con buscador + paginación) -->
-    <section class="tab-panel is-active" data-tab="mayoristas">
+    <section class="tab-panel" data-tab="mayoristas">
       <div class="card">
         <!-- La lista la arma el componente de tabla (docs/js/ui-tabla.js): trae
              buscador, filtros, esqueleto, acciones en los tres puntos y paginado. -->
@@ -1692,12 +1804,24 @@
       </div>
     </section>
 
-    <!-- TAB: Pagos (lo que falta cobrar: pedidos de la web y créditos). Aquí se
-         marca como pagado con la forma de pago y el banco, que Shopify no guarda. -->
-    <section class="tab-panel" data-tab="pagos">
-      <div class="card">
-        <div id="tabla-pagos"></div>
+    <!-- TAB: Pedidos (19/12). Todos los pedidos, como en la app de Shopify:
+         preparar todo o una parte, cancelar una preparación y despachar. -->
+    <section class="tab-panel" data-tab="pedidos">
+      <div id="ped-lista">
+        <div class="card ped-barra">
+          <div class="bus-campo ped-buscar">
+            <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
+            <input id="ped-q" type="search" autocomplete="off"
+                   placeholder="Número, clienta o teléfono" />
+          </div>
+          <div class="ped-filtros" id="ped-filtros" role="tablist"></div>
+          <button type="button" class="ped-msjs" id="ped-msjs">Mensajes de WhatsApp</button>
+        </div>
+        <div class="card ped-card" id="ped-filas"></div>
       </div>
+      <div id="ped-ficha" class="hidden"></div>
     </section>
 
     <!-- TAB: Gastos (registrar lo que sale, y sus categorías) -->
@@ -2023,8 +2147,10 @@ const YO_KEY = 'pinkpower_admin_yo';
 const PERMISOS = [
   { clave: 'caja', etiqueta: 'Caja (vender, cotizar y cobrar pendientes)', corto: 'Caja',
     sub: 'Vender, cotizar y cobrar' },
-  { clave: 'pagos', etiqueta: 'Pagos pendientes (panel)', corto: 'Pagos',
-    sub: 'Pendientes del panel' },
+  // La clave sigue siendo "pagos" (es la que tienen guardada las colaboradoras),
+  // pero desde el 19/12 abre la pestaña Pedidos, que reemplazó a Pagos.
+  { clave: 'pagos', etiqueta: 'Pedidos (preparar y despachar)', corto: 'Pedidos',
+    sub: 'Preparar y despachar' },
   { clave: 'mayoristas', etiqueta: 'Mayoristas y catálogos', corto: 'Mayoristas',
     sub: 'Cuentas y catálogos' },
   { clave: 'compras', etiqueta: 'Compras', corto: 'Compras', sub: 'Pedidos al proveedor' },
@@ -2036,7 +2162,7 @@ const PERMISOS = [
 ];
 // Qué permiso abre cada pestaña. Usuarios no es un permiso: solo la dueña.
 const PERMISO_DE_TAB = { mayoristas: 'mayoristas', catalogos: 'mayoristas', reportes: 'reportes',
-                         pagos: 'pagos', gastos: 'gastos', compras: 'compras', general: 'config' };
+                         pedidos: 'pagos', gastos: 'gastos', compras: 'compras', general: 'config' };
 // "La primera permitida" es la primera que se VE en la barra, no la de la lista.
 const ordenTabs = () => [...document.querySelectorAll('.tabs .tab')].map((t) => t.dataset.tab);
 
@@ -2190,7 +2316,7 @@ $('login-form').addEventListener('submit', async (e) => {
     guardarYo(data);
     // Si entró otra persona en esta misma ventana, las pestañas que ya se
     // habían cargado tienen datos de la anterior: se empieza de cero.
-    const cargoAlgo = tablaMayoristas || tablaPagos || repRango || gasRango || comArrancada || tablaUsuarios;
+    const cargoAlgo = tablaMayoristas || pedArrancada || repRango || gasRango || comArrancada || tablaUsuarios;
     if (cargoAlgo && antes && antes.toLowerCase() !== String(yo.usuario).toLowerCase()) {
       location.reload();
       return;
@@ -2317,7 +2443,7 @@ function bordesTabs() {
 //   #gastos · #compras/envios · #compras/cajas/14
 // Recargar deja a uno donde estaba, y el botón de volver del teléfono va a la
 // pantalla anterior en vez de salirse del panel.
-const TABS_VALIDAS = ['mayoristas', 'catalogos', 'reportes', 'pagos', 'gastos',
+const TABS_VALIDAS = ['pedidos', 'mayoristas', 'catalogos', 'reportes', 'gastos',
                       'compras', 'general', 'usuarios'];
 let aplicandoRuta = false;
 
@@ -2351,6 +2477,13 @@ async function aplicarRuta() {
     return;
   }
   setTab(tab, true);
+  if (tab === 'pedidos') {
+    // #pedidos/7416460181701 abre la ficha de ese pedido.
+    pedIniciar();
+    if (vista && /^\d+$/.test(vista)) await pedAbrir(vista, true);
+    else { pedCerrarFicha(true); irA(['pedidos'], true); }
+    return;
+  }
   if (tab !== 'compras') { irA([tab], true); return; }
 
   comIniciar();
@@ -2386,7 +2519,7 @@ function setTab(name, desdeRuta) {
   // Los reportes se piden al abrirlos, no al entrar al panel: leer un mes
   // entero de Shopify tarda unos segundos y no siempre se van a mirar.
   if (name === 'reportes') repIniciar();
-  if (name === 'pagos') pagIniciar();
+  if (name === 'pedidos') { pedIniciar(); if (!desdeRuta) pedCerrarFicha(true); }
   if (name === 'gastos') gasIniciar();
   if (name === 'compras') comIniciar();
   if (name === 'usuarios') usuIniciar();
@@ -7033,6 +7166,433 @@ function comIniciarBotones() {
 // créditos los marcaba como pagados en Shopify, que no tiene dónde poner el
 // banco. Aquí se registra el pago con su forma y su banco; el banco queda en
 // los detalles adicionales, como en las ventas de la caja.
+// ══ Pedidos (19/12) ═══════════════════════════════════════════════════════
+// Reemplaza a Pagos. Todos los pedidos, como la lista de la app de Shopify:
+// por día, con foto, total, clienta, hora, artículos y tipo de envío, y el
+// estado de preparación y de pago en colores. Desde la ficha se prepara todo
+// o una parte, se cancela una preparación (la clienta cambió algo de último
+// momento) y se marca Despachado, que abre WhatsApp con el mensaje listo.
+const PED_FILTROS = [
+  { v: '', t: 'Todos' }, { v: 'por_preparar', t: 'Por preparar' },
+  { v: 'parcial', t: 'Parcial' }, { v: 'preparado', t: 'Preparados' },
+  { v: 'despachado', t: 'Despachados' },
+];
+const PED_ESTADO = {
+  por_preparar: 'Por preparar', parcial: 'Parcialmente preparado', preparado: 'Preparado',
+  despachado: 'Despachado', cancelado: 'Cancelado',
+};
+const PED_PAGO = {
+  PAID: ['Pagado', 'pagado'], PENDING: ['Pago pendiente', 'pendiente'],
+  PARTIALLY_PAID: ['Pago parcial', 'parcial'], AUTHORIZED: ['Autorizado', 'parcial'],
+  REFUNDED: ['Reembolsado', 'gris'], PARTIALLY_REFUNDED: ['Reembolso parcial', 'gris'],
+  VOIDED: ['Anulado', 'gris'], EXPIRED: ['Vencido', 'gris'],
+};
+let pedArrancada = false;
+let pedFiltro = '';
+let pedBuscar = '';
+let pedFilas = [];
+let pedSiguiente = null;
+let pedPedidoN = 0;          // para no pintar una respuesta vieja encima de una nueva
+let pedAbierto = null;
+
+const pedChipEstado = (e) => `<span class="ped-chip ped-chip--${esc(e)}">${esc(PED_ESTADO[e] || e)}</span>`;
+function pedChipPago(p) {
+  const [t, c] = PED_PAGO[p] || [p ? p.toLowerCase() : '—', 'gris'];
+  return `<span class="ped-chip ped-chip--pago-${c}">${esc(t)}</span>`;
+}
+const pedHora = (iso) => new Date(iso).toLocaleTimeString('es-HN', { hour: 'numeric', minute: '2-digit' });
+const pedArt = (n) => `${n} ${n === 1 ? 'artículo' : 'artículos'}`;
+function pedDia(iso) {
+  const d = new Date(iso), hoy = new Date();
+  const dia = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(hoy) - dia(d)) / 86400000);
+  if (dif === 0) return 'Hoy';
+  if (dif === 1) return 'Ayer';
+  const t = dif < 7
+    ? d.toLocaleDateString('es-HN', { weekday: 'long' })
+    : d.toLocaleDateString('es-HN', { weekday: 'long', day: 'numeric', month: 'long',
+        ...(d.getFullYear() !== hoy.getFullYear() ? { year: 'numeric' } : {}) });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+const pedFoto = (url, cls = 'ped-foto') => url
+  ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" />`
+  : `<span class="${cls} ${cls}--no"></span>`;
+
+function pedIniciar() {
+  if (pedArrancada) return;
+  pedArrancada = true;
+  $('ped-filtros').innerHTML = PED_FILTROS.map((f) => `
+    <button type="button" class="ped-filtro${f.v === pedFiltro ? ' is-activo' : ''}"
+      data-v="${esc(f.v)}">${esc(f.t)}</button>`).join('');
+  $('ped-filtros').addEventListener('click', (e) => {
+    const b = e.target.closest('.ped-filtro');
+    if (!b || b.dataset.v === pedFiltro) return;
+    pedFiltro = b.dataset.v;
+    $('ped-filtros').querySelectorAll('.ped-filtro')
+      .forEach((x) => x.classList.toggle('is-activo', x === b));
+    pedCargar();
+  });
+  let espera = null;
+  $('ped-q').addEventListener('input', (e) => {
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      const q = e.target.value.trim();
+      if (q === pedBuscar) return;
+      pedBuscar = q;
+      pedCargar();
+    }, 450);
+  });
+  $('ped-msjs').addEventListener('click', pedMensajes);
+  $('ped-filas').addEventListener('click', (e) => {
+    if (e.target.closest('#ped-mas')) { pedCargar(true); return; }
+    if (e.target.closest('#ped-reintentar')) { pedCargar(); return; }
+    const fila = e.target.closest('[data-ped]');
+    if (fila) pedAbrir(fila.dataset.ped);
+  });
+  pedCargar();
+}
+
+async function pedCargar(mas) {
+  const n = ++pedPedidoN;
+  const caja = $('ped-filas');
+  if (!mas) {
+    pedFilas = []; pedSiguiente = null;
+    caja.innerHTML = '<div id="ped-cargando"></div>';
+    PPEsqueleto.pintar('ped-cargando', 'lista', { filas: 6 });
+  } else {
+    const b = $('ped-mas');
+    if (b) { b.disabled = true; b.textContent = 'Cargando…'; }
+  }
+  const qs = new URLSearchParams();
+  if (pedFiltro) qs.set('estado', pedFiltro);
+  if (pedBuscar) qs.set('buscar', pedBuscar);
+  if (mas && pedSiguiente) qs.set('despues', pedSiguiente);
+  try {
+    const r = await api('/admin/pedidos' + (qs.toString() ? '?' + qs : ''));
+    if (n !== pedPedidoN) return;
+    pedFilas = pedFilas.concat(r.pedidos || []);
+    pedSiguiente = r.siguiente || null;
+    pedPintarLista();
+  } catch (ex) {
+    if (n !== pedPedidoN) return;
+    if (mas) { pedPintarLista(); Toast.fire({ icon: 'error', title: ex.message }); return; }
+    caja.innerHTML = `<p class="ped-vacio">${esc(ex.message)}<br>
+      <button type="button" class="ped-mas" id="ped-reintentar">Intentar de nuevo</button></p>`;
+  }
+}
+
+function pedPintarLista() {
+  const caja = $('ped-filas');
+  if (!pedFilas.length) {
+    caja.innerHTML = `<p class="ped-vacio">${pedBuscar
+      ? 'No se encontró ningún pedido con eso.'
+      : pedFiltro ? 'No hay pedidos en este estado.' : 'Todavía no hay pedidos.'}</p>`;
+    return;
+  }
+  let html = '', dia = '';
+  for (const p of pedFilas) {
+    const d = pedDia(p.fecha);
+    if (d !== dia) { html += `<h3 class="ped-dia">${esc(d)}</h3>`; dia = d; }
+    html += `
+      <button type="button" class="ped-fila${p.estado === 'cancelado' ? ' ped-fila--cancelado' : ''}"
+        data-ped="${esc(p.id)}">
+        ${pedFoto(p.imagen)}
+        <span class="ped-fila__txt">
+          <span class="ped-fila__l1"><b>${esc(p.numero)}</b><span class="ped-fila__total">${L(p.total)}</span></span>
+          <span class="ped-fila__chips">${pedChipEstado(p.estado)}${pedChipPago(p.pago)}</span>
+          <span class="ped-fila__meta">${[p.clienta || 'Sin clienta', pedHora(p.fecha), pedArt(p.articulos)]
+            .map(esc).join('<i>|</i>')}</span>
+          <span class="ped-fila__envio">${esc(p.entrega)}${p.origen === 'Mayoreo' ? ' · Mayoreo' : ''}</span>
+        </span>
+      </button>`;
+  }
+  if (pedSiguiente) html += '<button type="button" class="ped-mas" id="ped-mas">Ver más pedidos</button>';
+  caja.innerHTML = html;
+}
+
+function pedCerrarFicha(desdeRuta) {
+  pedAbierto = null;
+  const ficha = $('ped-ficha');
+  if (!ficha) return;
+  ficha.classList.add('hidden');
+  ficha.innerHTML = '';
+  $('ped-lista').classList.remove('hidden');
+  if (!desdeRuta) irA(['pedidos']);
+}
+
+// Lo que cambió en la ficha se refleja en la lista sin volver a pedirla.
+function pedActualizarFila(d) {
+  const i = pedFilas.findIndex((x) => x.id === d.id);
+  if (i < 0) return;
+  pedFilas[i] = { ...pedFilas[i], estado: d.estado, pago: d.pago, total: d.total };
+  pedPintarLista();
+}
+
+async function pedAbrir(id, desdeRuta) {
+  pedAbierto = String(id);
+  if (!desdeRuta) irA(['pedidos', id]);
+  $('ped-lista').classList.add('hidden');
+  const ficha = $('ped-ficha');
+  ficha.classList.remove('hidden');
+  ficha.innerHTML = '<div class="card" id="ped-f-cargando"></div>';
+  PPEsqueleto.pintar('ped-f-cargando', 'ficha');
+  window.scrollTo({ top: 0 });
+  try {
+    const d = await api('/admin/pedidos/' + encodeURIComponent(id));
+    if (pedAbierto !== String(id)) return;
+    pedPintarFicha(d);
+  } catch (ex) {
+    if (pedAbierto !== String(id)) return;
+    ficha.innerHTML = `<button class="com-volver" type="button" data-pf="volver">← Todos los pedidos</button>
+      <div class="card"><p class="ped-vacio">${esc(ex.message)}</p></div>`;
+    ficha.querySelector('[data-pf="volver"]').onclick = () => pedCerrarFicha();
+  }
+}
+
+function pedPintarFicha(d) {
+  const ficha = $('ped-ficha');
+  const faltan = d.lineas.filter((l) => l.por_preparar > 0);
+  const unidadesFaltan = faltan.reduce((s, l) => s + l.por_preparar, 0);
+  const vivo = d.estado !== 'cancelado';
+  const puedePreparar = vivo && unidadesFaltan > 0 && !d.retenido;
+  const puedeDespachar = vivo && ['preparado', 'parcial'].includes(d.estado);
+  const w = d.whatsapp;
+  const linea = (l, cant) => `
+    <div class="ped-li">
+      ${pedFoto(l.imagen, 'ped-li__foto')}
+      <div class="ped-li__txt"><b>${esc(l.titulo)}</b>${l.variante ? `<span>${esc(l.variante)}</span>` : ''}
+        ${l.precio != null ? `<span>${L(l.precio)}</span>` : ''}</div>
+      <div class="ped-li__cant">× ${cant}</div>
+    </div>`;
+  const dato = (t, v, ancho) => v ? `<div class="ped-dato${ancho ? ' ped-dato--ancho' : ''}"><span>${esc(t)}</span><b>${esc(v)}</b></div>` : '';
+
+  ficha.innerHTML = `
+    <button class="com-volver" type="button" data-pf="volver">← Todos los pedidos</button>
+    <div class="card ped-cab">
+      <div class="ped-cab__l1">
+        <h2>${esc(d.numero)}</h2><span class="ped-cab__total">${L(d.total)}</span>
+      </div>
+      <div class="ped-fila__chips">${pedChipEstado(d.estado)}${pedChipPago(d.pago)}</div>
+      <p class="ped-cab__sub">${esc(pedDia(d.fecha))} · ${esc(pedHora(d.fecha))} · ${esc(pedArt(d.articulos))}</p>
+      <div class="ped-datos">
+        ${dato('Clienta', d.clienta)}
+        ${dato('Teléfono', d.telefono)}
+        ${dato('Entrega', d.entrega)}
+        ${dato('Dirección', d.direccion, true)}
+        ${dato('Origen', d.origen)}
+        ${dato('Forma de pago', d.forma_pago ? d.forma_pago.charAt(0).toUpperCase() + d.forma_pago.slice(1) : '')}
+        ${d.pendiente_pago > 0 && vivo ? dato('Falta por pagar', L(d.pendiente_pago)) : ''}
+        ${dato('Atendió', d.atendio)}
+      </div>
+      ${vivo ? `<div class="ped-acciones">
+        ${puedePreparar ? `<button type="button" class="ped-btn ped-btn--ppal" data-pf="preparar">Preparar</button>` : ''}
+        ${puedeDespachar ? `<button type="button" class="ped-btn${puedePreparar ? '' : ' ped-btn--ppal'}" data-pf="despachar">Marcar como despachado</button>` : ''}
+        ${d.estado === 'despachado' && w && w.url ? `<a class="ped-btn ped-btn--wa" href="${esc(w.url)}" target="_blank" rel="noopener">WhatsApp a la clienta</a>` : ''}
+        ${d.estado === 'despachado' ? `<button type="button" class="ped-btn" data-pf="no-despachado">Quitar despachado</button>` : ''}
+      </div>` : ''}
+      ${d.retenido ? '<p class="ped-nota">Una parte de este pedido está retenida en Shopify: hay que soltarla allá para poder prepararla.</p>' : ''}
+    </div>
+
+    ${faltan.length ? `<div class="card ped-bloque">
+      <div class="ped-bloque__cab"><span class="ped-chip ped-chip--por_preparar">Por preparar</span>
+        <span class="ped-bloque__n">${esc(pedArt(unidadesFaltan))}</span></div>
+      ${faltan.map((l) => linea(l, l.por_preparar)).join('')}
+    </div>` : ''}
+
+    ${d.preparaciones.map((p) => `<div class="card ped-bloque">
+      <div class="ped-bloque__cab"><span class="ped-chip ped-chip--preparado">Preparado</span>
+        <span class="ped-bloque__n">${esc(p.nombre)} · ${esc(pedDia(p.fecha))}, ${esc(pedHora(p.fecha))}</span>
+        ${vivo ? `<button type="button" class="ped-cancelar" data-pf="cancelar" data-f="${esc(p.id)}">Cancelar preparación</button>` : ''}
+      </div>
+      ${p.lineas.map((l) => linea(l, l.cantidad)).join('')}
+    </div>`).join('')}
+
+    ${d.nota ? `<div class="card ped-bloque"><div class="ped-bloque__cab"><b>Notas</b></div>
+      <p class="ped-notas">${esc(d.nota).replace(/\n/g, '<br>')}</p></div>` : ''}`;
+
+  ficha.onclick = async (e) => {
+    const b = e.target.closest('[data-pf]');
+    if (!b) return;
+    const que = b.dataset.pf;
+    if (que === 'volver') pedCerrarFicha();
+    else if (que === 'preparar') pedPreparar(d);
+    else if (que === 'cancelar') pedCancelar(d, b.dataset.f);
+    else if (que === 'despachar') pedDespachar(d, true);
+    else if (que === 'no-despachado') pedDespachar(d, false);
+  };
+}
+
+// Después de cada cambio: la ficha y su renglón en la lista, al día.
+function pedTrasCambio(d) {
+  if (pedAbierto === String(d.id)) pedPintarFicha(d);
+  pedActualizarFila(d);
+}
+
+async function pedPreparar(d) {
+  const faltan = d.lineas.filter((l) => l.por_preparar > 0);
+  const cant = Object.fromEntries(faltan.map((l) => [l.id, l.por_preparar]));
+  const total = () => Object.values(cant).reduce((s, n) => s + n, 0);
+  const fila = (l) => `
+    <div class="ped-li ped-li--elegir" data-li="${esc(l.id)}">
+      ${pedFoto(l.imagen, 'ped-li__foto')}
+      <div class="ped-li__txt"><b>${esc(l.titulo)}</b>${l.variante ? `<span>${esc(l.variante)}</span>` : ''}
+        <span>Faltan ${l.por_preparar}</span></div>
+      <div class="ped-paso">
+        <button type="button" data-paso="-1" aria-label="Uno menos">−</button>
+        <b data-n>${cant[l.id]}</b>
+        <button type="button" data-paso="1" aria-label="Uno más">+</button>
+      </div>
+    </div>`;
+  const r = await PPModal.abrir({
+    titulo: 'Preparar ' + d.numero,
+    sub: 'Escoja cuántos de cada uno prepara. Lo que deje en 0 queda por preparar.',
+    ancho: 520,
+    confirmar: `Preparar ${pedArt(total())}`,
+    cuerpo: `<div class="ped-elegir">
+        <div class="ped-elegir__todo">
+          <button type="button" data-todo="1">Todo</button><button type="button" data-todo="0">Nada</button>
+        </div>
+        ${faltan.map(fila).join('')}</div>`,
+    alAbrir: (caja) => {
+      const ok = caja.closest('.ppmodal__caja').querySelector('.ppmodal__ok');
+      const pintar = () => {
+        caja.querySelectorAll('[data-li]').forEach((el) => {
+          el.querySelector('[data-n]').textContent = cant[el.dataset.li];
+          el.classList.toggle('is-cero', !cant[el.dataset.li]);
+        });
+        ok.textContent = total() ? `Preparar ${pedArt(total())}` : 'Escoja algo';
+        ok.disabled = !total();
+      };
+      caja.addEventListener('click', (e) => {
+        const t = e.target.closest('[data-todo]');
+        if (t) {
+          faltan.forEach((l) => { cant[l.id] = t.dataset.todo === '1' ? l.por_preparar : 0; });
+          pintar(); return;
+        }
+        const b = e.target.closest('[data-paso]');
+        if (!b) return;
+        const l = faltan.find((x) => x.id === b.closest('[data-li]').dataset.li);
+        cant[l.id] = Math.min(l.por_preparar, Math.max(0, cant[l.id] + Number(b.dataset.paso)));
+        pintar();
+      });
+      pintar();
+    },
+    alConfirmar: async (caja, m) => {
+      if (!total()) return false;
+      const ok = caja.closest('.ppmodal__caja').querySelector('.ppmodal__ok');
+      ok.disabled = true; ok.textContent = 'Preparando…';
+      const todo = faltan.every((l) => cant[l.id] === l.por_preparar);
+      try {
+        return await api(`/admin/pedidos/${d.id}/preparar`, { method: 'POST', body: JSON.stringify(
+          todo ? { todo: true }
+            : { lineas: faltan.filter((l) => cant[l.id] > 0).map((l) => ({ id: l.id, cantidad: cant[l.id] })) }) });
+      } catch (ex) {
+        m.avisar(ex.message);
+        ok.disabled = false; ok.textContent = `Preparar ${pedArt(total())}`;
+        return false;
+      }
+    },
+  });
+  if (!r) return;
+  pedTrasCambio(r);
+  Toast.fire({ icon: 'success', title: r.estado === 'parcial'
+    ? `${d.numero}: parte preparada` : `${d.numero} preparado` });
+}
+
+async function pedCancelar(d, fid) {
+  const p = d.preparaciones.find((x) => x.id === fid);
+  const si = await PPModal.confirmar({
+    titulo: 'Cancelar la preparación',
+    sub: `${p ? p.nombre : d.numero}: lo que lleva vuelve a quedar por preparar.`
+      + (d.estado === 'despachado' ? ' El pedido deja de estar despachado.' : ''),
+    confirmar: 'Cancelar preparación', cancelar: 'No, dejarla', peligro: true,
+  });
+  if (!si) return;
+  try {
+    const r = await api(`/admin/pedidos/${d.id}/preparaciones/${fid}/cancelar`, { method: 'POST' });
+    pedTrasCambio(r);
+    Toast.fire({ icon: 'success', title: 'Preparación cancelada' });
+  } catch (ex) {
+    Toast.fire({ icon: 'error', title: ex.message });
+  }
+}
+
+async function pedDespachar(d, marcar) {
+  const w = d.whatsapp;
+  if (marcar) {
+    const si = await PPModal.confirmar({
+      titulo: `¿Marcar ${d.numero} como despachado?`,
+      sub: !w ? 'Es de entrega en tienda: no se le manda mensaje a la clienta.'
+        : w.url ? 'Después le sale el botón para mandarle el WhatsApp a la clienta.'
+        : 'El pedido no tiene teléfono: le muestro el mensaje para que lo copie.',
+      confirmar: 'Marcar como despachado',
+    });
+    if (!si) return;
+  }
+  let r;
+  try {
+    r = await api(`/admin/pedidos/${d.id}/despachar`, { method: 'POST',
+      body: JSON.stringify({ despachado: marcar }) });
+  } catch (ex) {
+    Toast.fire({ icon: 'error', title: ex.message });
+    return;
+  }
+  pedTrasCambio(r);
+  if (!marcar) { Toast.fire({ icon: 'success', title: 'Ya no está despachado' }); return; }
+  const wa = r.whatsapp;
+  if (!wa) { Toast.fire({ icon: 'success', title: `${d.numero} despachado` }); return; }
+  // El WhatsApp se abre con un toque de ella: abrirlo solo después de esperar
+  // al servidor lo bloquea el teléfono como ventana emergente.
+  await PPModal.abrir({
+    titulo: `${d.numero} despachado`,
+    sub: wa.url ? 'Mándele el aviso a la clienta:' : 'El pedido no tiene teléfono. Copie el mensaje:',
+    ancho: 460, confirmar: null, cancelar: 'Listo',
+    cuerpo: `<p class="ped-wa-txt">${esc(wa.texto)}</p>
+      ${wa.url ? `<a class="ped-btn ped-btn--wa ped-btn--ancho" href="${esc(wa.url)}" target="_blank"
+        rel="noopener" data-wa>Abrir WhatsApp</a>` : ''}`,
+    alAbrir: (caja, m) => {
+      const a = caja.querySelector('[data-wa]');
+      if (a) a.addEventListener('click', () => setTimeout(() => m.cerrar(true), 300));
+    },
+  });
+}
+
+async function pedMensajes() {
+  let actuales;
+  try { actuales = await api('/admin/pedidos/mensajes'); }
+  catch (ex) { Toast.fire({ icon: 'error', title: ex.message }); return; }
+  const fab = actuales.de_fabrica || {};
+  const r = await PPModal.abrir({
+    titulo: 'Mensajes de WhatsApp',
+    sub: 'Lo que se le manda a la clienta al marcar su pedido como despachado. '
+      + 'Escriba {nombre} y {pedido} donde quiera que vayan el nombre de la clienta y el número.',
+    ancho: 560, confirmar: 'Guardar',
+    cuerpo: `<div class="ped-msj">
+      <label for="ped-m-nac">Envío nacional</label>
+      <textarea id="ped-m-nac" rows="4" maxlength="1000">${esc(actuales.nacional || '')}</textarea>
+      <label for="ped-m-loc">Envío local</label>
+      <textarea id="ped-m-loc" rows="4" maxlength="1000">${esc(actuales.local || '')}</textarea>
+      <button type="button" class="ped-msj__fab" data-fab>Volver a los textos de fábrica</button>
+      <p class="ped-nota">Los pedidos de entrega en tienda no mandan mensaje.</p></div>`,
+    alAbrir: (caja) => {
+      caja.querySelector('[data-fab]').onclick = () => {
+        caja.querySelector('#ped-m-nac').value = fab.nacional || '';
+        caja.querySelector('#ped-m-loc').value = fab.local || '';
+      };
+    },
+    alConfirmar: async (caja, m) => {
+      const nacional = caja.querySelector('#ped-m-nac').value.trim();
+      const local = caja.querySelector('#ped-m-loc').value.trim();
+      if (!nacional || !local) { m.avisar('Los dos mensajes tienen que tener algo escrito'); return false; }
+      try {
+        return await api('/admin/pedidos/mensajes', { method: 'PUT',
+          body: JSON.stringify({ nacional, local }) });
+      } catch (ex) { m.avisar(ex.message); return false; }
+    },
+  });
+  if (r) Toast.fire({ icon: 'success', title: 'Mensajes guardados' });
+}
+
 const PAG_BANCOS = ['BAC', 'Atlántida', 'Banpaís', 'Ficohsa', 'Occidente', 'Otro'];
 let tablaPagos = null;
 

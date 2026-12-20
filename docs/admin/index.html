@@ -2253,7 +2253,12 @@ function aplicarPermisos(provisional) {
 function asegurarTabPermitida() {
   const activa = (document.querySelector('.tab.is-active') || {}).dataset;
   const actual = activa && activa.tab;
-  if (actual && tabPermitida(actual)) return;
+  if (actual && tabPermitida(actual)) {
+    // La que viene abierta de fábrica es Pedidos (19/12): a diferencia de
+    // Mayoristas, su lista no la pide loadAll(), así que hay que arrancarla.
+    if (actual === 'pedidos') pedIniciar();
+    return;
+  }
   const primera = ordenTabs().find(tabPermitida);
   if (!primera) return;
   setTab(primera, true);

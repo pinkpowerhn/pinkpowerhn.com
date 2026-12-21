@@ -2430,6 +2430,19 @@
           <small id="gas-compras-sub"></small></span>
         <span class="gc-aviso__ir">Revisar</span>
       </button>
+      <!-- Los fletes de las cajas, en su propio cuadrito (Ailin, 21/12). -->
+      <button class="card gc-aviso hidden" id="gas-fletes" type="button">
+        <span class="gc-aviso__ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 3h14v13H1z"></path><path d="M15 8h4l3 3v5h-7z"></path>
+            <circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle>
+          </svg>
+        </span>
+        <span class="gc-aviso__txt"><b id="gas-fletes-tit">Fletes por agregar</b>
+          <small id="gas-fletes-sub"></small></span>
+        <span class="gc-aviso__ir">Revisar</span>
+      </button>
 
       <div id="gas-contenido" class="hidden">
         <div class="kpis" id="gas-kpis"></div>
@@ -8947,16 +8960,16 @@ async function gcRevisar() {
     gcCompras = (r.compras || []).map((c) => ({ ...c, tipo: 'orden' }))
       .concat((r.fletes || []).map((c) => ({ ...c, tipo: 'flete' })));
   } catch (_) { gcCompras = []; }
-  const n = gcCompras.length;
-  $('gas-compras').classList.toggle('hidden', !n);
-  if (!n) return;
-  const suma = gcCompras.reduce((t, c) => t + (c.lempiras || 0), 0);
-  const nf = gcCompras.filter((c) => c.tipo === 'flete').length;
-  const no = n - nf;
-  const partes = [no ? (no === 1 ? '1 compra' : `${N(no)} compras`) : '',
-                  nf ? (nf === 1 ? '1 flete' : `${N(nf)} fletes`) : ''].filter(Boolean);
-  $('gas-compras-tit').textContent = `${partes.join(' y ')} por agregar a gastos`;
-  $('gas-compras-sub').textContent = `De su módulo de Compras · ${L(suma)}`;
+  // Un cuadrito para las órdenes y otro para los fletes (Ailin, 21/12).
+  [['orden', 'gas-compras', 'compra', 'compras'], ['flete', 'gas-fletes', 'flete', 'fletes']]
+    .forEach(([tipo, id, uno, varios]) => {
+      const de = gcCompras.filter((c) => c.tipo === tipo);
+      $(id).classList.toggle('hidden', !de.length);
+      if (!de.length) return;
+      const suma = de.reduce((t, c) => t + (c.lempiras || 0), 0);
+      $(`${id}-tit`).textContent = `${de.length === 1 ? `1 ${uno}` : `${N(de.length)} ${varios}`} por agregar a gastos`;
+      $(`${id}-sub`).textContent = `${tipo === 'flete' ? 'De sus cajas' : 'De sus órdenes'} de Compras · ${L(suma)}`;
+    });
 }
 
 function gcFila(c, i) {
@@ -8991,10 +9004,14 @@ function gcListaHtml(lista) {
     + fle.map((x) => gcFila(x.c, x.i)).join('');
 }
 
-async function gcAbrir() {
+async function gcAbrir(tipo) {
   await gcRevisar();
-  if (!gcCompras.length) { Toast.fire({ icon: 'success', title: 'No hay compras por agregar' }); return; }
-  const lista = gcCompras.slice();
+  const lista = gcCompras.filter((c) => c.tipo === tipo);
+  const fletes = tipo === 'flete';
+  if (!lista.length) {
+    Toast.fire({ icon: 'success', title: fletes ? 'No hay fletes por agregar' : 'No hay compras por agregar' });
+    return;
+  }
   const quitadas = new Set();   // 'orden:10', 'flete:4'
   const clave = (c) => `${c.tipo}:${c.id}`;
   let botonOk = null;
@@ -9012,15 +9029,16 @@ async function gcAbrir() {
     if (todas) todas.checked = !!posibles.length && posibles.every((x) => x.checked);
   };
   await PPModal.abrir({
-    titulo: 'Por agregar a gastos',
+    titulo: fletes ? 'Fletes por agregar a gastos' : 'Compras por agregar a gastos',
     ancho: 560,
     confirmar: 'Agregar a gastos',
     cuerpo: `<div class="gc-todas"><label class="ped-fchk"><input type="checkbox" id="gc-todas" checked />
-        <span>Todas</span></label><span class="rep-card__sub">Las órdenes van a «Compras de Producto» y los fletes a «Fletes», con su fecha</span></div>
+        <span>Todas</span></label><span class="rep-card__sub">${fletes ? 'Van a «Fletes» con la fecha de la caja'
+        : 'Van a «Compras de Producto» con la fecha de la orden'}</span></div>
       <div class="gc-lista">${gcListaHtml(lista)}</div>
-      <p class="gc-nota">La orden entra con lo que se pagó (productos, impuestos y envío de la tienda,
-      menos el descuento) y el flete con el total de la caja, en lempiras. Si alguna ya la había
-      anotado a mano, toque «Ya la anoté» y deja de salir aquí.</p>`,
+      <p class="gc-nota">${fletes ? 'Cada flete entra con el total que tiene anotado la caja, en lempiras.'
+        : 'Cada orden entra con lo que se pagó (productos, impuestos y envío de la tienda, menos el descuento), en lempiras con la tasa de la orden.'}
+      Si alguno ya lo había anotado a mano, toque «Ya la anoté» y deja de salir aquí.</p>`,
     alAbrir: (caja) => {
       const dlg = caja.closest('.ppmodal__caja');
       botonOk = dlg ? dlg.querySelector('.ppmodal__ok') : null;
@@ -9085,7 +9103,8 @@ function gasIniciar() {
   if (gasRango) return;
   gasRango = PPRango.crear($('gas-rango'), { inicial: 'este-mes', al: gasCargar });
   $('gas-nuevo').addEventListener('click', () => gasFormulario(null));
-  $('gas-compras').addEventListener('click', gcAbrir);
+  $('gas-compras').addEventListener('click', () => gcAbrir('orden'));
+  $('gas-fletes').addEventListener('click', () => gcAbrir('flete'));
   gcRevisar();
   PPMenu.colgar($('gas-mas'), () => [
     { texto: 'Categorías de gasto', al: gasAdministrarCategorias },

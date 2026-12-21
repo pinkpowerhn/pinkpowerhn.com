@@ -119,6 +119,7 @@
     transition: background 0.15s ease, color 0.15s ease;
   }
   .cuenta__op svg { width: 16px; height: 16px; color: var(--muted); }
+  a.cuenta__op, a.lado__op { text-decoration: none; box-sizing: border-box; }
   .cuenta__op:hover { background: #fff0f6; color: var(--pink-dk); }
   .cuenta__op:hover svg { color: var(--pink-dk); }
   /* El boton de la caja es un enlace: necesita alinearse como los botones. */
@@ -1717,8 +1718,9 @@
   .lado__plegar { display: none; }
   /* Computadora (David, 21/12): la barra de arriba vuelve, fija y a todo el
      ancho, con el logo y la cuenta; el menú queda fijo debajo, a la izquierda,
-     y ☰ lo pliega a solo iconos. En Inicio el menú no sale: los recuadros del
-     centro ya son el menú y salían las mismas opciones dos veces. */
+     siempre en su lugar (que no aparezca y desaparezca al cambiar de sección).
+     Nace plegado a solo iconos para no repetir los recuadros de Inicio; ☰ lo
+     abre y se recuerda cómo lo dejó. */
   @media (min-width: 1024px) {
     .top { position: fixed; top: 0; left: 0; right: 0; height: 64px; box-sizing: border-box;
            padding-top: 0; padding-bottom: 0; }
@@ -1726,9 +1728,6 @@
     .lado { top: 64px; width: 248px; transform: none; visibility: visible; transition: none; box-shadow: none; }
     .lado__cerrar, .lado-velo, .lado__cab, .lado__pie { display: none; }
     body.en-panel { padding-left: 248px; transition: padding-left 0.22s ease; }
-    body.en-inicio.en-panel { padding-left: 0; }
-    body.en-inicio .lado { display: none; }
-    body.en-inicio .top__menu { visibility: hidden; }
     .lado { transition: width 0.22s ease; }
     .lado__plegar { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; border: none;
                     cursor: pointer; align-items: center; justify-content: center;
@@ -1745,7 +1744,6 @@
     body.lado-mini .lado__yo-txt, body.lado-mini .lado__yo-mas { display: none; }
     body.lado-mini .lado .tab, body.lado-mini .lado__item, body.lado-mini .lado__yo { justify-content: center; padding-left: 0; padding-right: 0; }
     body.lado-mini .lado__cuerpo { padding-top: 0.8rem; }
-    body.en-inicio.lado-mini.en-panel { padding-left: 0; }
     body.lado-mini .lado__yo-menu { right: auto; width: 230px; }
     /* Más ancho para el contenido (David, 20/12): en la computadora sobraba. */
     #ped-lista, #ped-ficha { max-width: 1180px; }
@@ -1754,7 +1752,7 @@
   }
 </style>
 </head>
-<body class="en-inicio">
+<body>
 
   <!-- LOGIN -->
   <!-- Ya no es solo el panel de mayoreo: es toda la tienda. Sencillo a
@@ -1818,7 +1816,7 @@
         <path d="M4 6.5h16M4 12h16M4 17.5h16"></path>
       </svg>
     </button>
-    <a class="top__marca" href="/" title="Ir a la tienda">
+    <a class="top__marca ir-inicio" href="#inicio" title="Inicio del panel">
       <img src="/img/logo.png" alt="PinkPower HN" />
     </a>
 
@@ -1842,6 +1840,14 @@
             </div>
           </div>
           <!-- Cada quien cambia su propia contraseña (Ailin, 9/12). -->
+          <a class="cuenta__op" href="/" target="_blank" rel="noopener" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.5 4.6 4h14.8L21 9.5"></path><path d="M5 12v8h14v-8"></path>
+              <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+            </svg>
+            Ver la tienda
+          </a>
           <button class="cuenta__op" id="mi-clave" type="button" role="menuitem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1872,7 +1878,7 @@
   <div class="lado-velo" id="lado-velo" aria-hidden="true"></div>
   <aside class="lado hidden" id="lado" aria-label="Menú del panel">
     <div class="lado__cab">
-      <a class="lado__marca" href="/" title="Ir a la tienda">
+      <a class="lado__marca ir-inicio" href="#inicio" title="Inicio del panel">
         <img src="/img/logo.png" alt="PinkPower HN" />
       </a>
       <!-- Computadora: plegar el menú a solo iconos (David, 20/12). -->
@@ -2011,6 +2017,14 @@
           </svg>
         </button>
         <div class="lado__yo-menu" id="lado-yo-menu" role="menu" hidden>
+          <a class="lado__op" href="/" target="_blank" rel="noopener" role="menuitem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 9.5 4.6 4h14.8L21 9.5"></path><path d="M5 12v8h14v-8"></path>
+              <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+            </svg>
+            Ver la tienda
+          </a>
           <button class="lado__op" id="lado-clave" type="button" role="menuitem">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2983,12 +2997,20 @@ function plegarLado(mini) {
   try { localStorage.setItem(LADO_MINI_KEY, mini ? '1' : ''); } catch (_) {}
 }
 $('lado-plegar').addEventListener('click', () => plegarLado(!document.body.classList.contains('lado-mini')));
-try { if (localStorage.getItem(LADO_MINI_KEY)) plegarLado(true); } catch (_) {}
+// Sin preferencia guardada nace plegado (David, 21/12).
+try { const v = localStorage.getItem(LADO_MINI_KEY); if (v === null || v) plegarLado(true); }
+catch (_) { plegarLado(true); }
 // Plegado solo se ven los iconos: el nombre sale al pasar el ratón.
 document.querySelectorAll('.lado .tabs > .tab, .lado .tabs > #ir-caja').forEach((el) => {
   const b = el.querySelector('.tab__txt b'); if (b) el.title = b.textContent;
 });
 $('lado-cerrar').addEventListener('click', cerrarLado);
+// El logo lleva al Inicio del panel, no a la tienda (David, 21/12); la tienda
+// queda en el menú de la cuenta.
+document.querySelectorAll('.ir-inicio').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  desdeLado(() => setTab('inicio'));
+}));
 $('lado-velo').addEventListener('click', cerrarLado);
 $('lado-yo').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -3060,8 +3082,6 @@ const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos
 const FICHA_COMPRAS = { ordenes: 'Orden', envios: 'Envío', cajas: 'Caja' };
 let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
 function pintarMigas() {
-  const activo = document.querySelector('.tab-panel.is-active');
-  document.body.classList.toggle('en-inicio', !!activo && activo.dataset.tab === 'inicio');
   const el = $('migas'); if (!el) return;
   const [tab, vista, id] = rutaPartes();
   // En el inicio no hace falta: ya es la casita.

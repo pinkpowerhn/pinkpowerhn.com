@@ -31,8 +31,11 @@
 }
 .ppesq-leyenda { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; justify-content: center; }
 
-/* La primera tarjeta a lo ancho, como "Vendido" en los reportes. */
-.ppesq-kpi--grande { grid-column: 1 / -1; }
+/* La primera tarjeta a lo ancho en el teléfono, como "Vendido" en los
+   reportes, solo si así las demás quedan en pares (David, 21/12). */
+@media (max-width: 680px) {
+  .ppesq-kpi--grande:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
 
 /* ── Barras ── */
 .ppesq-barras {

@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="/css/ui-fecha.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-form.css?v=20261205b" />
 <link rel="stylesheet" href="/css/ui-segmento.css?v=20261130b" />
-<link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261130b" />
+<link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261221" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
 <script src="/js/ui-tabla.js?v=20261217a" defer></script>
@@ -484,6 +484,16 @@
                          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
                          line-height: 1.2; }
   .kpis--ingresos { margin-bottom: 1.1rem; }
+  /* Filas completas, sin una tarjeta sola al final (David, 21/12): las seis
+     del reporte de tres en tres y las cuatro de lo que entró de dos en dos o
+     las cuatro juntas. */
+  @media (min-width: 681px) {
+    #rep-kpis, #rep-kpis .ppesq-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #rep-ing-kpis, #rep-ing-kpis .ppesq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1180px) {
+    #rep-ing-kpis, #rep-ing-kpis .ppesq-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
   .rep-ing-fila { margin-bottom: 1rem; }
   .rep-ing-fila > div { min-width: 0; }
   .rep-ing-h3 { font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 0.2rem 0 0.6rem; }
@@ -551,8 +561,11 @@
     .kpis { gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .kpi { padding: 0.9rem 0.8rem; border-radius: 15px; }
     .kpi__nm { font-size: 1.15rem; }
-    .kpi--rosa { grid-column: 1 / -1; }
+    /* La destacada ocupa todo el ancho solo si así las demás quedan en
+       pares; si no, quedaba una tarjeta sola con un hueco al lado (David, 21/12). */
+    .kpi--rosa:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .kpi--rosa .kpi__nm { font-size: 1.6rem; }
+    .kpi--rosa:first-child:nth-last-child(even) .kpi__nm { font-size: 1.15rem; }
     #rep-contenido, #gas-contenido, .rep-fila { margin-top: 0.9rem; gap: 0.9rem; }
     .tab-panel > * + *, .tab-panel > div > * + * { margin-top: 0.9rem; }
     .tab-panel > .settings-grid > * + *, .tab-panel .kpis > * + * { margin-top: 0; }
@@ -4061,7 +4074,8 @@ async function repCargar() {
   if (!desde || !hasta) { repEstado('Elija las dos fechas.', true); return; }
   repCargando = true;
   repRango.ocupado(true);
-  repEstado('Leyendo las ventas de Shopify…');
+  // Mientras llega, solo los esqueletos: nada de "leyendo de Shopify" (David, 21/12).
+  repEstado('');
   repEsqueleto();
   repIngresosCargar(desde, hasta);
   try {

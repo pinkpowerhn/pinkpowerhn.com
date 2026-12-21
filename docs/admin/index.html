@@ -1715,12 +1715,20 @@
     .migas { margin-left: 0.3rem; }
   }
   .lado__plegar { display: none; }
-  /* Computadora: el menú queda fijo a la izquierda y la barra de arriba sobra. */
+  /* Computadora (David, 21/12): la barra de arriba vuelve, fija y a todo el
+     ancho, con el logo y la cuenta; el menú queda fijo debajo, a la izquierda,
+     y ☰ lo pliega a solo iconos. En Inicio el menú no sale: los recuadros del
+     centro ya son el menú y salían las mismas opciones dos veces. */
   @media (min-width: 1024px) {
-    .lado { width: 248px; transform: none; visibility: visible; transition: none; box-shadow: none; }
-    .lado__cerrar, .lado-velo { display: none; }
-    .top { display: none !important; }
+    .top { position: fixed; top: 0; left: 0; right: 0; height: 64px; box-sizing: border-box;
+           padding-top: 0; padding-bottom: 0; }
+    body.en-panel { padding-top: 64px; }
+    .lado { top: 64px; width: 248px; transform: none; visibility: visible; transition: none; box-shadow: none; }
+    .lado__cerrar, .lado-velo, .lado__cab, .lado__pie { display: none; }
     body.en-panel { padding-left: 248px; transition: padding-left 0.22s ease; }
+    body.en-inicio.en-panel { padding-left: 0; }
+    body.en-inicio .lado { display: none; }
+    body.en-inicio .top__menu { visibility: hidden; }
     .lado { transition: width 0.22s ease; }
     .lado__plegar { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; border: none;
                     cursor: pointer; align-items: center; justify-content: center;
@@ -1737,6 +1745,7 @@
     body.lado-mini .lado__yo-txt, body.lado-mini .lado__yo-mas { display: none; }
     body.lado-mini .lado .tab, body.lado-mini .lado__item, body.lado-mini .lado__yo { justify-content: center; padding-left: 0; padding-right: 0; }
     body.lado-mini .lado__cuerpo { padding-top: 0.8rem; }
+    body.en-inicio.lado-mini.en-panel { padding-left: 0; }
     body.lado-mini .lado__yo-menu { right: auto; width: 230px; }
     /* Más ancho para el contenido (David, 20/12): en la computadora sobraba. */
     #ped-lista, #ped-ficha { max-width: 1180px; }
@@ -1745,7 +1754,7 @@
   }
 </style>
 </head>
-<body>
+<body class="en-inicio">
 
   <!-- LOGIN -->
   <!-- Ya no es solo el panel de mayoreo: es toda la tienda. Sencillo a
@@ -2931,7 +2940,9 @@ const esCompu = () => matchMedia('(min-width: 1024px)').matches;
 let ladoEnHistorial = false, ladoLuego = null;
 const ladoAbierto = () => $('lado').classList.contains('is-abierto');
 function abrirLado() {
-  if (esCompu() || ladoAbierto()) return;
+  // En la computadora ☰ pliega o despliega el menú fijo.
+  if (esCompu()) { plegarLado(!document.body.classList.contains('lado-mini')); return; }
+  if (ladoAbierto()) return;
   $('lado').classList.add('is-abierto');
   $('lado-velo').classList.add('is-visible');
   document.body.classList.add('lado-abierto');
@@ -3049,6 +3060,8 @@ const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos
 const FICHA_COMPRAS = { ordenes: 'Orden', envios: 'Envío', cajas: 'Caja' };
 let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
 function pintarMigas() {
+  const activo = document.querySelector('.tab-panel.is-active');
+  document.body.classList.toggle('en-inicio', !!activo && activo.dataset.tab === 'inicio');
   const el = $('migas'); if (!el) return;
   const [tab, vista, id] = rutaPartes();
   // En el inicio no hace falta: ya es la casita.

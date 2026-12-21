@@ -484,6 +484,38 @@
                          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
                          line-height: 1.2; }
   .kpis--ingresos { margin-bottom: 1.1rem; }
+  /* Compras por agregar a Gastos (21/12) */
+  .gc-aviso { display:flex; align-items:center; gap:0.8rem; width:100%; text-align:left; cursor:pointer;
+              border:1px solid rgba(232,67,122,0.25); background:linear-gradient(135deg,#fff,#fff4f9);
+              font-family:inherit; color:var(--ink); padding:0.85rem 1rem; }
+  .gc-aviso.hidden { display:none; }
+  .gc-aviso:hover { border-color:rgba(232,67,122,0.45); }
+  .gc-aviso__ic svg { width:18px; height:18px; padding:9px; border-radius:12px; background:#ffe8f1;
+                      color:var(--pink-dk); display:block; box-sizing:content-box; }
+  .gc-aviso__txt { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .gc-aviso__txt b { font-size:0.92rem; }
+  .gc-aviso__txt small { color:var(--muted); font-size:0.78rem; margin-top:1px; }
+  .gc-aviso__ir { font-weight:700; color:var(--pink-dk); font-size:0.85rem; text-decoration:underline; }
+  .gc-todas { display:flex; justify-content:space-between; align-items:center; gap:0.6rem; padding:0 0.2rem 0.55rem;
+              border-bottom:1px solid #f7e7ef; margin-bottom:0.3rem; font-size:0.85rem; }
+  .gc-lista { max-height:min(55vh, 460px); overflow-y:auto; margin:0 -0.2rem; padding:0 0.2rem; }
+  .gc-fila { display:flex; align-items:flex-start; gap:0.7rem; padding:0.65rem 0.2rem;
+             border-bottom:1px solid #f9eef3; }
+  .gc-fila:last-child { border-bottom:none; }
+  .gc-fila .ped-fchk { margin-top:2px; }
+  .gc-todas .ped-fchk, .gc-fila .ped-fchk { border:none !important; background:none !important; padding:0;
+    color:var(--ink) !important; white-space:nowrap; font-weight:600; }
+  .gc-todas .rep-card__sub { text-align:right; font-size:0.72rem; }
+  .gc-fila { cursor:pointer; }
+  .gc-fila__txt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
+  .gc-fila__txt b { font-size:0.88rem; }
+  .gc-fila__txt small { color:var(--muted); font-size:0.75rem; }
+  .gc-fila__der { text-align:right; display:flex; flex-direction:column; align-items:flex-end; gap:0.2rem; }
+  .gc-fila__der b { font-size:0.9rem; white-space:nowrap; }
+  .gc-ya { background:none; border:none; padding:0; cursor:pointer; font:inherit; font-size:0.74rem;
+           color:var(--muted); text-decoration:underline; }
+  .gc-ya:hover { color:var(--pink-dk); }
+  .gc-nota { color:var(--muted); font-size:0.78rem; margin:0.6rem 0 0; }
   /* Filas completas, sin una tarjeta sola al final (David, 21/12): las seis
      del reporte de tres en tres y las cuatro de lo que entró de dos en dos o
      las cuatro juntas. */
@@ -2381,6 +2413,21 @@
           </div>
         </div>
       </div>
+
+      <!-- Las órdenes de Compras que faltan en Gastos (Ailin, 21/12): no se
+           anotan solas, ella escoge cuáles entran. -->
+      <button class="card gc-aviso hidden" id="gas-compras" type="button">
+        <span class="gc-aviso__ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path>
+            <path d="M3 7.5 12 12l9-4.5"></path><path d="M12 12v9"></path>
+          </svg>
+        </span>
+        <span class="gc-aviso__txt"><b id="gas-compras-tit">Compras por agregar</b>
+          <small id="gas-compras-sub"></small></span>
+        <span class="gc-aviso__ir">Revisar</span>
+      </button>
 
       <div id="gas-contenido" class="hidden">
         <div class="kpis" id="gas-kpis"></div>
@@ -8886,10 +8933,125 @@ async function pagFormulario(r) {
   }
 }
 
+// ── Compras por agregar (Ailin, 21/12) ──
+// Las órdenes de Compras que todavía no están en Gastos. No se anotan solas:
+// ella escoge cuáles entran, y la que ya anotó a mano la quita de la lista.
+let gcCompras = [];
+async function gcRevisar() {
+  try {
+    gcCompras = (await api('/admin/gastos/compras')).compras || [];
+  } catch (_) { gcCompras = []; }
+  const n = gcCompras.length;
+  $('gas-compras').classList.toggle('hidden', !n);
+  if (!n) return;
+  const suma = gcCompras.reduce((t, c) => t + (c.lempiras || 0), 0);
+  $('gas-compras-tit').textContent = n === 1 ? '1 compra por agregar a gastos'
+                                             : `${N(n)} compras por agregar a gastos`;
+  $('gas-compras-sub').textContent = `De su módulo de Compras · ${L(suma)}`;
+}
+
+function gcFila(c, i) {
+  const usd = c.moneda && c.moneda.toUpperCase() !== 'HNL';
+  const meta = [diaCorto(c.fecha), c.tarjeta,
+    usd && c.tasa ? `$${c.total.toFixed(2)} × ${c.tasa}` : ''].filter(Boolean).join(' · ');
+  return `<div class="gc-fila" data-gc="${i}">
+    <label class="ped-fchk"><input type="checkbox" data-gc-chk="${i}" ${c.lempiras ? 'checked' : 'disabled'} /></label>
+    <span class="gc-fila__txt"><b>Orden #${esc(c.correlativo)} · ${esc(c.tienda || '')}</b>
+      <small>${esc(meta)}${c.numero_proveedor ? ` · PO ${esc(c.numero_proveedor)}` : ''}</small></span>
+    <span class="gc-fila__der"><b>${c.lempiras ? L(c.lempiras) : 'Sin tasa'}</b>
+      <button class="gc-ya" type="button" data-gc-ya="${i}">Ya la anoté</button></span>
+  </div>`;
+}
+
+async function gcAbrir() {
+  await gcRevisar();
+  if (!gcCompras.length) { Toast.fire({ icon: 'success', title: 'No hay compras por agregar' }); return; }
+  const lista = gcCompras.slice();
+  const quitadas = new Set();
+  let botonOk = null;
+  const marcadas = (caja) => [...caja.querySelectorAll('[data-gc-chk]:checked')]
+    .map((x) => lista[+x.dataset.gcChk]).filter((c) => c && !quitadas.has(c.id));
+  const pintarPie = (caja) => {
+    const sel = marcadas(caja);
+    const suma = sel.reduce((t, c) => t + c.lempiras, 0);
+    if (botonOk) {
+      botonOk.textContent = sel.length ? `Agregar ${sel.length} · ${L(suma)}` : 'Agregar a gastos';
+      botonOk.disabled = !sel.length;
+    }
+    const todas = caja.querySelector('#gc-todas');
+    const posibles = [...caja.querySelectorAll('[data-gc-chk]:not(:disabled)')];
+    if (todas) todas.checked = !!posibles.length && posibles.every((x) => x.checked);
+  };
+  await PPModal.abrir({
+    titulo: 'Compras por agregar a gastos',
+    ancho: 560,
+    confirmar: 'Agregar a gastos',
+    cuerpo: `<div class="gc-todas"><label class="ped-fchk"><input type="checkbox" id="gc-todas" checked />
+        <span>Todas</span></label><span class="rep-card__sub">Van a «Compras de Producto» con la fecha de la orden</span></div>
+      <div class="gc-lista">${lista.map(gcFila).join('')}</div>
+      <p class="gc-nota">El monto es lo pagado (productos, impuestos y envío, menos el descuento),
+      en lempiras con la tasa de la orden. Si alguna ya la había anotado a mano, toque «Ya la anoté»
+      y deja de salir aquí.</p>`,
+    alAbrir: (caja) => {
+      const dlg = caja.closest('.ppmodal__caja');
+      botonOk = dlg ? dlg.querySelector('.ppmodal__ok') : null;
+      caja.addEventListener('change', (e) => {
+        if (e.target.id === 'gc-todas') {
+          caja.querySelectorAll('[data-gc-chk]:not(:disabled)').forEach((x) => { x.checked = e.target.checked; });
+        }
+        pintarPie(caja);
+      });
+      caja.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-gc-ya]');
+        // Tocar la fila marca o desmarca, no solo la casilla.
+        const fila = !b && e.target.closest('.gc-fila');
+        if (fila && !e.target.closest('label, input')) {
+          const chk = fila.querySelector('[data-gc-chk]');
+          if (chk && !chk.disabled) { chk.checked = !chk.checked; pintarPie(caja); }
+          return;
+        }
+        if (!b) return;
+        const c = lista[+b.dataset.gcYa];
+        b.disabled = true; b.textContent = 'Quitando…';
+        try {
+          await api(`/admin/gastos/compras/${c.id}/omitir`, { method: 'POST', body: '{}' });
+          quitadas.add(c.id);
+          const fila = b.closest('.gc-fila');
+          if (fila) fila.outerHTML = '';
+          pintarPie(caja);
+          if (!caja.querySelector('.gc-fila')) {
+            caja.querySelector('.gc-lista').innerHTML = '<p class="gc-nota">Ya no queda ninguna por agregar.</p>';
+          }
+        } catch (ex) {
+          b.disabled = false; b.textContent = 'Ya la anoté';
+          Toast.fire({ icon: 'error', title: ex.message });
+        }
+      });
+      setTimeout(() => pintarPie(caja), 0);
+    },
+    alConfirmar: async (caja, m) => {
+      const sel = marcadas(caja);
+      if (!sel.length) { m.avisar('Marque al menos una compra'); return false; }
+      try {
+        const r = await api('/admin/gastos/compras', { method: 'POST',
+          body: JSON.stringify({ ordenes: sel.map((c) => c.id) }) });
+        const n = (r.creados || []).length;
+        Toast.fire({ icon: 'success', title: n === 1 ? `1 compra agregada · ${L(r.total)}`
+                                                     : `${N(n)} compras agregadas · ${L(r.total)}` });
+        return true;
+      } catch (ex) { m.avisar(ex.message); return false; }
+    },
+  });
+  gcRevisar();
+  gasCargar();
+}
+
 function gasIniciar() {
   if (gasRango) return;
   gasRango = PPRango.crear($('gas-rango'), { inicial: 'este-mes', al: gasCargar });
   $('gas-nuevo').addEventListener('click', () => gasFormulario(null));
+  $('gas-compras').addEventListener('click', gcAbrir);
+  gcRevisar();
   PPMenu.colgar($('gas-mas'), () => [
     { texto: 'Categorías de gasto', al: gasAdministrarCategorias },
   ]);

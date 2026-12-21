@@ -2691,11 +2691,30 @@ function registrarPagoPendiente(r, alCambiar) {
         method: 'POST', body: JSON.stringify({
           monto, forma, banco,
           apartado: !!(el.querySelector('#pp-apartado') || {}).checked }) });
-      cerrar();
-      flash(res.saldo > 0
-        ? `${res.pedido || r.pedido}: abono registrado, falta ${L(res.saldo)}`
-        : `${res.pedido || r.pedido} quedó pagado`, 'ok');
+      const numero = res.pedido || r.pedido;
+      const aviso = res.saldo > 0 ? `${numero}: abono registrado, falta ${L(res.saldo)}`
+                                  : `${numero} quedó pagado`;
       alCambiar();
+      // Al cobrar, lo siguiente es mandarle el recibo a la clienta: se abre de
+      // una vez, sin ir a buscar la venta en la lista (Ailin, 21/12).
+      if (res.order_id) {
+        boton.textContent = 'Armando el recibo…';
+        try {
+          const rr = await api(`/admin/caja/ventas/${encodeURIComponent(res.order_id)}/recibo`,
+                               { method: 'POST' });
+          if (rr.recibo) {
+            cerrar();
+            ventaEnMano = { recibo: rr.recibo, total: r.total, name: numero, telefono: r.telefono,
+                            nombreCliente: r.cliente, ensayo: false, cotizacion: false };
+            accionesDeRecibo({ numero, cliente: r.cliente, total: r.total,
+                               telefono: r.telefono, order_id: res.order_id });
+            flash(aviso, 'ok');
+            return;
+          }
+        } catch (_) { /* el pago ya quedó: el recibo se puede abrir desde Ventas */ }
+      }
+      cerrar();
+      flash(aviso, 'ok');
     } catch (err) {
       boton.disabled = false;
       boton.textContent = 'Registrar pago';

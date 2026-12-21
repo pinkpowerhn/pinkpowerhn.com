@@ -8415,6 +8415,7 @@ function pedPintarFicha(d) {
         ${dato('Clienta', d.clienta)}
         ${dato('Teléfono', d.telefono)}
         ${dato('Entrega', d.entrega)}
+        ${dato('Empaque', d.regalo ? 'Regalo 🎁' : 'Normal')}
         ${dato('Dirección', d.direccion, true)}
         ${dato('Origen', d.origen)}
         ${dato('Forma de pago', d.forma_pago ? d.forma_pago.charAt(0).toUpperCase() + d.forma_pago.slice(1) : '')}
@@ -8427,6 +8428,7 @@ function pedPintarFicha(d) {
         ${d.estado === 'despachado' && w && w.url ? `<a class="ped-btn ped-btn--wa" href="${esc(w.url)}" target="_blank" rel="noopener">WhatsApp a la clienta</a>` : ''}
         ${d.estado === 'despachado' ? `<button type="button" class="ped-btn" data-pf="no-despachado">Quitar despachado</button>` : ''}
         <button type="button" class="ped-btn" data-pf="ticket">Imprimir ticket</button>
+        <button type="button" class="ped-btn" data-pf="empaque">${d.regalo ? 'Quitar empaque de regalo' : 'Poner empaque de regalo'}</button>
       </div>` : ''}
       ${d.retenido ? '<p class="ped-nota">Una parte de este pedido está retenida en Shopify: hay que soltarla allá para poder prepararla.</p>' : ''}
     </div>
@@ -8458,7 +8460,32 @@ function pedPintarFicha(d) {
     else if (que === 'despachar') pedDespachar(d, true);
     else if (que === 'no-despachado') pedDespachar(d, false);
     else if (que === 'ticket') pedImprimir([String(d.id)]);
+    else if (que === 'empaque') pedEmpaque(d, b);
   };
+}
+
+// La clienta cambió de idea con el empaque (Ailin, 21/12: #2549). No cambia el
+// total: solo la etiqueta, el detalle "Para regalo" y la nota.
+async function pedEmpaque(d, b) {
+  const regalo = !d.regalo;
+  const si = await PPModal.confirmar({
+    titulo: regalo ? `¿Empacar ${d.numero} de regalo?` : `¿Quitar el empaque de regalo a ${d.numero}?`,
+    sub: regalo ? 'Queda marcado como regalo en el pedido, el recibo y el ticket.'
+                : 'Queda con empaque normal en el pedido, el recibo y el ticket.',
+    confirmar: regalo ? 'Sí, de regalo' : 'Sí, empaque normal',
+  });
+  if (!si) return;
+  b.disabled = true;
+  try {
+    await api(`/admin/caja/ventas/${d.id}/empaque`, { method: 'POST', body: JSON.stringify({ regalo }) });
+    // El recibo guardado se pone al día con el empaque nuevo.
+    api(`/admin/caja/ventas/${d.id}/recibo`, { method: 'POST', body: '{}' }).catch(() => {});
+    Toast.fire({ icon: 'success', title: regalo ? `${d.numero}: empaque de regalo` : `${d.numero}: empaque normal` });
+    pedTrasCambio({ ...d, regalo });
+  } catch (ex) {
+    b.disabled = false;
+    Toast.fire({ icon: 'error', title: ex.message });
+  }
 }
 
 // Después de cada cambio: la ficha y su renglón en la lista, al día.

@@ -3177,7 +3177,8 @@ function accionesDeRecibo(v, cotizacion = null) {
             <button class="btn btn--ancho" data-accion="cambiar-pedido" type="button"
               style="margin-top:0.7rem">Editar pedido</button>
             <p class="recibo-nota">Para cuando la clienta se arrepiente, se lleva
-            algo más o falta el flete. Lo que se quita vuelve al inventario.</p>` : ''}
+            algo más o falta el flete. Lo que se quita vuelve al inventario.</p>
+            <button class="btn btn--ancho" data-accion="empaque" type="button" hidden>Cambiar el empaque</button>` : ''}
         </div>
       </div>
     </div>`;
@@ -3192,6 +3193,7 @@ function accionesDeRecibo(v, cotizacion = null) {
       case 'recibo-img': mandarReciboEnImagen(); break;
       case 'ticket-usb': imprimirTicket(); break;
       case 'cambiar-pedido': cambiarPedido(v, cerrar); break;
+      case 'empaque': cambiarEmpaque(v, b); break;
       case 'guardar-contacto': guardarContacto(); break;
       case 'retomar': retomarCotizacion(cotizacion, cerrar); break;
       case 'recibo-ver': window.open(urlRecibo(), '_blank', 'noopener'); break;
@@ -3203,6 +3205,41 @@ function accionesDeRecibo(v, cotizacion = null) {
   });
 }
 
+// Regalo o normal, cuando la clienta cambia de idea (Ailin, 21/12: #2549). El
+// botón dice lo que va a hacer según lo que tiene el recibo.
+function pintarBotonEmpaque(regalo) {
+  const b = document.querySelector('[data-accion="empaque"]');
+  if (!b) return;
+  b.hidden = false;
+  b.dataset.regalo = regalo ? '1' : '';
+  b.textContent = regalo ? 'Quitar empaque de regalo' : 'Poner empaque de regalo';
+}
+
+async function cambiarEmpaque(v, b) {
+  const regalo = !b.dataset.regalo;
+  if (!confirm(regalo ? `¿Empacar ${v.numero} de regalo?` : `¿Quitar el empaque de regalo a ${v.numero}?`)) return;
+  b.disabled = true;
+  const antes = b.textContent;
+  b.textContent = 'Cambiando…';
+  try {
+    await api(`/admin/caja/ventas/${encodeURIComponent(v.order_id)}/empaque`, {
+      method: 'POST', body: JSON.stringify({ regalo }) });
+    // El recibo guardado se pone al día y se vuelve a dibujar.
+    const r = laVenta();
+    const res = await api(`/admin/caja/ventas/${encodeURIComponent(v.order_id)}/recibo`, { method: 'POST' });
+    if (r) { r.recibo = res.recibo; r.imagen = null; }
+    const caja = document.getElementById('recibo-previa');
+    if (caja) { caja.classList.add('recibo-previa--cargando'); caja.innerHTML = esqueletoRecibo(); }
+    previsualizarRecibo();
+    flash(regalo ? 'Ahora va con empaque de regalo' : 'Ahora va con empaque normal', 'ok');
+  } catch (err) {
+    b.textContent = antes;
+    flash(err.message || 'No se pudo cambiar el empaque', 'mal');
+  } finally {
+    b.disabled = false;
+  }
+}
+
 // El recibo a la vista antes de mandarlo: es la MISMA imagen que se va a
 // mandar, no una aproximación, y queda guardada para no dibujarla dos veces.
 async function previsualizarRecibo() {
@@ -3211,6 +3248,7 @@ async function previsualizarRecibo() {
   if (!caja || !r || !r.recibo) return;
   try {
     const datos = await (await fetch(`${API}/recibo/${encodeURIComponent(r.recibo)}`)).json();
+    if ('regalo' in datos) pintarBotonEmpaque(!!datos.regalo);
     const hojas = await dibujarRecibo(datos);
     if (!hojas.length) throw new Error('sin imagen');
     if (laVenta() !== r) return;          // cerraron y abrieron otra mientras tanto

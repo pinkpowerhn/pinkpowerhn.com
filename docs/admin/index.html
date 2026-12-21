@@ -507,6 +507,8 @@
     color:var(--ink) !important; white-space:nowrap; font-weight:600; }
   .gc-todas .rep-card__sub { text-align:right; font-size:0.72rem; }
   .gc-fila { cursor:pointer; }
+  .gc-grupo { margin:0.7rem 0 0.1rem; font-size:0.7rem; font-weight:700; letter-spacing:0.06em;
+    text-transform:uppercase; color:var(--muted, #8a7380); }
   .gc-fila__txt { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; }
   .gc-fila__txt b { font-size:0.88rem; }
   .gc-fila__txt small { color:var(--muted); font-size:0.75rem; }
@@ -8936,41 +8938,68 @@ async function pagFormulario(r) {
 // ── Compras por agregar (Ailin, 21/12) ──
 // Las órdenes de Compras que todavía no están en Gastos. No se anotan solas:
 // ella escoge cuáles entran, y la que ya anotó a mano la quita de la lista.
+// Los fletes de las cajas también (Ailin, 21/12): así el flete de Gastos es el
+// mismo que dice la caja. Van a «Fletes».
 let gcCompras = [];
 async function gcRevisar() {
   try {
-    gcCompras = (await api('/admin/gastos/compras')).compras || [];
+    const r = await api('/admin/gastos/compras');
+    gcCompras = (r.compras || []).map((c) => ({ ...c, tipo: 'orden' }))
+      .concat((r.fletes || []).map((c) => ({ ...c, tipo: 'flete' })));
   } catch (_) { gcCompras = []; }
   const n = gcCompras.length;
   $('gas-compras').classList.toggle('hidden', !n);
   if (!n) return;
   const suma = gcCompras.reduce((t, c) => t + (c.lempiras || 0), 0);
-  $('gas-compras-tit').textContent = n === 1 ? '1 compra por agregar a gastos'
-                                             : `${N(n)} compras por agregar a gastos`;
+  const nf = gcCompras.filter((c) => c.tipo === 'flete').length;
+  const no = n - nf;
+  const partes = [no ? (no === 1 ? '1 compra' : `${N(no)} compras`) : '',
+                  nf ? (nf === 1 ? '1 flete' : `${N(nf)} fletes`) : ''].filter(Boolean);
+  $('gas-compras-tit').textContent = `${partes.join(' y ')} por agregar a gastos`;
   $('gas-compras-sub').textContent = `De su módulo de Compras · ${L(suma)}`;
 }
 
 function gcFila(c, i) {
   const usd = c.moneda && c.moneda.toUpperCase() !== 'HNL';
-  const meta = [diaCorto(c.fecha), c.tarjeta,
-    usd && c.tasa ? `$${c.total.toFixed(2)} × ${c.tasa}` : ''].filter(Boolean).join(' · ');
+  const cambio = usd && c.tasa
+    ? `$${Number(c.total).toFixed(2)} × ${c.tasa}${c.tasa_de_ordenes ? ' (tasa de las órdenes)' : ''}` : '';
+  let titulo, meta;
+  if (c.tipo === 'flete') {
+    titulo = `Flete caja #${esc(c.correlativo)}`;
+    meta = [c.fecha ? diaCorto(c.fecha) : '', c.peso ? `${N(c.peso)} lb` : '', cambio, c.notas]
+      .filter(Boolean).join(' · ');
+  } else {
+    titulo = `Orden #${esc(c.correlativo)} · ${esc(c.tienda || '')}`;
+    meta = [diaCorto(c.fecha), c.tarjeta, cambio,
+            c.numero_proveedor ? `PO ${c.numero_proveedor}` : ''].filter(Boolean).join(' · ');
+  }
   return `<div class="gc-fila" data-gc="${i}">
     <label class="ped-fchk"><input type="checkbox" data-gc-chk="${i}" ${c.lempiras ? 'checked' : 'disabled'} /></label>
-    <span class="gc-fila__txt"><b>Orden #${esc(c.correlativo)} · ${esc(c.tienda || '')}</b>
-      <small>${esc(meta)}${c.numero_proveedor ? ` · PO ${esc(c.numero_proveedor)}` : ''}</small></span>
+    <span class="gc-fila__txt"><b>${titulo}</b><small>${esc(meta)}</small></span>
     <span class="gc-fila__der"><b>${c.lempiras ? L(c.lempiras) : 'Sin tasa'}</b>
       <button class="gc-ya" type="button" data-gc-ya="${i}">Ya la anoté</button></span>
   </div>`;
+}
+
+function gcListaHtml(lista) {
+  const filas = lista.map((c, i) => ({ c, i }));
+  const ord = filas.filter((x) => x.c.tipo !== 'flete');
+  const fle = filas.filter((x) => x.c.tipo === 'flete');
+  return (ord.length && fle.length ? '<p class="gc-grupo">Órdenes de compra</p>' : '')
+    + ord.map((x) => gcFila(x.c, x.i)).join('')
+    + (fle.length ? '<p class="gc-grupo">Fletes de las cajas</p>' : '')
+    + fle.map((x) => gcFila(x.c, x.i)).join('');
 }
 
 async function gcAbrir() {
   await gcRevisar();
   if (!gcCompras.length) { Toast.fire({ icon: 'success', title: 'No hay compras por agregar' }); return; }
   const lista = gcCompras.slice();
-  const quitadas = new Set();
+  const quitadas = new Set();   // 'orden:10', 'flete:4'
+  const clave = (c) => `${c.tipo}:${c.id}`;
   let botonOk = null;
   const marcadas = (caja) => [...caja.querySelectorAll('[data-gc-chk]:checked')]
-    .map((x) => lista[+x.dataset.gcChk]).filter((c) => c && !quitadas.has(c.id));
+    .map((x) => lista[+x.dataset.gcChk]).filter((c) => c && !quitadas.has(clave(c)));
   const pintarPie = (caja) => {
     const sel = marcadas(caja);
     const suma = sel.reduce((t, c) => t + c.lempiras, 0);
@@ -8983,15 +9012,15 @@ async function gcAbrir() {
     if (todas) todas.checked = !!posibles.length && posibles.every((x) => x.checked);
   };
   await PPModal.abrir({
-    titulo: 'Compras por agregar a gastos',
+    titulo: 'Por agregar a gastos',
     ancho: 560,
     confirmar: 'Agregar a gastos',
     cuerpo: `<div class="gc-todas"><label class="ped-fchk"><input type="checkbox" id="gc-todas" checked />
-        <span>Todas</span></label><span class="rep-card__sub">Van a «Compras de Producto» con la fecha de la orden</span></div>
-      <div class="gc-lista">${lista.map(gcFila).join('')}</div>
-      <p class="gc-nota">El monto es lo pagado (productos, impuestos y envío, menos el descuento),
-      en lempiras con la tasa de la orden. Si alguna ya la había anotado a mano, toque «Ya la anoté»
-      y deja de salir aquí.</p>`,
+        <span>Todas</span></label><span class="rep-card__sub">Las órdenes van a «Compras de Producto» y los fletes a «Fletes», con su fecha</span></div>
+      <div class="gc-lista">${gcListaHtml(lista)}</div>
+      <p class="gc-nota">La orden entra con lo que se pagó (productos, impuestos y envío de la tienda,
+      menos el descuento) y el flete con el total de la caja, en lempiras. Si alguna ya la había
+      anotado a mano, toque «Ya la anoté» y deja de salir aquí.</p>`,
     alAbrir: (caja) => {
       const dlg = caja.closest('.ppmodal__caja');
       botonOk = dlg ? dlg.querySelector('.ppmodal__ok') : null;
@@ -9014,11 +9043,16 @@ async function gcAbrir() {
         const c = lista[+b.dataset.gcYa];
         b.disabled = true; b.textContent = 'Quitando…';
         try {
-          await api(`/admin/gastos/compras/${c.id}/omitir`, { method: 'POST', body: '{}' });
-          quitadas.add(c.id);
+          await api(c.tipo === 'flete' ? `/admin/gastos/compras/caja/${c.id}/omitir`
+                                       : `/admin/gastos/compras/${c.id}/omitir`, { method: 'POST', body: '{}' });
+          quitadas.add(clave(c));
           const fila = b.closest('.gc-fila');
           if (fila) fila.outerHTML = '';
           pintarPie(caja);
+          caja.querySelectorAll('.gc-grupo').forEach((g) => {
+            const sig = g.nextElementSibling;
+            if (!sig || !sig.classList.contains('gc-fila')) g.outerHTML = '';
+          });
           if (!caja.querySelector('.gc-fila')) {
             caja.querySelector('.gc-lista').innerHTML = '<p class="gc-nota">Ya no queda ninguna por agregar.</p>';
           }
@@ -9031,13 +9065,14 @@ async function gcAbrir() {
     },
     alConfirmar: async (caja, m) => {
       const sel = marcadas(caja);
-      if (!sel.length) { m.avisar('Marque al menos una compra'); return false; }
+      if (!sel.length) { m.avisar('Marque al menos una'); return false; }
       try {
         const r = await api('/admin/gastos/compras', { method: 'POST',
-          body: JSON.stringify({ ordenes: sel.map((c) => c.id) }) });
-        const n = (r.creados || []).length;
-        Toast.fire({ icon: 'success', title: n === 1 ? `1 compra agregada · ${L(r.total)}`
-                                                     : `${N(n)} compras agregadas · ${L(r.total)}` });
+          body: JSON.stringify({ ordenes: sel.filter((c) => c.tipo !== 'flete').map((c) => c.id),
+                                 cajas: sel.filter((c) => c.tipo === 'flete').map((c) => c.id) }) });
+        const n = (r.creados || []).length + (r.fletes || []).length;
+        Toast.fire({ icon: 'success', title: n === 1 ? `1 gasto agregado · ${L(r.total)}`
+                                                     : `${N(n)} gastos agregados · ${L(r.total)}` });
         return true;
       } catch (ex) { m.avisar(ex.message); return false; }
     },

@@ -7972,9 +7972,13 @@ const PED_F_PEDIDO = [{ v: '', t: 'Todos' }, { v: 'abierto', t: 'Abierto' },
 const PED_F_PAGO = [{ v: '', t: 'Todos' }, { v: 'no_pagado', t: 'No pagados' }, { v: 'pagado', t: 'Pagado' },
   { v: 'pendiente', t: 'Pendiente' }, { v: 'parcial', t: 'Pago parcial' },
   { v: 'reembolsado', t: 'Reembolsado' }, { v: 'parc_reembolsado', t: 'Reembolso parcial' }];
+// Tipo de envío (Ailin, 21/12): las tres de siempre.
+const PED_F_ENVIO = [{ v: '', t: 'Todos' }, { v: 'tienda', t: 'Entrega en tienda' },
+  { v: 'local', t: 'Envío local' }, { v: 'nacional', t: 'Envío nacional' }];
 // Cada filtro es una lista: se puede escoger más de una opción por grupo.
 let pedPedido = [];
 let pedPago = [];
+let pedEnvio = [];
 const PED_ESTADO = {
   por_preparar: 'Por preparar', parcial: 'Parcialmente preparado', preparado: 'Preparado',
   despachado: 'Despachado', cancelado: 'Cancelado',
@@ -8068,6 +8072,7 @@ function pedIniciar() {
     if (!b) return;
     if (b.dataset.quitar === 'pedido') pedPedido = [];
     else if (b.dataset.quitar === 'pago') pedPago = [];
+    else if (b.dataset.quitar === 'envio') pedEnvio = [];
     else pedFiltro = [];
     pedAplicarFiltros();
   });
@@ -8106,7 +8111,7 @@ function pedIniciar() {
     if (e.target.closest('#ped-mas')) { pedCargar(true); return; }
     if (e.target.closest('#ped-reintentar')) { pedCargar(); return; }
     if (e.target.closest('#ped-ver-todos')) {
-      pedFiltro = []; pedPedido = []; pedPago = []; pedAplicarFiltros(); return;
+      pedFiltro = []; pedPedido = []; pedPago = []; pedEnvio = []; pedAplicarFiltros(); return;
     }
     const fila = e.target.closest('[data-ped]');
     if (!fila) return;
@@ -8139,6 +8144,7 @@ async function pedCargar(mas) {
   if (pedFiltro.length) qs.set('estado', pedFiltro.join(','));
   if (pedPedido.length) qs.set('pedido', pedPedido.join(','));
   if (pedPago.length) qs.set('pago', pedPago.join(','));
+  if (pedEnvio.length) qs.set('envio', pedEnvio.join(','));
   if (pedBuscar) qs.set('buscar', pedBuscar);
   if (mas && pedSiguiente) qs.set('despues', pedSiguiente);
   try {
@@ -8596,7 +8602,7 @@ async function pedDespachar(d, marcar) {
 
 // Pinta lo que está filtrado (pastillas, etiquetas y el número del botón) y
 // vuelve a pedir la lista.
-const pedHayFiltro = () => !!(pedFiltro.length || pedPedido.length || pedPago.length);
+const pedHayFiltro = () => !!(pedFiltro.length || pedPedido.length || pedPago.length || pedEnvio.length);
 function pedAplicarFiltros() {
   $('ped-filtros').querySelectorAll('.ped-filtro')
     .forEach((x) => x.classList.toggle('is-activo', x.dataset.v === pedPastilla()));
@@ -8607,6 +8613,7 @@ function pedAplicarFiltros() {
   if (pedPago.length && pedPastilla() !== 'no_pagado') activos.push(['pago', 'Pago: ' + t(PED_F_PAGO, pedPago)]);
   // Varias preparaciones a la vez: ninguna pastilla lo puede decir.
   if (pedFiltro.length > 1) activos.push(['prep', 'Preparación: ' + t(PED_FILTROS, pedFiltro)]);
+  if (pedEnvio.length) activos.push(['envio', 'Envío: ' + t(PED_F_ENVIO, pedEnvio)]);
   $('ped-activos').innerHTML = activos.map(([k, txt]) => `
     <button type="button" class="ped-activo" data-quitar="${k}" title="Quitar este filtro">
       ${esc(txt)}<span aria-hidden="true">×</span></button>`).join('');
@@ -8633,6 +8640,7 @@ async function pedFiltrar() {
     cuerpo: grupo('Estado del pedido', 'pedido', PED_F_PEDIDO, pedPedido)
       + grupo('Estado del pago', 'pago', PED_F_PAGO, pedPago)
       + grupo('Estado de preparación', 'prep', PED_FILTROS.filter((f) => f.v !== 'no_pagado'), pedFiltro)
+      + grupo('Tipo de envío', 'envio', PED_F_ENVIO, pedEnvio)
       + '<button type="button" class="ped-msjs ped-flimpiar" data-limpiar>Limpiar filtros</button>'
       + '<p class="ped-nota">"Archivado" es como lo deja Shopify: archiva solo los pedidos que ya están pagados y preparados.</p>',
     alAbrir: (caja) => {
@@ -8643,11 +8651,11 @@ async function pedFiltrar() {
     },
     alConfirmar: (caja) => {
       const v = (g) => [...caja.querySelectorAll(`[data-grupo="${g}"] input:checked`)].map((x) => x.value);
-      return { pedido: v('pedido'), pago: v('pago'), prep: v('prep') };
+      return { pedido: v('pedido'), pago: v('pago'), prep: v('prep'), envio: v('envio') };
     },
   });
   if (!r) return;
-  pedPedido = r.pedido; pedPago = r.pago; pedFiltro = r.prep;
+  pedPedido = r.pedido; pedPago = r.pago; pedFiltro = r.prep; pedEnvio = r.envio;
   pedAplicarFiltros();
 }
 

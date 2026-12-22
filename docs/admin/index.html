@@ -1448,6 +1448,8 @@
   .ped-chip--pago-pendiente   { background:#ffd6a6; color:#8a3c00; }
   .ped-chip--pago-parcial     { background:#fff0bf; color:#7a5600; }
   .ped-chip--pago-gris        { background:#ececf0; color:#555; }
+  .ped-chip--contra           { background:#e6dcfb; color:#4b2a8a; }
+  .ped-chip--mayoreo          { background:#d7eef0; color:#155e63; }
   .ped-mas { display:block; width:100%; margin-top:0.9rem; padding:0.75rem; border-radius:12px;
              border:1.5px solid var(--linea); background:#fff8fb; color:var(--pink-dk);
              font:inherit; font-weight:600; cursor:pointer; }
@@ -8013,6 +8015,12 @@ let pedSiguiente = null;
 let pedPedidoN = 0;          // para no pintar una respuesta vieja encima de una nueva
 let pedAbierto = null;
 
+// Ailin (22/12): el contra entrega arriba, junto a los estados, en la lista y en la ficha.
+const pedChipContra = (p) => (p.venta === 'Mayoreo' ? '<span class="ped-chip ped-chip--mayoreo">Mayoreo</span>' : '')
+  + (p.contra_entrega ? '<span class="ped-chip ped-chip--contra">💵 Contra entrega</span>' : '');
+const PED_FORMAS = { contraentrega: 'Contra entrega', 'contra entrega': 'Contra entrega', credito: 'Crédito', 'crédito': 'Crédito' };
+const pedFormaPago = (f) => { const t = String(f || '').trim(); if (!t) return '';
+  return PED_FORMAS[t.toLowerCase()] || t.charAt(0).toUpperCase() + t.slice(1); };
 const pedChipEstado = (e) => `<span class="ped-chip ped-chip--${esc(e)}">${esc(PED_ESTADO[e] || e)}</span>`;
 function pedChipPago(p) {
   const [t, c] = PED_PAGO[p] || [p ? p.toLowerCase() : '—', 'gris'];
@@ -8229,7 +8237,7 @@ function pedPintarLista() {
         ${pedFoto(p.imagen)}
         <span class="ped-fila__txt">
           <span class="ped-fila__l1"><b>${esc(p.numero)}</b><span class="ped-fila__total">${L(p.total)}</span></span>
-          <span class="ped-fila__chips">${pedChipEstado(p.estado)}${pedChipPago(p.pago)}</span>
+          <span class="ped-fila__chips">${pedChipEstado(p.estado)}${pedChipPago(p.pago)}${pedChipContra(p)}</span>
           <span class="ped-fila__meta">${[p.clienta || 'Sin clienta', pedHora(p.fecha), pedArt(p.articulos)]
             .map(esc).join('<i>|</i>')}</span>
           <span class="ped-fila__envio">${esc(p.entrega)}${p.origen === 'Mayoreo' ? ' · Mayoreo' : ''}</span>
@@ -8437,7 +8445,7 @@ function pedPintarFicha(d) {
       <div class="ped-cab__l1">
         <h2>${esc(d.numero)}</h2><span class="ped-cab__total">${L(d.total)}</span>
       </div>
-      <div class="ped-fila__chips">${pedChipEstado(d.estado)}${pedChipPago(d.pago)}</div>
+      <div class="ped-fila__chips">${pedChipEstado(d.estado)}${pedChipPago(d.pago)}${pedChipContra(d)}</div>
       <p class="ped-cab__sub">${esc(pedDia(d.fecha))} · ${esc(pedHora(d.fecha))} · ${esc(pedArt(d.articulos))}</p>
       <div class="ped-datos">
         ${dato('Clienta', d.clienta)}
@@ -8446,7 +8454,8 @@ function pedPintarFicha(d) {
         ${dato('Empaque', d.regalo ? 'Regalo 🎁' : 'Normal')}
         ${dato('Dirección', d.direccion, true)}
         ${dato('Origen', d.origen)}
-        ${dato('Forma de pago', d.forma_pago ? d.forma_pago.charAt(0).toUpperCase() + d.forma_pago.slice(1) : '')}
+        ${dato('Venta', d.venta)}
+        ${dato('Forma de pago', pedFormaPago(d.forma_pago))}
         ${d.pendiente_pago > 0 && vivo ? dato('Falta por pagar', L(d.pendiente_pago)) : ''}
         ${dato('Atendió', d.atendio)}
       </div>

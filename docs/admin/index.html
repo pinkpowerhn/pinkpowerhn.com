@@ -7969,7 +7969,6 @@ const PED_FILTROS = [
   { v: 'no_pagado', t: 'No pagados' },
 ];
 // Las pastillas con número: lo que es trabajo por hacer.
-const PED_CON_NUMERO = ['por_preparar', 'por_despachar', 'no_pagado'];
 // Lo que está marcado en las pastillas: "No pagados" manda cuando está puesto.
 // Con selección múltiple (Ailin, 20/12) las pastillas marcan solo los casos
 // sencillos: ninguna preparación (Todos), una sola, o solo "No pagados".
@@ -8065,12 +8064,11 @@ document.addEventListener('click', (e) => {
 function pedIniciar() {
   if (pedArrancada) return;
   pedArrancada = true;
-  // Por preparar y Parcial llevan cuántos hay (20/12): es el trabajo pendiente.
+  // Sin buscar, solo lo pendiente lleva número (20/12); buscando, todas (22/12).
   // Preparados y Despachados cuentan todo el historial y el número no diría nada.
   $('ped-filtros').innerHTML = PED_FILTROS.map((f) => `
     <button type="button" class="ped-filtro${f.v === pedPastilla() ? ' is-activo' : ''}"
-      data-v="${esc(f.v)}">${esc(f.t)}${PED_CON_NUMERO.includes(f.v)
-        ? `<span class="ped-filtro__n" data-n="${f.v}" hidden></span>` : ''}</button>`).join('');
+      data-v="${esc(f.v)}">${esc(f.t)}<span class="ped-filtro__n" data-n="${f.v || 'todos'}" hidden></span></button>`).join('');
   // La sombrita del lado dice que hay más pastillas deslizando.
   const bordes = () => {
     const b = $('ped-filtros'), mas = b.scrollWidth > b.clientWidth + 1;
@@ -8198,15 +8196,18 @@ async function pedCargar(mas) {
 }
 
 // Los números de las pastillas. Si falla no se dice nada: son de ayuda.
+// Buscando a una clienta (Ailin, 22/12) todas llevan cuántos tiene ella, aunque sea 0.
 async function pedContar() {
   const n = ++pedConteoN;
+  const buscando = pedBuscar;
   try {
-    const c = await api('/admin/pedidos/conteos');
+    const c = await api('/admin/pedidos/conteos' + (buscando ? '?buscar=' + encodeURIComponent(buscando) : ''));
     if (n !== pedConteoN) return;
     document.querySelectorAll('#ped-filtros [data-n]').forEach((e) => {
+      const hay = Object.prototype.hasOwnProperty.call(c, e.dataset.n);
       const v = Number(c[e.dataset.n]) || 0;
       e.textContent = v > 99 ? '99+' : String(v);
-      e.hidden = !v;
+      e.hidden = !hay || (!v && !buscando);
     });
     $('ped-filtros').dispatchEvent(new Event('scroll'));
   } catch (_) {}
@@ -8464,6 +8465,8 @@ function pedPintarFicha(d) {
         ${puedeDespachar ? `<button type="button" class="ped-btn${puedePreparar ? '' : ' ped-btn--ppal'}" data-pf="despachar">Marcar como despachado</button>` : ''}
         ${d.estado === 'despachado' && w && w.url ? `<a class="ped-btn ped-btn--wa" href="${esc(w.url)}" target="_blank" rel="noopener">WhatsApp a la clienta</a>` : ''}
         ${d.estado === 'despachado' ? `<button type="button" class="ped-btn" data-pf="no-despachado">Quitar despachado</button>` : ''}
+        ${d.estado === 'preparado' && !d.por_despachar ? `<button type="button" class="ped-btn" data-pf="a-por-despachar">Pasar a Por despachar</button>` : ''}
+        ${d.estado === 'preparado' && d.marcado_por_despachar ? `<button type="button" class="ped-btn" data-pf="no-por-despachar">Sacar de Por despachar</button>` : ''}
         <button type="button" class="ped-btn" data-pf="ticket">Imprimir ticket</button>
         <button type="button" class="ped-btn" data-pf="empaque">${d.regalo ? 'Quitar empaque de regalo' : 'Poner empaque de regalo'}</button>
       </div>` : ''}
@@ -8496,6 +8499,7 @@ function pedPintarFicha(d) {
     else if (que === 'cancelar') pedCancelar(d, b.dataset.f);
     else if (que === 'despachar') pedDespachar(d, true);
     else if (que === 'no-despachado') pedDespachar(d, false);
+    else if (que === 'a-por-despachar' || que === 'no-por-despachar') pedPorDespachar(d, que === 'a-por-despachar');
     else if (que === 'ticket') pedImprimir([String(d.id)]);
     else if (que === 'empaque') pedEmpaque(d, b);
   };
@@ -8619,6 +8623,19 @@ async function pedCancelar(d, fid) {
     const r = await api(`/admin/pedidos/${d.id}/preparaciones/${fid}/cancelar`, { method: 'POST' });
     pedTrasCambio(r);
     Toast.fire({ icon: 'success', title: 'Preparación cancelada' });
+  } catch (ex) {
+    Toast.fire({ icon: 'error', title: ex.message });
+  }
+}
+
+// Pedidos de antes del panel (Ailin, 22/12: #2352): Por despachar solo toma
+// los nuevos, y los viejos que todavía no salen se meten aquí a mano.
+async function pedPorDespachar(d, si) {
+  try {
+    const r = await api(`/admin/pedidos/${d.id}/por-despachar`, { method: 'POST',
+      body: JSON.stringify({ si }) });
+    pedTrasCambio(r);
+    Toast.fire({ icon: 'success', title: si ? `${d.numero} pasó a Por despachar` : `${d.numero} salió de Por despachar` });
   } catch (ex) {
     Toast.fire({ icon: 'error', title: ex.message });
   }

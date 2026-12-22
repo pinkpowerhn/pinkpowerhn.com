@@ -8240,7 +8240,7 @@ function pedPintarLista() {
           <span class="ped-fila__chips">${pedChipEstado(p.estado)}${pedChipPago(p.pago)}${pedChipContra(p)}</span>
           <span class="ped-fila__meta">${[p.clienta || 'Sin clienta', pedHora(p.fecha), pedArt(p.articulos)]
             .map(esc).join('<i>|</i>')}</span>
-          <span class="ped-fila__envio">${esc(p.entrega)}${p.origen === 'Mayoreo' ? ' · Mayoreo' : ''}</span>
+          <span class="ped-fila__envio">${esc(p.entrega)}</span>
         </span>
       </button>`;
   }

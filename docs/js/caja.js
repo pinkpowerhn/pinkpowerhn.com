@@ -2441,6 +2441,18 @@ function accionesPendiente(r, alCambiar) {
   });
 }
 
+// Ailin (22/12): escribe "Andrea Pineda" en Nombre y quedaba todo como nombre.
+// Si el apellido va vacío, se parte: 2 palabras = nombre + apellido; 3 = nombre +
+// dos apellidos; 4 o más = dos nombres + el resto. Si escribe el apellido, se respeta.
+function partirNombre(nombre, apellido) {
+  const n = String(nombre || '').trim().replace(/\s+/g, ' ');
+  const a = String(apellido || '').trim().replace(/\s+/g, ' ');
+  const p = n ? n.split(' ') : [];
+  if (a || p.length < 2) return { nombre: n, apellido: a };
+  const cuantos = p.length >= 4 ? 2 : 1;
+  return { nombre: p.slice(0, cuantos).join(' '), apellido: p.slice(cuantos).join(' ') };
+}
+
 // Las mayoristas nuevas piden con la cuenta compartida "invitado" y el pedido
 // sale a nombre de Invitado (Ailin, 10/12). Aquí se le pone la clienta de
 // verdad: el servidor cambia la clienta, el Nombre y el Teléfono de los
@@ -2528,8 +2540,8 @@ function cambiarClientaPendiente(r, alCambiar) {
   });
   el.querySelector('#cc-crear').addEventListener('click', async (ev) => {
     const b = ev.currentTarget;
-    const nombre = el.querySelector('#cc-nom').value.trim();
-    const apellido = el.querySelector('#cc-ape').value.trim();
+    const { nombre, apellido } = partirNombre(el.querySelector('#cc-nom').value,
+                                              el.querySelector('#cc-ape').value);
     const telefono = el.querySelector('#cc-tel').value.trim();
     if (!nombre) { avisar('Escriba el nombre de la clienta'); return; }
     if (telefono.replace(/\D/g, '').length < 8) { avisar('Escriba el teléfono de la clienta'); return; }
@@ -4220,6 +4232,7 @@ function pedirManual() {
 function pedirClienta() {
   const inicial = $('q-cliente') ? $('q-cliente').value.trim() : '';
   const soloDigitos = /^[\d\s+-]+$/.test(inicial);
+  const pre = soloDigitos ? { nombre: '', apellido: '' } : partirNombre(inicial, '');
   const { el, cerrar } = modal({
     titulo: 'Clienta nueva',
     sub: 'Queda guardada en Shopify para la próxima compra.',
@@ -4227,9 +4240,9 @@ function pedirClienta() {
     cuerpo: `
       <div style="display:flex; gap:0.7rem">
         <div class="campo" style="flex:1"><label for="c-nom">Nombre</label>
-          <input id="c-nom" value="${soloDigitos ? '' : esc(inicial)}" /></div>
+          <input id="c-nom" value="${esc(pre.nombre)}" /></div>
         <div class="campo" style="flex:1"><label for="c-ape">Apellido</label>
-          <input id="c-ape" /></div>
+          <input id="c-ape" value="${esc(pre.apellido)}" /></div>
       </div>
       <div class="campo"><label for="c-tel">Teléfono</label>
         <input id="c-tel" type="tel" inputmode="tel" placeholder="9999-9999"
@@ -4239,7 +4252,7 @@ function pedirClienta() {
            había que ir al panel a crearlo. Acá se hace de una vez. -->
       <div id="c-acceso" hidden style="margin-top:0.6rem">
         <p class="recibo-nota" style="margin:0 0 0.5rem">
-          Para que entre a pinkpowerhn.com con precios de mayoreo, ponele usuario
+          Para que entre a pinkpowerhn.com con precios de mayoreo, póngale usuario
           y contraseña. Si lo deja en blanco, queda solo la ficha.</p>
         <div style="display:flex; gap:0.7rem">
           <div class="campo" style="flex:1"><label for="c-user">Usuario</label>
@@ -4261,11 +4274,12 @@ function pedirClienta() {
   const avisar = (texto) => { aviso.textContent = texto || ''; aviso.hidden = !texto; };
   el.querySelector('[data-ok]').addEventListener('click', async (ev) => {
     avisar('');
-    const nombre = el.querySelector('#c-nom').value.trim();
+    const { nombre, apellido } = partirNombre(el.querySelector('#c-nom').value,
+                                              el.querySelector('#c-ape').value);
     if (!nombre) { avisar('Falta el nombre'); el.querySelector('#c-nom').focus(); return; }
     const hecho = await crearClienta({
       nombre,
-      apellido: el.querySelector('#c-ape').value.trim(),
+      apellido,
       telefono: el.querySelector('#c-tel').value.trim(),
       mayoreo: may.checked,
       usuario: may.checked ? el.querySelector('#c-user').value.trim() : '',

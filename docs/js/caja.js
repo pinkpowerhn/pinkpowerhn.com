@@ -2007,10 +2007,12 @@ function vistaExito() {
           ${svg(IC.whatsapp, 0)} ${sePuedeCompartirArchivo()
             ? 'Mandar el recibo por WhatsApp' : 'Bajar la imagen del recibo'}</button>
         ${botonTicket()}
-        ${r.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto" type="button">
-          Guardar el contacto de la clienta</button>
-          <p class="recibo-nota">Si todavía no la tiene en la agenda, guárdela primero:
-          WhatsApp solo deja mandar fotos a los contactos guardados.</p>` : ''}
+        ${r.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="recibo-wa-directo" type="button">
+          ${svg(IC.whatsapp, 0)} Mandar el enlace a su WhatsApp</button>
+          <p class="recibo-nota">Abre el chat de la clienta aunque no esté guardada, con el
+          enlace del recibo listo para enviar. Para mandar la foto del recibo sí hay que guardarla:</p>
+          <button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto" type="button">
+          Guardar el contacto de la clienta</button>` : ''}
         <div class="recibo-acciones__fila">
           <button class="btn" data-accion="recibo-ver" type="button">Ver el recibo</button>
           <button class="btn" data-accion="recibo-copiar" type="button">Copiar el enlace</button>
@@ -3186,10 +3188,12 @@ function accionesDeRecibo(v, cotizacion = null) {
             ${svg(IC.whatsapp, 0)} ${sePuedeCompartirArchivo()
               ? `Mandar ${QUE} por WhatsApp` : `Bajar la imagen de ${QUE}`}</button>
           ${botonTicket()}
-          ${v.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto"
-            type="button">Guardar el contacto de la clienta</button>
-            <p class="recibo-nota">Si todavía no la tiene en la agenda, guárdela primero:
-            WhatsApp solo deja mandar fotos a los contactos guardados.</p>` : ''}
+          ${v.telefono ? `<button class="btn btn--ancho btn--wa-suave" data-accion="recibo-wa-directo"
+            type="button">${svg(IC.whatsapp, 0)} Mandar el enlace a su WhatsApp</button>
+            <p class="recibo-nota">Abre el chat de la clienta aunque no esté guardada, con el
+            enlace listo para enviar. Para mandar la foto sí hay que guardarla:</p>
+            <button class="btn btn--ancho btn--wa-suave" data-accion="guardar-contacto"
+            type="button">Guardar el contacto de la clienta</button>` : ''}
           <div class="recibo-acciones__fila">
             <button class="btn" data-accion="recibo-ver" type="button">Ver ${QUE}</button>
             <button class="btn" data-accion="recibo-copiar" type="button">Copiar el enlace</button>
@@ -3216,6 +3220,7 @@ function accionesDeRecibo(v, cotizacion = null) {
       case 'cambiar-pedido': cambiarPedido(v, cerrar); break;
       case 'empaque': cambiarEmpaque(v, b); break;
       case 'guardar-contacto': guardarContacto(); break;
+      case 'recibo-wa-directo': mandarReciboAlNumero(); break;
       case 'retomar': retomarCotizacion(cotizacion, cerrar); break;
       case 'recibo-ver': window.open(urlRecibo(), '_blank', 'noopener'); break;
       case 'recibo-copiar':
@@ -3733,7 +3738,7 @@ async function mandarReciboEnImagen() {
   });
   flash(MODO_PRUEBA && motivo
     ? 'Guardado. No se pudo mandar: ' + motivo
-    : 'Recibo guardado: adjuntalo desde WhatsApp', 'mal');
+    : 'Recibo guardado: adjúntelo desde WhatsApp', 'mal');
 }
 
 // La invitación a seguirlos, con las palabras de la dueña. Va en el MENSAJE y no
@@ -3742,6 +3747,22 @@ async function mandarReciboEnImagen() {
 function invitacion() {
   return `Síguenos en Instagram:\n${TIENDA.instagramUrl}\n\n`
     + `Compra en línea cuando quieras:\n${TIENDA.webUrl}`;
+}
+
+// Ailin (22/12): mandar el recibo sin tener que guardar el número. WhatsApp no
+// deja adjuntar la foto a un número que no está en la agenda, pero wa.me abre el
+// chat de cualquier número: va el enlace del recibo (la página con todo el detalle).
+function mandarReciboAlNumero() {
+  const r = laVenta();
+  const enlace = urlRecibo();
+  if (!r || !r.telefono || !enlace) { flash('Esta venta no tiene teléfono', 'mal'); return; }
+  const hola = r.nombreCliente ? ' ' + r.nombreCliente.split(' ')[0] : '';
+  const texto = r.cotizacion
+    ? `¡Hola${hola}! Le comparto su cotización 💕\n${enlace}`
+    : `¡Hola${hola}! Gracias por tu compra en Pink Power 💕🛍️\n\nAquí está tu recibo:\n${enlace}\n\n`
+      + invitacion();
+  window.open(`https://wa.me/${telefonoInternacional(r.telefono)}?text=${encodeURIComponent(texto)}`,
+              '_blank', 'noopener');
 }
 
 // La ficha de contacto de la clienta, para que el telefono la guarde de un
@@ -4135,6 +4156,7 @@ $('caja-main').addEventListener('click', (e) => {
     case 'recibo-img': mandarReciboEnImagen(); break;
     case 'ticket-usb': imprimirTicket(); break;
     case 'guardar-contacto': guardarContacto(); break;
+    case 'recibo-wa-directo': mandarReciboAlNumero(); break;
     case 'ventas': verVentas(); break;
     case 'cotizar': cotizar(); break;
     case 'recibo-ver': window.open(urlRecibo(), '_blank', 'noopener'); break;

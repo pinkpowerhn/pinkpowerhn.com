@@ -1487,6 +1487,16 @@
                   border:1px solid #f3e3ea; }
   .ped-li__txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:0.1rem; font-size:0.88rem; }
   .ped-li__txt span { font-size:0.78rem; color:var(--muted); }
+  .ped-li__txt s { opacity:0.7; }
+  .ped-zoom { cursor:zoom-in; }
+  .ped-visor { position:fixed; inset:0; z-index:9999; background:rgba(20,10,16,0.88);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.8rem;
+    padding:1.2rem; cursor:zoom-out; }
+  .ped-visor img { max-width:min(92vw,700px); max-height:78vh; object-fit:contain; border-radius:14px;
+    background:#fff; }
+  .ped-visor p { color:#fff; font-weight:600; text-align:center; margin:0; max-width:600px; }
+  .ped-visor button { position:absolute; top:14px; right:16px; width:40px; height:40px; border-radius:50%;
+    border:none; background:rgba(255,255,255,0.18); color:#fff; font-size:1.5rem; cursor:pointer; }
   .ped-li__cant { font-weight:700; font-size:0.9rem; white-space:nowrap; }
 
   /* Escoger qué se prepara */
@@ -8022,9 +8032,27 @@ function pedDia(iso) {
         ...(d.getFullYear() !== hoy.getFullYear() ? { year: 'numeric' } : {}) });
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-const pedFoto = (url, cls = 'ped-foto') => url
-  ? `<img class="${cls}" src="${esc(url)}" alt="" loading="lazy" />`
+const pedFoto = (url, cls = 'ped-foto', grande = '') => url
+  ? `<img class="${cls}${grande ? ' ped-zoom' : ''}" src="${esc(url)}" alt="" loading="lazy"${
+      grande ? ` data-grande="${esc(grande)}" title="Ver en grande"` : ''} />`
   : `<span class="${cls} ${cls}--no"></span>`;
+
+// La foto en grande al tocarla (21/12): en la chiquita no se distingue cuál
+// producto es. Se cierra tocando en cualquier parte.
+document.addEventListener('click', (e) => {
+  const img = e.target.closest && e.target.closest('img[data-grande]');
+  if (!img) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const fondo = document.createElement('div');
+  fondo.className = 'ped-visor';
+  const fila = img.closest('.ped-li');
+  const titulo = fila ? (fila.querySelector('.ped-li__txt b') || {}).textContent || '' : '';
+  fondo.innerHTML = `<img src="${esc(img.dataset.grande)}" alt="" />
+    ${titulo ? `<p>${esc(titulo)}</p>` : ''}<button type="button" aria-label="Cerrar">×</button>`;
+  fondo.addEventListener('click', () => fondo.remove());
+  document.body.appendChild(fondo);
+}, true);
 
 function pedIniciar() {
   if (pedArrancada) return;
@@ -8396,9 +8424,9 @@ function pedPintarFicha(d) {
   const w = d.whatsapp;
   const linea = (l, cant) => `
     <div class="ped-li">
-      ${pedFoto(l.imagen, 'ped-li__foto')}
+      ${pedFoto(l.imagen, 'ped-li__foto', l.imagen_grande)}
       <div class="ped-li__txt"><b>${esc(l.titulo)}</b>${l.variante ? `<span>${esc(l.variante)}</span>` : ''}
-        ${l.precio != null ? `<span>${L(l.precio)}</span>` : ''}</div>
+        ${l.precio != null ? `<span>${l.precio_antes ? `<s>${L(l.precio_antes)}</s> ` : ''}${L(l.precio)}</span>` : ''}</div>
       <div class="ped-li__cant">× ${cant}</div>
     </div>`;
   const dato = (t, v, ancho) => v ? `<div class="ped-dato${ancho ? ' ped-dato--ancho' : ''}"><span>${esc(t)}</span><b>${esc(v)}</b></div>` : '';
@@ -8504,7 +8532,7 @@ async function pedPreparar(d) {
   const total = () => Object.values(cant).reduce((s, n) => s + n, 0);
   const fila = (l) => `
     <div class="ped-li ped-li--elegir" data-li="${esc(l.id)}">
-      ${pedFoto(l.imagen, 'ped-li__foto')}
+      ${pedFoto(l.imagen, 'ped-li__foto', l.imagen_grande)}
       <div class="ped-li__txt"><b>${esc(l.titulo)}</b>${l.variante ? `<span>${esc(l.variante)}</span>` : ''}
         <span>Faltan ${l.por_preparar}</span></div>
       <div class="ped-paso">

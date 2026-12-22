@@ -1063,6 +1063,7 @@ async function cotizar() {
       titulo: l.nombre, precio: l.precio, cantidad: l.cantidad,
     })),
     cliente_nombre: estado.cliente ? estado.cliente.nombre : '',
+    cliente_telefono: estado.cliente ? (estado.cliente.telefono || '') : '',
     mayoreo: hayMayoreo(),
     // Con flete elegido va aunque sea L. 0: varios pedidos en un solo viaje,
     // el flete se cobra en uno y los otros van como envío local en 0 (Ailin,
@@ -2027,6 +2028,14 @@ function vistaExito() {
 let ventaEnMano = null;
 
 function laVenta() { return ventaEnMano || estado.resultado; }
+
+// +50498765432 -> +504 9876-5432, para leerlo de un vistazo en el recibo.
+function telefonoBonito(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('504')) return `+504 ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 8) return `${d.slice(0, 4)}-${d.slice(4)}`;
+  return String(t || '');
+}
 
 function urlRecibo() {
   const r = laVenta();
@@ -3411,6 +3420,7 @@ async function dibujarHoja(d, items, logo, o) {
     const datos = [];
     datos.push(['FECHA', fechaCorta(d.fecha)]);
     if (d.cliente) datos.push(['CLIENTA', d.cliente]);
+    if (d.telefono) datos.push(['TELÉFONO', telefonoBonito(d.telefono)]);
     if (!d.cotizacion) {
       const mixto = d.pagos && d.pagos.length > 1;
       // Mixto: el detalle por forma ya va abajo del total (Ailin, 7/12).

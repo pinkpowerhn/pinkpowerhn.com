@@ -233,6 +233,7 @@ function pintar(r) {
       <div class="datos">
         <div class="dato"><span>Fecha</span><b>${esc(fecha(r.fecha))}</b></div>
         ${r.cliente ? `<div class="dato"><span>Clienta</span><b>${esc(r.cliente)}</b></div>` : ''}
+        ${r.telefono ? `<div class="dato"><span>Teléfono</span><b>${esc(r.telefono)}</b></div>` : ''}
         ${r.cotizacion ? ''
           : `<div class="dato"><span>Pago</span><b>${esc(textoDePago(r))}</b></div>`}
         <!-- Detalle o mayoreo y cómo se entrega, en el recibo y en la cotización (Ailin, 9/12). -->

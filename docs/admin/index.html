@@ -3270,7 +3270,7 @@ async function aplicarRuta() {
 
   comIniciar();
   const cual = ['buscar', 'ordenes', 'envios', 'cajas'].includes(vista)
-    ? vista : 'ordenes';
+    ? vista : 'buscar';   // Compras abre en Rastrear (Ailin, 23/12)
   if (cual !== vista) irA(['compras', cual], true);
   if (comVista) comVista.poner(cual);
   // Las fichas se abren solas si la dirección trae un número.
@@ -7925,7 +7925,7 @@ function comIniciarBotones() {
     opciones: [{ v: 'buscar', t: 'Rastrear' },
                { v: 'ordenes', t: 'Órdenes' }, { v: 'envios', t: 'Envíos' },
                { v: 'cajas', t: 'Cajas' }],
-    valor: 'ordenes',
+    valor: 'buscar',
     al: comMostrarVista,
   });
   $('com-nueva').addEventListener('click', () => {
@@ -8001,9 +8001,9 @@ const PED_PAGO = {
   VOIDED: ['Anulado', 'gris'], EXPIRED: ['Vencido', 'gris'],
 };
 let pedArrancada = false;
-// Abre en "Por preparar" (20/12): es lo que se trabaja en el día; Todos queda
-// a un toque.
-let pedFiltro = ['por_preparar'];
+// Abre en Todos (Ailin, 23/12; antes en "Por preparar"). Las demás pestañas
+// quedan a un toque.
+let pedFiltro = [];
 // Selección de varios (Ailin, 20/12): para imprimir tickets o marcar preparados.
 let pedSeleccionando = false;
 const pedSel = new Set();

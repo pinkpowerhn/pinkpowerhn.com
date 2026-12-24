@@ -83,7 +83,7 @@ const SUBCAT_ORDER = {
   'perfumes': ['Perfumes', 'Mini Perfumes', 'Decants'],
   'sets-y-regalos': ['Calendarios de Adviento', 'Sets Mini', 'Sets Body Care', 'Sets de Perfume'],
   'hogar': ['Velas Aromáticas', 'Spray Ambiental', 'Fragancia Ambiental de Pared', 'Fragancias para Carro', 'Jabón de Manos'],
-  'lenceria': ['Panties', 'Brassieres', 'Set de Lencería', 'Pijamas'],   // Pijamas: Ailin, 24/12
+  'lenceria': ['Panties', 'Brassieres', 'Set de Lencería', 'Pijamas', 'Batas de Baño'],   // Pijamas y Batas: Ailin, 24/12
   // Los sets de hombre solo salían al abrir "Hombres" entero (Ailin, 30/10): los
   // de Body Care no tienen otra subcategoría. Van con las etiquetas de Sets.
   'hombres': ['Perfumes', 'Body Spray', 'Cremas', 'Jabones', 'Antibacteriales', 'Mini Body Care', 'Mini Perfumes',

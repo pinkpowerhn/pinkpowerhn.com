@@ -5537,12 +5537,15 @@ async function comAgregar(oid, orden) {
               <input type="text" id="cn-prov" maxlength="120" placeholder="Pink Power" />
             </label>
           </div>
+          <label>Etiquetas <span class="com-form__op">(separadas por coma)</span>
+            <input type="text" id="cn-tags" maxlength="300" placeholder="Vela, Navidad" />
+          </label>
           <div class="com-form__dos">
-            <label>Etiquetas <span class="com-form__op">(separadas por coma)</span>
-              <input type="text" id="cn-tags" maxlength="300" placeholder="Vela, Navidad" />
-            </label>
             <label>Código de barras <span class="com-form__op">(opcional)</span>
               <input type="text" id="cn-barcode" maxlength="60" />
+            </label>
+            <label>SKU <span class="com-form__op">(opcional)</span>
+              <input type="text" id="cn-sku" maxlength="100" autocapitalize="characters" />
             </label>
           </div>
           <label>Descripción <span class="com-form__op">(opcional)</span>
@@ -5624,6 +5627,7 @@ async function comAgregar(oid, orden) {
           etiquetas: document.getElementById('cn-tags').value.trim(),
           descripcion: document.getElementById('cn-desc').value.trim(),
           barcode: document.getElementById('cn-barcode').value.trim(),
+          sku: document.getElementById('cn-sku').value.trim(),
         },
       });
     },

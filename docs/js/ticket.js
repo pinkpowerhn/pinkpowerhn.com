@@ -286,12 +286,14 @@ export function ticketEnEscPos(lienzo) {
 
 // La impresora a la que ya se le dio permiso; si no hay, se le pide a la
 // usuaria que la elija (Chrome lo pregunta una sola vez por impresora).
-async function laImpresora() {
+async function laImpresora(soloConocida = false) {
   const ya = await navigator.usb.getDevices();
   const conocida = ya.find((d) => d.vendorId === 0x2AAF)
     || ya.find((d) => d.configurations.some((c) => c.interfaces.some(
          (i) => i.alternates.some((a) => a.interfaceClass === 7))));
   if (conocida) return conocida;
+  // Reintentando ya no se puede preguntar (Chrome exige el toque de la usuaria).
+  if (soloConocida) throw new Error('disconnected: la impresora todavía no aparece');
   try {
     return await navigator.usb.requestDevice({ filters: FILTROS });
   } catch (ex) {
@@ -315,10 +317,17 @@ function laSalida(disp) {
   throw new Error('La impresora no tiene por dónde recibir datos.');
 }
 
-export async function imprimirPorUSB(lienzo) {
-  if (!hayUSB()) throw new Error('Este navegador no puede usar la impresora por cable. Use Chrome.');
-  const datos = ticketEnEscPos(lienzo);
-  const disp = await laImpresora();
+// "The device was disconnected" (Ailin, 27/12): la impresora se apagó, se
+// durmió o se volvió a conectar, y Chrome le da un objeto nuevo; el que se
+// tenía ya no sirve. Se vuelve a buscar y se reintenta, sin que ella tenga que
+// tocar nada.
+function seDesconecto(ex) {
+  return !!ex && (ex.name === 'NotFoundError' || ex.name === 'NetworkError'
+    || ex.name === 'InvalidStateError' || /disconnected|desconect/i.test(ex.message || ''));
+}
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+async function mandarAlDispositivo(disp, datos) {
   try {
     if (!disp.opened) await disp.open();
     if (!disp.configuration) await disp.selectConfiguration(1);
@@ -330,12 +339,35 @@ export async function imprimirPorUSB(lienzo) {
       if (r.status !== 'ok') throw new Error('La impresora no recibió el ticket (' + r.status + ').');
     }
     await disp.releaseInterface(s.interfaz).catch(() => {});
-  } catch (ex) {
-    if (ex && (ex.name === 'SecurityError' || ex.name === 'NetworkError')) {
-      throw new Error('No se pudo abrir la impresora. Desconéctela, vuelva a conectarla y pruebe de nuevo.');
-    }
-    throw ex;
   } finally {
     await disp.close().catch(() => {});
   }
+}
+
+export async function imprimirPorUSB(lienzo) {
+  if (!hayUSB()) throw new Error('Este navegador no puede usar la impresora por cable. Use Chrome.');
+  const datos = ticketEnEscPos(lienzo);
+  let ultimo = null;
+  for (let intento = 0; intento < 4; intento++) {
+    if (intento) await espera(700 * intento);   // le da tiempo a que vuelva a aparecer
+    let disp;
+    try {
+      disp = await laImpresora(intento > 0);
+    } catch (ex) {
+      if (intento && seDesconecto(ex)) { ultimo = ex; continue; }
+      throw ex;
+    }
+    try {
+      await mandarAlDispositivo(disp, datos);
+      return;
+    } catch (ex) {
+      ultimo = ex;
+      if (ex && ex.name === 'SecurityError') break;
+      if (!seDesconecto(ex)) throw ex;
+    }
+  }
+  if (ultimo && (seDesconecto(ultimo) || ultimo.name === 'SecurityError')) {
+    throw new Error('No se pudo abrir la impresora. Revise que esté encendida y con el cable puesto, y pruebe de nuevo.');
+  }
+  throw ultimo || new Error('No se pudo imprimir.');
 }

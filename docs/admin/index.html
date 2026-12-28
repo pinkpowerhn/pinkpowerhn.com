@@ -952,6 +952,9 @@
     font-size:0.82rem; font-weight:700; color:var(--pink-dk); line-height:1.3;
   }
   .bus-it__est--no { font-weight:400; color:var(--muted); }
+  .bus-stock { display:inline-block; margin-top:0.2rem; padding:0.05rem 0.45rem; border-radius:999px;
+    font-size:0.74rem; font-weight:600; background:#e8f5ec; color:#1d6b3a; }
+  .bus-stock--no { background:#f3f3f3; color:var(--muted); }
   .bus-todos {
     display:block; width:100%; margin-top:0.9rem; padding:0.8rem 1rem;
     border:none; border-radius:12px; background:var(--pink); color:#fff;
@@ -2517,7 +2520,7 @@
       <div class="com-alerta" id="com-alerta" hidden></div>
 
       <!-- La lista de órdenes -->
-      <div id="com-buscar" class="hidden">
+      <div id="com-buscar">
         <div class="card rep-card">
           <div class="bus-campo">
             <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -2532,7 +2535,7 @@
         <div id="bus-res"></div>
       </div>
 
-      <div id="com-lista">
+      <div id="com-lista" class="hidden">
         <div class="card rep-card">
           <div id="com-tabla"></div>
         </div>
@@ -3296,17 +3299,23 @@ function setTab(name, desdeRuta) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('is-active', p.dataset.tab === name));
   centrarTab(name);
   if (!desdeRuta) {
-    // Al volver a Compras se respeta la vista en la que estaba. Deja entrada en
-    // el historial: el gesto de volver del teléfono tiene que regresar a la
+    // Compras abre siempre en Rastrear (Ailin, 28/12: volvía a la vista en la
+    // que se había quedado y la llevaba a Órdenes). Deja entrada en el
+    // historial: el gesto de volver del teléfono tiene que regresar a la
     // pestaña anterior y no salirse del panel.
-    irA(name === 'compras' && comVista ? ['compras', comVista.valor()] : [name]);
+    irA(name === 'compras' ? ['compras', 'buscar'] : [name]);
   }
   // Los reportes se piden al abrirlos, no al entrar al panel: leer un mes
   // entero de Shopify tarda unos segundos y no siempre se van a mirar.
   if (name === 'reportes') repIniciar();
   if (name === 'pedidos') { pedIniciar(); if (!desdeRuta) pedCerrarFicha(true); }
   if (name === 'gastos') gasIniciar();
-  if (name === 'compras') comIniciar();
+  // La primera vez, el conmutador nace aquí y la pantalla seguía con la lista
+  // de Órdenes del HTML aunque el conmutador dijera Rastrear (Ailin, 28/12).
+  if (name === 'compras') {
+    comIniciar();
+    if (!desdeRuta) { comVista.poner('buscar'); comMostrarVista('buscar', true); }
+  }
   if (name === 'usuarios') usuIniciar();
   if (name === 'inicio') iniPintar();
   pintarMigas();
@@ -7042,6 +7051,7 @@ function busPortadaPintar() {
           <span class="bus-cam__txt">
             <span class="bus-cam__nm">${esc(g.p.titulo)}${g.p.variante ? ' · ' + esc(g.p.variante) : ''}</span>
             ${g.partes.map(busCamLinea).join('')}
+            ${busStock(g.p)}
           </span>
         </button>`).join('')}
       </div>
@@ -7090,84 +7100,38 @@ async function busBuscar(q, alDetalle) {
   }
   if (busUltima !== q) return;    // llegó tarde: ya se buscó otra cosa
   busDatos = datos;
-  // Si escaneó un código, o no hay de dónde elegir, no se le hace dar otro paso.
-  if (alDetalle || datos.por_codigo || !(datos.coincidencias || []).length) busDetalle();
-  else busCoincidencias();
+  busDetalle(alDetalle || !!datos.por_codigo);
+}
+
+// Lo que viene de un producto: lo comprado que todavía no está en la tienda.
+const busViene = (p) => Number(p.en_camino || 0) + Number(p.sin_salir || 0) + Number(p.por_anotar || 0);
+
+// "En stock 4": lo que hay ahora en Shopify, al lado de lo que viene (Ailin, 28/12).
+function busStock(p) {
+  if (p.existencia === null || p.existencia === undefined) return '';
+  const n = Number(p.existencia);
+  return `<span class="bus-stock${n > 0 ? '' : ' bus-stock--no'}">${
+    n > 0 ? `En stock: ${N(n)}` : 'Sin stock'}</span>`;
 }
 
 function busAviso(texto) {
   $('bus-res').innerHTML = `<div class="card rep-card"><p class="bus-vacio">${texto}</p></div>`;
 }
 
-// Lo que coincide en la tienda, con su foto: de un vistazo se ve cuál es y si
-// viene algo en camino.
-function busCoincidencias() {
-  const lista = busDatos.coincidencias || [];
-  const cuantos = (busDatos.productos || []).length;
-  $('bus-res').innerHTML = `
-    <div class="card rep-card">
-      <div class="bus-lista">${lista.map(busIt).join('')}</div>
-      ${cuantos ? `<button type="button" class="bus-todos" id="bus-todos">
-         Ver todos los resultados (${N(cuantos)})</button>` : ''}
-    </div>`;
-  if ($('bus-todos')) $('bus-todos').onclick = () => busDetalle();
-  document.querySelectorAll('.bus-it').forEach((b) => {
-    b.onclick = () => busUno(Number(b.dataset.i));
-  });
-}
-
-function busIt(c, i) {
-  const nombre = esc(c.titulo) + (c.variante ? ' · ' + esc(c.variante) : '');
-  const pie = [c.marca, c.borrador ? 'todavía no está a la venta'
-    : (c.existencia > 0 ? `${N(c.existencia)} en la tienda` : 'agotado')]
-    .filter(Boolean).map(esc).join(' · ');
-  const x = c.compras;
-  const trozos = [];
-  if (x) {
-    if (x.en_camino) trozos.push(`${N(x.en_camino)} en camino`);
-    if (x.aqui) trozos.push(`${N(x.aqui)} recibidas`);
-    if (x.por_anotar) trozos.push(`${N(x.por_anotar)} sin anotar`);
-    if (x.sin_salir) trozos.push(`${N(x.sin_salir)} sin despachar`);
-  }
-  const estado = trozos.length
-    ? `<span class="bus-it__est">${trozos.join(' · ')}</span>`
-    : `<span class="bus-it__est bus-it__est--no">${
-         x ? 'nada pendiente' : 'sin compras anotadas'}</span>`;
-  return `
-    <button type="button" class="bus-it" data-i="${i}">
-      ${c.imagen ? `<img class="bus-it__img" src="${esc(c.imagen)}" alt="" loading="lazy"
-                        onerror="this.style.visibility='hidden'" />`
-                 : '<span class="bus-it__img"></span>'}
-      <span class="bus-it__txt">
-        <span class="bus-it__nm">${nombre}</span>
-        <span class="bus-it__sub">${pie}</span>
-        ${estado}
-      </span>
-    </button>`;
-}
-
-// Una sola: la que tocó en la lista. El detalle sale en un modal, como la
-// vista rápida de las órdenes (Ailin: "no se entiende").
-function busUno(i) {
-  const c = (busDatos.coincidencias || [])[i];
-  if (!c) return;
-  const p = (busDatos.productos || []).find(
-    (x) => String(x.variant_id || '') === String(c.variant_id || ''));
-  busModal(p, c);
-}
-
-// Escaneó un código o tocó Enter: la lista de lo comprado que coincide, y si
-// es uno solo, el detalle de una vez.
-function busDetalle() {
-  const prods = busDatos.productos || [];
+// Lo que viene de lo que buscó, de una vez, con cuántas vienen y cuántas hay.
+// Antes salía primero lo que hallaba Shopify (con "sin compras anotadas") y lo
+// que venía quedaba escondido detrás de "Ver todos" (Ailin, 28/12). Escaneó un
+// código o tocó Enter y es uno solo: el detalle de una vez.
+function busDetalle(abrirUno) {
+  const prods = (busDatos.productos || []).filter((p) => busViene(p) > 0)
+    .sort((a, b) => busViene(b) - busViene(a));
   if (!prods.length) {
-    $('bus-res').innerHTML = busVolver() + `<div class="card rep-card">
-       <p class="bus-vacio">No hay ninguna compra de <b>${esc(busUltima)}</b>.
+    $('bus-res').innerHTML = `<div class="card rep-card">
+       <p class="bus-vacio">No viene nada de <b>${esc(busUltima)}</b>.
        Si lo compró, puede que todavía no esté registrada la orden.</p></div>`;
-    busVolverArmar();
     return;
   }
-  $('bus-res').innerHTML = busVolver() + `<div class="card rep-card">
+  $('bus-res').innerHTML = `<div class="card rep-card">
       <div class="bus-lista">${prods.map((p, i) => `
         <button type="button" class="bus-it" data-p="${i}">
           ${p.imagen ? `<img class="bus-it__img" src="${esc(p.imagen)}" alt="" loading="lazy"
@@ -7175,33 +7139,22 @@ function busDetalle() {
                      : '<span class="bus-it__img"></span>'}
           <span class="bus-it__txt">
             <span class="bus-it__nm">${esc(p.titulo)}${p.variante ? ' · ' + esc(p.variante) : ''}</span>
-            <span class="bus-it__est">${busCuenta(p) || 'nada pendiente'}</span>
+            <span class="bus-it__est">${busCuenta(p)}</span>
+            ${busStock(p)}
           </span>
         </button>`).join('')}</div></div>`;
-  busVolverArmar();
   document.querySelectorAll('[data-p]').forEach((b) => {
     b.onclick = () => busModal(prods[Number(b.dataset.p)]);
   });
-  if (prods.length === 1) busModal(prods[0]);
+  if (abrirUno && prods.length === 1) busModal(prods[0]);
 }
 
-function busVolver() {
-  return (busDatos && (busDatos.coincidencias || []).length)
-    ? '<button type="button" class="com-volver" id="bus-atras">← Todas las coincidencias</button>'
-    : '';
-}
-
-function busVolverArmar() {
-  if ($('bus-atras')) $('bus-atras').onclick = busCoincidencias;
-}
-
-// "3 en camino · 2 recibidas": lo que contesta la pregunta, en una línea.
+// "3 en camino · 2 sin despachar": lo que contesta la pregunta, en una línea.
 function busCuenta(p) {
   const t = [];
   if (p.en_camino) t.push(`${N(p.en_camino)} en camino`);
-  if (p.aqui) t.push(`${N(p.aqui)} recibidas`);
-  if (p.por_anotar) t.push(`${N(p.por_anotar)} sin anotar`);
   if (p.sin_salir) t.push(`${N(p.sin_salir)} sin despachar`);
+  if (p.por_anotar) t.push(`${N(p.por_anotar)} llegó sin anotar`);
   return t.join(' · ');
 }
 
@@ -7212,9 +7165,12 @@ function busModal(p, c) {
   const base = p || c || {};
   const nombre = `${base.titulo || ''}${base.variante ? ' · ' + base.variante : ''}`;
   const foto = base.imagen || (c && c.imagen) || '';
+  const stock = c ? c.existencia : base.existencia;
   const pie = c ? [c.marca, c.borrador ? 'todavía no está a la venta'
     : (c.existencia > 0 ? `${N(c.existencia)} disponibles en la tienda en línea` : 'agotado en la tienda en línea')]
-    .filter(Boolean).join(' · ') : '';
+    .filter(Boolean).join(' · ')
+    : (stock === null || stock === undefined ? ''
+      : stock > 0 ? `${N(stock)} en stock ahora` : 'sin stock ahora');
   const cajas = p ? [
     ['Recibidas', p.aqui, 'aqui'], ['En camino', p.en_camino, 'camino'],
     ['Sin despachar', p.sin_salir, 'quieto'], ['Llegó sin anotar', p.por_anotar, 'ojo'],

@@ -1173,6 +1173,9 @@
   .com-tabs button.is-active { background:#fdf0f5; border-color:var(--pink); color:var(--pink-dk); font-weight:700; }
   /* Sin scroll propio: dentro del modal, que ya se desplaza, eran dos barras. */
   .com-res { margin-top:0.5rem; text-align:left; }
+  .com-fi-prod { gap:0.4rem; }
+  .com-fi-prod .com-elegido { margin-top:0; }
+  .com-fi-prod .com-res { margin-top:0; max-height:260px; overflow:auto; }
   .com-elegido {
     display:flex; align-items:center; justify-content:space-between; gap:0.6rem;
     margin-top:0.5rem; padding:0.55rem 0.7rem; border:1px solid var(--pink);
@@ -5026,6 +5029,14 @@ function comVolver() {
 async function comAbrir(oid, desdeRuta) {
   comOrdenAbierta = oid;
   if (!desdeRuta) irA(['compras', 'ordenes', oid]);
+  // Desde Rastrear (o Envíos, Cajas) la ficha se pintaba en Órdenes, que
+  // estaba escondida: "Abrir la orden completa" parecía no hacer nada
+  // (Ailin, 28/12). Se pasa a Órdenes y se sube al principio.
+  if (comVista && comVista.valor() !== 'ordenes') {
+    comVista.poner('ordenes');
+    comMostrarVista('ordenes', true);
+    window.scrollTo(0, 0);
+  }
   $('com-lista').classList.add('hidden');
   const caja = $('com-ficha');
   caja.classList.remove('hidden');
@@ -5674,14 +5685,19 @@ async function comAgregar(oid, orden) {
 }
 
 // ── Corregir un producto de la orden ─────────────────────────────────────
+// El producto no se escribe a mano: se escoge del catálogo de Shopify, igual
+// que al agregarlo (Ailin, 28/12). Con unidades ya recibidas no se cambia:
+// lo recibido subió al inventario de ese producto.
 async function comFormItem(oid, orden, item) {
   const plata = orden.moneda === 'HNL' ? 'L.' : 'US$';
+  const yaRecibido = Number(item.recibidas || 0) > 0;
+  let elegido = null;            // el producto nuevo, si lo cambió
+  const nombreDe = (p) => esc(p.titulo) + (p.variante ? ' · ' + esc(p.variante) : '');
   const datos = await PPForm.abrir({
     titulo: 'Editar el producto',
     ancho: 480,
     campos: [
-      { id: 'titulo', tipo: 'texto', etiqueta: 'Nombre', max: 300,
-        valor: item.titulo, obligatorio: 'Ponga el nombre' },
+      { id: 'prod', tipo: 'nota', html: '' },
       { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas unidades', mitad: true,
         paso: 1, min: 1, entero: true, valor: item.cantidad,
         obligatorio: '¿Cuántas unidades se compraron?' },
@@ -5699,12 +5715,65 @@ async function comFormItem(oid, orden, item) {
               + 'trackings: no puede quedar en menos de eso.' }
         : null,
     ],
-    alAbrir: () => comEnlazarPrecio('ppf-cantidad', 'ppf-precio_compra',
-                                    'ppf-total_linea'),
+    alAbrir: (caja) => {
+      comEnlazarPrecio('ppf-cantidad', 'ppf-precio_compra', 'ppf-total_linea');
+      const div = document.createElement('div');
+      div.className = 'com-form com-fi-prod';
+      div.innerHTML = `<span class="ppform__nm">Producto</span>
+        <div class="com-elegido" id="cfi-actual"></div>
+        ${yaRecibido
+          ? '<p class="com-pie">Ya se recibieron unidades: el producto ya no se cambia.</p>'
+          : `<input type="search" id="cfi-q" autocomplete="off" enterkeyhint="search"
+               placeholder="Buscar otro producto del catálogo…" />
+             <div class="com-res" id="cfi-res"></div>`}`;
+      caja.querySelector('#ppf-prod').replaceWith(div);
+      const actual = () => {
+        const p = elegido || item;
+        div.querySelector('#cfi-actual').innerHTML = comConFoto(p.imagen, nombreDe(p)
+          + (elegido ? ' <span class="com-res__bor">nuevo</span>' : ''));
+      };
+      actual();
+      const q = div.querySelector('#cfi-q');
+      if (!q) return;
+      const res = div.querySelector('#cfi-res');
+      let espera = null, lista = [];
+      q.oninput = () => {
+        clearTimeout(espera);
+        const t = q.value.trim();
+        if (t.length < 2) { res.innerHTML = ''; return; }
+        espera = setTimeout(async () => {
+          res.innerHTML = '<p class="com-pie">Buscando…</p>';
+          try { lista = (await api('/admin/compras/productos?q=' + encodeURIComponent(t))).productos || []; }
+          catch (ex) { res.innerHTML = `<p class="com-pie">${esc(ex.message)}</p>`; return; }
+          if (q.value.trim() !== t) return;
+          res.innerHTML = lista.length ? lista.map((p, i) => `
+            <button type="button" class="com-res__it" data-i="${i}">
+              <span class="com-res__nm">${comConFoto(p.imagen, nombreDe(p)
+                + (p.borrador ? '<span class="com-res__bor">borrador</span>' : ''))}</span>
+              <span class="com-res__pr">${p.precio ? L(p.precio) : ''}</span>
+            </button>`).join('')
+            : '<p class="com-pie">No se encontró nada con ese nombre.</p>';
+          res.querySelectorAll('.com-res__it').forEach((b) => {
+            b.onclick = () => {
+              const p = lista[Number(b.dataset.i)];
+              elegido = String(p.variant_id) === String(item.variant_id || '') ? null : p;
+              q.value = ''; res.innerHTML = '';
+              actual();
+            };
+          });
+        }, 350);
+      };
+    },
   });
   if (!datos) return;
   // Las dos caras de lo mismo: lo que se guarda es el precio de cada una.
   delete datos.total_linea;
+  if (elegido) {
+    Object.assign(datos, {
+      variant_id: elegido.variant_id, product_id: elegido.product_id,
+      titulo: elegido.titulo, variante: elegido.variante || '', imagen: elegido.imagen || '',
+    });
+  }
   try {
     await api('/admin/compras/items/' + item.id,
       { method: 'PATCH', body: JSON.stringify(datos) });

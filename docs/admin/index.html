@@ -28,7 +28,7 @@
 <script src="/js/ui-form.js?v=20261205b" defer></script>
 <script src="/js/ui-segmento.js?v=20261130b" defer></script>
 <script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
-<script src="/js/ui-modal.js?v=20261130b" defer></script>
+<script src="/js/ui-modal.js?v=20261228a" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
@@ -1173,9 +1173,64 @@
   .com-tabs button.is-active { background:#fdf0f5; border-color:var(--pink); color:var(--pink-dk); font-weight:700; }
   /* Sin scroll propio: dentro del modal, que ya se desplaza, eran dos barras. */
   .com-res { margin-top:0.5rem; text-align:left; }
-  .com-fi-prod { gap:0.4rem; }
-  .com-fi-prod .com-elegido { margin-top:0; }
-  .com-fi-prod .com-res { margin-top:0; max-height:260px; overflow:auto; }
+  /* Editar un producto de la orden y escogerlo del catálogo (28/12) */
+  .cfi { display:grid; gap:1rem; text-align:left; }
+  .cfi-prod { border:1px solid var(--linea); border-radius:14px; padding:0.8rem; background:#fffafc; display:grid; gap:0.6rem; }
+  .cfi-prod__fila { display:flex; gap:0.8rem; align-items:flex-start; }
+  .cfi-prod__img { flex:0 0 68px; width:68px; height:68px; border-radius:12px; object-fit:cover; background:#f6eef2; border:1px solid var(--linea); }
+  .cfi-prod__img--no { display:block; }
+  .cfi-prod__txt { min-width:0; display:grid; gap:0.2rem; }
+  .cfi-prod__nuevo { justify-self:start; font-size:0.68rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;
+    color:var(--pink-dk); background:#fde3ee; border-radius:99px; padding:0.1rem 0.5rem; }
+  .cfi-prod__nm { font-size:0.98rem; line-height:1.3; color:var(--ink); overflow-wrap:anywhere; }
+  .cfi-prod__var { font-size:0.82rem; color:var(--muted); }
+  .cfi-prod__chips { display:flex; flex-wrap:wrap; gap:0.3rem; margin-top:0.15rem; }
+  .cfi-chip { font-size:0.72rem; font-weight:600; padding:0.12rem 0.5rem; border-radius:99px; background:#f3eef1; color:#6f5865; white-space:nowrap; }
+  .cfi-chip--ok { background:#e8f5ec; color:#1d6b3a; }
+  .cfi-chip--bor { background:#f2eef6; color:#6b5b7a; }
+  .cfi-chip--act { background:#fde3ee; color:var(--pink-dk); }
+  .cfi-prod__antes { margin:0; font-size:0.8rem; color:var(--muted); }
+  .cfi-prod__antes .ppform__lnk { margin-left:0.3rem; }
+  .cfi-bloq { margin:0; font-size:0.8rem; color:#8a5a00; background:#fff6e0; border-radius:10px; padding:0.5rem 0.65rem; }
+  .cfi-cambiar { display:flex; align-items:center; justify-content:center; gap:0.45rem; width:100%; min-height:44px;
+    border:1.5px solid var(--pink); color:var(--pink-dk); background:#fff; border-radius:11px;
+    font:inherit; font-weight:700; font-size:0.9rem; cursor:pointer; }
+  .cfi-cambiar svg { width:18px; height:18px; }
+  .cfi-cambiar:hover { background:#fdf4f8; }
+  .cfi-sec__t { margin:0 0 0.5rem; font-size:0.78rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); }
+  .cfi-paso { display:flex; align-items:stretch; border:1px solid var(--linea); border-radius:11px; overflow:hidden; max-width:220px; background:#fff; }
+  .cfi-paso:focus-within { border-color:var(--pink); box-shadow:0 0 0 3px rgba(232,67,122,0.13); }
+  .cfi-paso__b { flex:0 0 46px; min-height:44px; border:none; background:#fdf4f8; color:var(--pink-dk); font-size:1.3rem; font-weight:700; cursor:pointer; }
+  .cfi-paso__b:active { background:#fbe3ee; }
+  .ppform .cfi-paso input[type="number"] { border:none !important; border-radius:0; text-align:center; font-weight:700; font-size:1rem; box-shadow:none !important; min-width:0; }
+  .cfi-dos { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0.6rem; }
+  .cfi .ppform__simbolo { white-space:nowrap; padding:0 0.5rem; }
+  .cfi-ayuda { margin:0; font-size:0.76rem; color:var(--muted); }
+  .cfc { display:grid; gap:0.6rem; text-align:left; }
+  .cfc-campo { position:sticky; top:0; z-index:1; background:#fff; padding-bottom:0.2rem; }
+  .cfc-res { display:grid; }
+  .cfc-n { margin:0 0 0.2rem; font-size:0.76rem; color:var(--muted); }
+  .cfc-vacio { margin:0.6rem 0; font-size:0.86rem; color:var(--muted); text-align:center; }
+  .cfc-it { display:flex; align-items:center; gap:0.75rem; width:100%; padding:0.65rem 0.4rem; background:none; border:none;
+    border-bottom:1px solid var(--linea); text-align:left; font:inherit; cursor:pointer; border-radius:10px; }
+  .cfc-it:hover, .cfc-it:focus-visible { background:#fdf4f8; outline:none; }
+  .cfc-it.is-actual { background:#fffafc; }
+  .cfc-it__img { flex:0 0 52px; width:52px; height:52px; border-radius:10px; object-fit:cover; background:#f6eef2; border:1px solid var(--linea); }
+  .cfc-it__txt { flex:1; min-width:0; display:grid; gap:0.12rem; }
+  .cfc-it__nm { font-size:0.9rem; font-weight:600; color:var(--ink); line-height:1.3; overflow-wrap:anywhere; }
+  .cfc-it__var { font-size:0.8rem; color:var(--muted); }
+  .cfc-it__ir { font-size:1.4rem; color:#d7b5c5; }
+  .cfc-cargando { display:grid; gap:0.5rem; padding:0.3rem 0; }
+  .cfc-cargando span { height:58px; border-radius:10px; background:linear-gradient(90deg,#f7eef2 25%,#fdf6f9 50%,#f7eef2 75%);
+    background-size:200% 100%; animation:cfcBrillo 1.1s linear infinite; }
+  @keyframes cfcBrillo { to { background-position:-200% 0; } }
+  @media (max-width:600px) {
+    /* 16 px: con menos, el iPhone se acerca solo al tocar el campo. */
+    .cfi input, .cfi textarea, .cfc input { font-size:16px !important; }
+    .cfi-paso { max-width:none; }
+    .cfi-prod__img { flex-basis:60px; width:60px; height:60px; }
+  }
+  @media (max-width:340px) { .cfi-dos { grid-template-columns:1fr; } }
   .com-elegido {
     display:flex; align-items:center; justify-content:space-between; gap:0.6rem;
     margin-top:0.5rem; padding:0.55rem 0.7rem; border:1px solid var(--pink);
@@ -5685,101 +5740,231 @@ async function comAgregar(oid, orden) {
 }
 
 // ── Corregir un producto de la orden ─────────────────────────────────────
-// El producto no se escribe a mano: se escoge del catálogo de Shopify, igual
-// que al agregarlo (Ailin, 28/12). Con unidades ya recibidas no se cambia:
-// lo recibido subió al inventario de ese producto.
+// Ventana propia (Ailin, 28/12): arriba el producto con su foto y el botón
+// para cambiarlo por otro del catálogo —en otra ventana, con su buscador—, y
+// abajo lo de la compra. Con unidades ya recibidas no se cambia el producto:
+// lo recibido subió al inventario de Shopify de ese producto.
 async function comFormItem(oid, orden, item) {
   const plata = orden.moneda === 'HNL' ? 'L.' : 'US$';
-  const yaRecibido = Number(item.recibidas || 0) > 0;
+  const recibidas = Number(item.recibidas || 0);
+  const asignadas = Number(item.asignadas || 0);
+  const minimo = Math.max(1, asignadas);
+  const num = (v) => (v === null || v === undefined || v === '' ? '' : String(Number(v)));
   let elegido = null;            // el producto nuevo, si lo cambió
-  const nombreDe = (p) => esc(p.titulo) + (p.variante ? ' · ' + esc(p.variante) : '');
-  const datos = await PPForm.abrir({
+
+  const datos = await PPModal.abrir({
     titulo: 'Editar el producto',
-    ancho: 480,
-    campos: [
-      { id: 'prod', tipo: 'nota', html: '' },
-      { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas unidades', mitad: true,
-        paso: 1, min: 1, entero: true, valor: item.cantidad,
-        obligatorio: '¿Cuántas unidades se compraron?' },
-      { id: 'precio_compra', tipo: 'dinero', etiqueta: 'Precio',
-        ayuda: 'cada una', mitad: true, prefijo: plata,
-        min: 0, valor: item.precio_compra },
-      { id: 'total_linea', tipo: 'dinero', etiqueta: 'Total del renglón',
-        ayuda: 'como viene en la PO', prefijo: plata,
-        min: 0, valor: item.total_linea },
-      { id: 'nota', tipo: 'texto', etiqueta: 'Nota', ayuda: 'opcional', max: 500,
-        valor: item.nota || '' },
-      item.asignadas
-        ? { id: 'aviso', tipo: 'nota',
-            html: `Ya hay <b>${N(item.asignadas)}</b> unidades repartidas en `
-              + 'trackings: no puede quedar en menos de eso.' }
-        : null,
-    ],
+    sub: orden.correlativo ? `Orden #${orden.correlativo}${orden.tienda ? ' · ' + orden.tienda : ''}` : '',
+    ancho: 540,
+    confirmar: 'Guardar cambios',
+    cuerpo: `
+      <div class="cfi">
+        <section class="cfi-prod" id="cfi-prod"></section>
+        <section class="cfi-sec">
+          <h3 class="cfi-sec__t">La compra</h3>
+          <div class="ppform">
+            <div class="ppform__campo">
+              <span class="ppform__nm">Unidades</span>
+              <div class="cfi-paso">
+                <button type="button" class="cfi-paso__b" data-paso="-1" aria-label="Una menos">−</button>
+                <input type="number" id="cfi-cant" inputmode="numeric" step="1" min="${minimo}"
+                       value="${num(item.cantidad)}" aria-label="Unidades" />
+                <button type="button" class="cfi-paso__b" data-paso="1" aria-label="Una más">+</button>
+              </div>
+              ${asignadas ? `<span class="cfi-ayuda">${N(asignadas)} ya ${asignadas === 1 ? 'va' : 'van'}
+                en trackings: no puede quedar en menos.</span>` : ''}
+            </div>
+            <div class="cfi-dos">
+              <label class="ppform__campo">
+                <span class="ppform__nm">Precio <span class="ppform__op">(cada una)</span></span>
+                <span class="ppform__grupo"><span class="ppform__simbolo">${plata}</span>
+                  <input type="number" id="cfi-uno" inputmode="decimal" step="0.01" min="0"
+                         placeholder="0.00" value="${num(item.precio_compra)}" /></span>
+              </label>
+              <label class="ppform__campo">
+                <span class="ppform__nm">Total <span class="ppform__op">(de la PO)</span></span>
+                <span class="ppform__grupo"><span class="ppform__simbolo">${plata}</span>
+                  <input type="number" id="cfi-todo" inputmode="decimal" step="0.01" min="0"
+                         placeholder="0.00" value="${num(item.total_linea)}" /></span>
+              </label>
+            </div>
+            <p class="cfi-ayuda">Escriba el precio o el total, el que traiga la orden del proveedor: el otro se llena solo.</p>
+            <label class="ppform__campo">
+              <span class="ppform__nm">Nota <span class="ppform__op">(opcional)</span></span>
+              <textarea id="cfi-nota" maxlength="500" placeholder="Ej.: viene en otro color">${esc(item.nota || '')}</textarea>
+            </label>
+          </div>
+        </section>
+      </div>`,
     alAbrir: (caja) => {
-      comEnlazarPrecio('ppf-cantidad', 'ppf-precio_compra', 'ppf-total_linea');
-      const div = document.createElement('div');
-      div.className = 'com-form com-fi-prod';
-      div.innerHTML = `<span class="ppform__nm">Producto</span>
-        <div class="com-elegido" id="cfi-actual"></div>
-        ${yaRecibido
-          ? '<p class="com-pie">Ya se recibieron unidades: el producto ya no se cambia.</p>'
-          : `<input type="search" id="cfi-q" autocomplete="off" enterkeyhint="search"
-               placeholder="Buscar otro producto del catálogo…" />
-             <div class="com-res" id="cfi-res"></div>`}`;
-      caja.querySelector('#ppf-prod').replaceWith(div);
-      const actual = () => {
+      comEnlazarPrecio('cfi-cant', 'cfi-uno', 'cfi-todo');
+      const cant = caja.querySelector('#cfi-cant');
+      caja.querySelectorAll('[data-paso]').forEach((b) => {
+        b.onclick = () => {
+          const n = Math.max(minimo, (parseInt(cant.value, 10) || 0) + Number(b.dataset.paso));
+          cant.value = n;
+          cant.dispatchEvent(new Event('input'));
+        };
+      });
+
+      const pintar = () => {
         const p = elegido || item;
-        div.querySelector('#cfi-actual').innerHTML = comConFoto(p.imagen, nombreDe(p)
-          + (elegido ? ' <span class="com-res__bor">nuevo</span>' : ''));
+        const chips = elegido ? [
+          elegido.precio ? `<span class="cfi-chip">Se vende a ${L(elegido.precio)}</span>` : '',
+          elegido.existencia === null || elegido.existencia === undefined ? ''
+            : Number(elegido.existencia) > 0
+              ? `<span class="cfi-chip cfi-chip--ok">En stock: ${N(elegido.existencia)}</span>`
+              : '<span class="cfi-chip">Sin stock</span>',
+          elegido.borrador ? '<span class="cfi-chip cfi-chip--bor">Borrador</span>' : '',
+        ] : [
+          `<span class="cfi-chip${recibidas ? ' cfi-chip--ok' : ''}">${N(recibidas)} de ${N(item.cantidad)} recibidas</span>`,
+          item.variant_id ? '' : '<span class="cfi-chip cfi-chip--bor">Sin enlazar a Shopify</span>',
+        ];
+        caja.querySelector('#cfi-prod').innerHTML = `
+          <div class="cfi-prod__fila">
+            ${p.imagen ? `<img class="cfi-prod__img" src="${esc(p.imagen)}" alt=""
+                               onerror="this.style.visibility='hidden'" />`
+                       : '<span class="cfi-prod__img cfi-prod__img--no"></span>'}
+            <div class="cfi-prod__txt">
+              ${elegido ? '<span class="cfi-prod__nuevo">Producto nuevo</span>' : ''}
+              <b class="cfi-prod__nm">${esc(p.titulo)}</b>
+              ${p.variante ? `<span class="cfi-prod__var">${esc(p.variante)}</span>` : ''}
+              <span class="cfi-prod__chips">${chips.join('')}</span>
+            </div>
+          </div>
+          ${elegido ? `<p class="cfi-prod__antes">Antes: ${esc(item.titulo)}${
+            item.variante ? ' · ' + esc(item.variante) : ''}
+            <button type="button" class="ppform__lnk" id="cfi-deshacer">Deshacer</button></p>` : ''}
+          ${recibidas
+            ? `<p class="cfi-bloq">Ya se ${recibidas === 1 ? 'recibió 1 unidad' : `recibieron ${N(recibidas)} unidades`}:
+                 el producto ya no se puede cambiar.</p>`
+            : `<button type="button" class="cfi-cambiar" id="cfi-cambiar">
+                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                   <path d="M4 7h13l-3-3M20 17H7l3 3"/></svg>
+                 ${elegido ? 'Escoger otro' : 'Cambiar por otro producto'}</button>`}`;
+        const cambiar = caja.querySelector('#cfi-cambiar');
+        if (cambiar) {
+          cambiar.onclick = async () => {
+            const p2 = await comElegirDelCatalogo((elegido || item).variant_id);
+            if (!p2) return;
+            elegido = String(p2.variant_id) === String(item.variant_id || '') ? null : p2;
+            pintar();
+          };
+        }
+        const deshacer = caja.querySelector('#cfi-deshacer');
+        if (deshacer) deshacer.onclick = () => { elegido = null; pintar(); };
       };
-      actual();
-      const q = div.querySelector('#cfi-q');
-      if (!q) return;
-      const res = div.querySelector('#cfi-res');
-      let espera = null, lista = [];
-      q.oninput = () => {
-        clearTimeout(espera);
-        const t = q.value.trim();
-        if (t.length < 2) { res.innerHTML = ''; return; }
-        espera = setTimeout(async () => {
-          res.innerHTML = '<p class="com-pie">Buscando…</p>';
-          try { lista = (await api('/admin/compras/productos?q=' + encodeURIComponent(t))).productos || []; }
-          catch (ex) { res.innerHTML = `<p class="com-pie">${esc(ex.message)}</p>`; return; }
-          if (q.value.trim() !== t) return;
-          res.innerHTML = lista.length ? lista.map((p, i) => `
-            <button type="button" class="com-res__it" data-i="${i}">
-              <span class="com-res__nm">${comConFoto(p.imagen, nombreDe(p)
-                + (p.borrador ? '<span class="com-res__bor">borrador</span>' : ''))}</span>
-              <span class="com-res__pr">${p.precio ? L(p.precio) : ''}</span>
-            </button>`).join('')
-            : '<p class="com-pie">No se encontró nada con ese nombre.</p>';
-          res.querySelectorAll('.com-res__it').forEach((b) => {
-            b.onclick = () => {
-              const p = lista[Number(b.dataset.i)];
-              elegido = String(p.variant_id) === String(item.variant_id || '') ? null : p;
-              q.value = ''; res.innerHTML = '';
-              actual();
-            };
-          });
-        }, 350);
+      pintar();
+    },
+    alConfirmar: (caja, modal) => {
+      const cant = Number(caja.querySelector('#cfi-cant').value);
+      if (!(Number.isInteger(cant) && cant >= 1)) {
+        modal.avisar('¿Cuántas unidades se compraron?'); return false;
+      }
+      if (cant < asignadas) {
+        modal.avisar(`Ya hay ${N(asignadas)} unidades en trackings: no puede quedar en menos.`); return false;
+      }
+      const uno = caja.querySelector('#cfi-uno').value;
+      if (uno !== '' && !(Number(uno) >= 0)) { modal.avisar('Revise el precio'); return false; }
+      const salida = {
+        cantidad: cant,
+        precio_compra: uno === '' ? null : Number(uno),
+        nota: caja.querySelector('#cfi-nota').value.trim(),
       };
+      if (elegido) {
+        Object.assign(salida, {
+          variant_id: elegido.variant_id, product_id: elegido.product_id,
+          titulo: elegido.titulo, variante: elegido.variante || '', imagen: elegido.imagen || '',
+        });
+      }
+      return salida;
     },
   });
   if (!datos) return;
-  // Las dos caras de lo mismo: lo que se guarda es el precio de cada una.
-  delete datos.total_linea;
-  if (elegido) {
-    Object.assign(datos, {
-      variant_id: elegido.variant_id, product_id: elegido.product_id,
-      titulo: elegido.titulo, variante: elegido.variante || '', imagen: elegido.imagen || '',
-    });
-  }
   try {
     await api('/admin/compras/items/' + item.id,
       { method: 'PATCH', body: JSON.stringify(datos) });
     await comCargar();
     await comAbrir(oid);
   } catch (ex) { comError('No se pudo guardar', ex); }
+}
+
+// La ventana para escoger del catálogo: se abre encima de la de editar y
+// devuelve el producto que tocó (o null si volvió sin escoger).
+function comElegirDelCatalogo(actualVid) {
+  let lista = [];
+  let espera = null;
+  const IC_LUPA = `<svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>`;
+  return PPModal.abrir({
+    titulo: 'Cambiar el producto',
+    sub: 'Búsquelo en el catálogo de Shopify y tóquelo',
+    ancho: 560,
+    confirmar: null,
+    cancelar: 'Volver',
+    cuerpo: `
+      <div class="cfc">
+        <div class="bus-campo cfc-campo">${IC_LUPA}
+          <input type="search" id="cfc-q" autocomplete="off" enterkeyhint="search"
+                 placeholder="Nombre del producto…" /></div>
+        <div class="cfc-res" id="cfc-res" aria-live="polite">
+          <p class="cfc-vacio">Escriba al menos dos letras del nombre.</p></div>
+      </div>`,
+    alAbrir: (caja, modal) => {
+      const q = caja.querySelector('#cfc-q');
+      const res = caja.querySelector('#cfc-res');
+      setTimeout(() => q.focus(), 80);
+      const fila = (p, i) => {
+        const actual = String(p.variant_id) === String(actualVid || '');
+        const stock = p.existencia === null || p.existencia === undefined ? ''
+          : Number(p.existencia) > 0 ? `<span class="cfi-chip cfi-chip--ok">En stock: ${N(p.existencia)}</span>`
+          : '<span class="cfi-chip">Sin stock</span>';
+        return `
+          <button type="button" class="cfc-it${actual ? ' is-actual' : ''}" data-i="${i}">
+            ${p.imagen ? `<img class="cfc-it__img" src="${esc(p.imagen)}" alt="" loading="lazy"
+                               onerror="this.style.visibility='hidden'" />`
+                       : '<span class="cfc-it__img cfi-prod__img--no"></span>'}
+            <span class="cfc-it__txt">
+              <span class="cfc-it__nm">${esc(p.titulo)}</span>
+              ${p.variante ? `<span class="cfc-it__var">${esc(p.variante)}</span>` : ''}
+              <span class="cfi-prod__chips">
+                ${actual ? '<span class="cfi-chip cfi-chip--act">El de ahora</span>' : ''}
+                ${p.precio ? `<span class="cfi-chip">${L(p.precio)}</span>` : ''}${stock}
+                ${p.borrador ? '<span class="cfi-chip cfi-chip--bor">Borrador</span>' : ''}
+              </span>
+            </span>
+            <span class="cfc-it__ir" aria-hidden="true">›</span>
+          </button>`;
+      };
+      q.oninput = () => {
+        clearTimeout(espera);
+        const t = q.value.trim();
+        if (t.length < 2) {
+          res.innerHTML = '<p class="cfc-vacio">Escriba al menos dos letras del nombre.</p>';
+          return;
+        }
+        res.innerHTML = '<div class="cfc-cargando"><span></span><span></span><span></span></div>';
+        espera = setTimeout(async () => {
+          let r;
+          try { r = await api('/admin/compras/productos?q=' + encodeURIComponent(t)); }
+          catch (ex) { if (q.value.trim() === t) res.innerHTML = `<p class="cfc-vacio">${esc(ex.message)}</p>`; return; }
+          if (q.value.trim() !== t) return;    // ya escribió otra cosa
+          lista = r.productos || [];
+          res.innerHTML = lista.length
+            ? `<p class="cfc-n">${N(lista.length)} ${lista.length === 1 ? 'resultado' : 'resultados'}</p>`
+              + lista.map(fila).join('')
+            : `<p class="cfc-vacio">No se encontró nada con «${esc(t)}». Si es un producto
+               nuevo, créelo con «Agregar producto» en la orden.</p>`;
+        }, 300);
+      };
+      res.onclick = (e) => {
+        const b = e.target.closest('[data-i]');
+        if (b) modal.cerrar(lista[Number(b.dataset.i)]);
+      };
+    },
+  });
 }
 
 // El proveedor avisa por correo que no va a poder suplir algo: deja de contar como

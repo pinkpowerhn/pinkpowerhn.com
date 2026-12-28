@@ -91,8 +91,14 @@ window.PPModal = (function () {
       // Ojo: en burbuja, NO en captura. Lo de adentro tiene que poder quedarse
       // con la tecla: un campo que se está editando en línea cancela su edición
       // con Escape, y si la ventana escuchara primero se cerraría entera.
+      // Con una ventana encima de otra (escoger del catálogo sobre editar), solo
+      // se cierra la de arriba: la de abajo escuchó primero y se iba ella.
       const alEscape = (e) => {
-        if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); cerrar(null); }
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        const vivas = document.querySelectorAll('.ppmodal:not(.is-yendose)');
+        if (vivas[vivas.length - 1] !== fondo) return;
+        e.preventDefault();
+        cerrar(null);
       };
 
       fondo.querySelector('.ppmodal__x').addEventListener('click', () => cerrar(null));

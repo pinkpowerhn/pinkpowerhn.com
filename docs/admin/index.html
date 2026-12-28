@@ -25,10 +25,11 @@
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
 <script src="/js/ui-fecha.js?v=20261214a" defer></script>
-<script src="/js/ui-form.js?v=20261205b" defer></script>
+<script src="/js/ui-form.js?v=20261223" defer></script>
 <script src="/js/ui-segmento.js?v=20261130b" defer></script>
 <script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
 <script src="/js/ui-modal.js?v=20261228a" defer></script>
+<script src="/js/codigo-barras.js?v=20261223" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
@@ -1514,6 +1515,38 @@
   .ped-chip--pago-gris        { background:#ececf0; color:#555; }
   .ped-chip--contra           { background:#e6dcfb; color:#4b2a8a; }
   .ped-chip--mayoreo          { background:#d7eef0; color:#155e63; }
+  /* Gift cards (23/12): mismas filas y fichas que Pedidos. */
+  .gft-ic { width:46px; height:46px; flex:none; border-radius:12px; background:#fff0f6; color:var(--pink-dk);
+            display:grid; place-content:center; }
+  .gft-ic svg { width:24px; height:24px; }
+  .gft-cod { font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing:0.03em; }
+  .gft-barras { max-width:280px; margin:0.8rem 0 0.9rem; }
+  .gft-barras svg { width:100%; height:62px; display:block; }
+  .gft-mov { padding:0.65rem 0; border-top:1px solid #f6e6ee; font-size:0.86rem; }
+  .gft-mov__l1 { display:flex; justify-content:space-between; gap:0.8rem; }
+  .gft-mov__m { font-weight:700; color:#1f6b3a; white-space:nowrap; }
+  .gft-mov__m--menos { color:var(--ink); }
+  .gft-mov__l2 { font-size:0.78rem; color:var(--muted); margin-top:0.15rem; }
+  .gft-mov__l2 a, #gft-ficha .ped-dato a { color:var(--pink-dk); text-decoration:underline; }
+  .gft-mov__nota { font-size:0.8rem; margin-top:0.25rem; font-style:italic; }
+  .gft-barra-pie { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-top:0.6rem; }
+  .gft-aviso { background:#efe7fb; color:#4b2a8a; border-radius:12px; padding:0.6rem 0.85rem;
+               font-size:0.84rem; margin-top:0.7rem; }
+  .gft-aviso[hidden] { display:none; }
+  #gft-kpis { margin-bottom:0.9rem; }
+  /* En el teléfono el botón baja debajo del buscador: al lado, el buscador
+     quedaba tan angosto que no se leía qué se puede buscar. */
+  @media (max-width:560px) { .gft-busfila { flex-wrap:wrap; }
+    .gft-busfila > .btn { flex:1 1 100%; min-height:44px; justify-content:center; text-align:center; } }
+  .gft-nuevo-btn { width:100%; justify-content:center; margin-bottom:0.2rem; }
+  .gft-lotes { margin-top:0.6rem; }
+  .gft-lote { display:flex; align-items:center; gap:0.8rem; padding:0.7rem 0; border-top:1px solid #f6e6ee; }
+  .gft-lote__txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:0.1rem; font-size:0.88rem; }
+  .gft-lote__txt small { color:var(--muted); font-size:0.78rem; }
+  .gft-lote__acc { display:flex; gap:0.4rem; flex-wrap:wrap; justify-content:flex-end; }
+  .gft-lote__acc .ped-btn { padding:0.5rem 0.75rem; font-size:0.8rem; }
+  @media (max-width:560px) { .gft-lote { flex-direction:column; align-items:stretch; }
+    .gft-lote__acc { justify-content:flex-start; } }
   .ped-mas { display:block; width:100%; margin-top:0.9rem; padding:0.75rem; border-radius:12px;
              border:1.5px solid var(--linea); background:#fff8fb; color:var(--pink-dk);
              font:inherit; font-weight:600; cursor:pointer; }
@@ -2061,6 +2094,14 @@
           </svg>
           <span class="tab__txt"><b>Pedidos</b><small>Preparar y despachar</small></span>
         </button>
+        <button class="tab" data-tab="giftcards">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="8" width="18" height="13" rx="2"></rect><path d="M12 8v13M3 12h18"></path>
+            <path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8c2.5 0 5 0 5-1.2C17 4.5 13.5 5 12 8z"></path>
+          </svg>
+          <span class="tab__txt"><b>Gift cards</b><small>Tarjetas de regalo</small></span>
+        </button>
         <button class="tab" data-tab="mayoristas">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2468,6 +2509,34 @@
       <div id="ped-ficha" class="hidden"></div>
     </section>
 
+    <!-- TAB: Gift cards (23/12): las tarjetas impresas, su saldo y sus lotes. -->
+    <section class="tab-panel" data-tab="giftcards">
+      <div id="gft-lista">
+        <div class="card ped-barra">
+          <div class="ped-busfila gft-busfila">
+            <div class="bus-campo ped-buscar">
+              <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
+              <input id="gft-q" type="search" autocomplete="off"
+                     placeholder="Código, clienta, teléfono o pedido" />
+            </div>
+            <button type="button" class="btn btn--primary btn--sm" id="gft-lotes">Generar gift cards</button>
+          </div>
+          <div class="ped-filtros" id="gft-filtros" role="tablist"></div>
+          <div class="gft-barra-pie">
+            <button type="button" class="ped-msjs" id="gft-reimprimir">Volver a imprimir etiquetas</button>
+            <button type="button" class="ped-msjs" id="gft-prueba">Ver las tarjetas de prueba</button>
+          </div>
+          <p class="gft-aviso" id="gft-aviso-prueba" hidden>Está viendo las tarjetas de prueba: solo
+            sirven con la caja en modo prueba y no cuentan en nada.</p>
+        </div>
+        <div class="kpis" id="gft-kpis"></div>
+        <div class="card ped-card" id="gft-filas"></div>
+      </div>
+      <div id="gft-ficha" class="hidden"></div>
+    </section>
+
     <!-- TAB: Gastos (registrar lo que sale, y sus categorías) -->
     <section class="tab-panel" data-tab="gastos">
 
@@ -2831,10 +2900,14 @@ const PERMISOS = [
   { clave: 'gastos', etiqueta: 'Gastos', corto: 'Gastos', sub: 'Gastos del negocio' },
   { clave: 'config', etiqueta: 'Configuración y contenido de la tienda', corto: 'Configuración',
     sub: 'Ajustes y la página' },
+  // Gift cards (23/12): venderlas en la caja y administrarlas en el panel.
+  { clave: 'giftcards', etiqueta: 'Gift cards (venderlas en la caja, anularlas y bloquearlas)',
+    corto: 'Gift cards', sub: 'Vender y administrar' },
 ];
 // Qué permiso abre cada pestaña. Usuarios no es un permiso: solo la dueña.
 const PERMISO_DE_TAB = { mayoristas: 'mayoristas', catalogos: 'mayoristas', reportes: 'reportes',
-                         pedidos: 'pagos', gastos: 'gastos', compras: 'compras', general: 'config' };
+                         pedidos: 'pagos', gastos: 'gastos', compras: 'compras', general: 'config',
+                         giftcards: 'giftcards' };
 // "La primera permitida" es la primera que se VE en la barra, no la de la lista.
 const ordenTabs = () => [...document.querySelectorAll('.tabs .tab')].map((t) => t.dataset.tab);
 
@@ -3228,7 +3301,7 @@ $('ini-grid').addEventListener('click', (e) => {
 // ── Migas ──
 const NOMBRE_TAB = { inicio: 'Inicio', pedidos: 'Pedidos', mayoristas: 'Mayoristas', reportes: 'Reportes',
   gastos: 'Gastos', compras: 'Compras', catalogos: 'Catálogos', general: 'General',
-  usuarios: 'Usuarios' };
+  usuarios: 'Usuarios', giftcards: 'Gift cards' };
 const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos', cajas: 'Cajas' };
 const FICHA_COMPRAS = { ordenes: 'Orden', envios: 'Envío', cajas: 'Caja' };
 let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
@@ -3289,7 +3362,7 @@ function bordesTabs() {
 // Recargar deja a uno donde estaba, y el botón de volver del teléfono va a la
 // pantalla anterior en vez de salirse del panel.
 const TABS_VALIDAS = ['inicio', 'pedidos', 'mayoristas', 'catalogos', 'reportes', 'gastos',
-                      'compras', 'general', 'usuarios'];
+                      'compras', 'general', 'usuarios', 'giftcards'];
 let aplicandoRuta = false;
 
 const rutaPartes = () =>
@@ -3330,6 +3403,13 @@ async function aplicarRuta() {
     else { pedCerrarFicha(true); irA(['pedidos'], true); }
     return;
   }
+  if (tab === 'giftcards') {
+    // #giftcards/GC123456789012 abre la ficha de esa tarjeta.
+    gftIniciar();
+    if (vista) await gftAbrir(vista, true);
+    else { if (gftAbierta) gftCerrarFicha(true); irA(['giftcards'], true); }
+    return;
+  }
   if (tab !== 'compras') { irA([tab], true); return; }
 
   comIniciar();
@@ -3368,6 +3448,7 @@ function setTab(name, desdeRuta) {
   if (name === 'reportes') repIniciar();
   if (name === 'pedidos') { pedIniciar(); if (!desdeRuta) pedCerrarFicha(true); }
   if (name === 'gastos') gasIniciar();
+  if (name === 'giftcards') { gftIniciar(); if (!desdeRuta && gftAbierta) gftCerrarFicha(true); }
   // La primera vez, el conmutador nace aquí y la pantalla seguía con la lista
   // de Órdenes del HTML aunque el conmutador dijera Rastrear (Ailin, 28/12).
   if (name === 'compras') {
@@ -3924,6 +4005,9 @@ function repPintar(r) {
     { nombre: 'Vendido en productos', valor: r.vendido },
     { nombre: 'Cobrado por envíos', valor: r.envios, signo: '+' },
     { nombre: 'Impuestos cobrados', valor: r.impuestos, signo: '+' },
+    // Gift cards (23/12): plata adelantada, no producto; lo que se pague con
+    // ellas después ya cuenta como vendido.
+    ...(r.gift_cards > 0 ? [{ nombre: 'Gift cards vendidas', valor: r.gift_cards, signo: '+' }] : []),
     { nombre: 'Total cobrado a las clientas', valor: r.cobrado, signo: '=', fuerte: true },
   ];
   $('rep-desglose').innerHTML = partes.map((x) => `
@@ -4182,6 +4266,9 @@ function repIngresosPintar(r) {
     { lb: 'De eso, abonos', nm: L(r.abonos), pie: 'pagos parciales y de créditos' },
     { lb: 'Devuelto', nm: L(r.devuelto), pie: 'reembolsos del período' },
     { lb: 'Neto', nm: L(r.neto), pie: 'lo que entró menos lo devuelto', fuerte: true },
+    // Lo pagado con gift card no es plata nueva: ya entró cuando se vendió la tarjeta.
+    ...(r.con_gift_card > 0 ? [{ lb: 'Pagado con gift card', nm: L(r.con_gift_card),
+      pie: 'no suma: esa plata entró al vender la tarjeta' }] : []),
   ];
   PPEsqueleto.quitar('rep-ing-kpis');
   $('rep-ing-kpis').innerHTML = kpis.map((k) => `
@@ -9691,6 +9778,427 @@ document.addEventListener('visibilitychange', () => {
 $('ir-caja').addEventListener('click', (e) => {
   if (token && sesionVencida(token)) { e.preventDefault(); logout('vencida'); }
 });
+// ══ Gift cards (23/12) ═══════════════════════════════════════════════════
+// Tarjetas impresas de antemano: el panel genera los códigos por lotes (con
+// etiquetas para imprimir y la lista para la imprenta o Canva), y aquí se ve
+// cada tarjeta con su saldo y sus movimientos. Se venden y se usan en la caja.
+const GFT_ESTADO = {
+  sin_activar: ['Sin vender', 'pago-gris'], activa: ['Activa', 'pago-pagado'],
+  gastada: ['Gastada', 'preparado'], vencida: ['Vencida', 'cancelado'], bloqueada: ['Bloqueada', 'cancelado'],
+};
+const GFT_FILTROS = [{ v: 'activa', t: 'Activas' }, { v: 'sin_activar', t: 'Sin vender' },
+  { v: 'gastada', t: 'Gastadas' }, { v: 'vencida', t: 'Vencidas' }, { v: 'bloqueada', t: 'Bloqueadas' },
+  { v: '', t: 'Todas' }];
+const GFT_MOV = {
+  activacion: 'Vendida y activada', uso: 'Pagó una compra', devolucion: 'Devolución a la tarjeta',
+  anulacion: 'Venta anulada', bloqueo: 'Bloqueada', desbloqueo: 'Desbloqueada',
+  traspaso_salida: 'Saldo pasado a otra tarjeta', traspaso_entrada: 'Recibió el saldo de otra tarjeta',
+};
+const GFT_RECIBO = 'https://pinkpowerhn.com/recibo/?t=';
+// La e-gift card (28/12): la página que abre quien la recibe. En el enlace de
+// revisión, la de la revisión.
+const GFT_EGIFT = (location.pathname.startsWith('/panel-prueba/')
+  ? location.origin + '/panel-prueba' : 'https://pinkpowerhn.com') + '/egift/?t=';
+let gftArrancada = false;
+let gftFiltro = 'activa';
+let gftBuscar = '';
+let gftPrueba = false;
+let gftPagina = 0;
+let gftFilas = [];
+let gftMas = false;
+let gftN = 0;
+let gftAbierta = null;
+
+const gftChip = (e) => { const [t, c] = GFT_ESTADO[e] || [e, 'pago-gris'];
+  return `<span class="ped-chip ped-chip--${c}">${esc(t)}</span>`; };
+const gftFecha = (iso) => iso ? new Date(iso).toLocaleDateString('es-HN',
+  { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+
+function gftIniciar() {
+  if (gftArrancada) return;
+  gftArrancada = true;
+  $('gft-filtros').innerHTML = GFT_FILTROS.map((f) => `<button type="button" class="ped-filtro${
+    f.v === gftFiltro ? ' is-activo' : ''}" data-v="${f.v}">${esc(f.t)}<span class="ped-filtro__n" data-n="${
+    f.v || 'todas'}" hidden></span></button>`).join('');
+  $('gft-filtros').addEventListener('click', (e) => {
+    const b = e.target.closest('.ped-filtro');
+    if (!b || b.dataset.v === gftFiltro) return;
+    gftFiltro = b.dataset.v;
+    $('gft-filtros').querySelectorAll('.ped-filtro').forEach((x) => x.classList.toggle('is-activo', x === b));
+    gftCargar();
+  });
+  let espera = null;
+  $('gft-q').addEventListener('input', (e) => {
+    clearTimeout(espera);
+    espera = setTimeout(() => {
+      const q = e.target.value.trim();
+      if (q === gftBuscar) return;
+      gftBuscar = q;
+      gftCargar();
+    }, 400);
+  });
+  // Ailin (25/12): el botón genera de una vez; la lista de lotes queda abajo
+  // solo para volver a imprimir o bajar los códigos.
+  $('gft-lotes').addEventListener('click', gftGenerar);
+  $('gft-reimprimir').addEventListener('click', gftLotes);
+  $('gft-prueba').addEventListener('click', () => { gftPrueba = !gftPrueba; gftCargar(); });
+  $('gft-filas').addEventListener('click', (e) => {
+    if (e.target.closest('#gft-mas')) { gftCargar(true); return; }
+    if (e.target.closest('#gft-reintentar')) { gftCargar(); return; }
+    if (e.target.closest('[data-gft-lotes]')) { gftGenerar(); return; }
+    const f = e.target.closest('[data-gft]');
+    if (f) gftAbrir(f.dataset.gft);
+  });
+  gftCargar();
+}
+
+async function gftCargar(mas) {
+  const n = ++gftN;
+  gftPagina = mas ? gftPagina + 1 : 0;
+  $('gft-prueba').textContent = gftPrueba ? 'Volver a las tarjetas de verdad' : 'Ver las tarjetas de prueba';
+  $('gft-aviso-prueba').hidden = !gftPrueba;
+  if (!mas) {
+    gftFilas = [];
+    $('gft-filas').innerHTML = '<div id="gft-cargando"></div>';
+    PPEsqueleto.pintar('gft-cargando', 'lista', { filas: 5 });
+  }
+  const qs = new URLSearchParams({ pagina: String(gftPagina), prueba: gftPrueba ? 'true' : 'false' });
+  if (gftFiltro) qs.set('estado', gftFiltro);
+  if (gftBuscar) qs.set('buscar', gftBuscar);
+  try {
+    const r = await api('/admin/giftcards?' + qs);
+    if (n !== gftN) return;
+    gftFilas = gftFilas.concat(r.tarjetas || []);
+    gftMas = !!r.mas;
+    gftPintarResumen(r.resumen || {});
+    gftPintarLista();
+  } catch (ex) {
+    if (n !== gftN) return;
+    $('gft-filas').innerHTML = `<p class="ped-vacio">${esc(ex.message)}<br>
+      <button type="button" class="ped-mas" id="gft-reintentar">Intentar de nuevo</button></p>`;
+  }
+}
+
+function gftPintarResumen(s) {
+  const nada = !Object.keys(s).length;
+  $('gft-kpis').innerHTML = nada ? '' : [
+    { lb: 'Por gastar', nm: L(s.saldo_vivo), pie: 'lo que las clientas todavía tienen en tarjetas', rosa: true },
+    { lb: 'Activas', nm: N(s.activa || 0), pie: 'vendidas y con saldo' },
+    { lb: 'Sin vender', nm: N(s.sin_activar || 0), pie: 'impresas, todavía no valen nada' },
+  ].map((k) => `<div class="kpi${k.rosa ? ' kpi--rosa' : ''}"><div class="kpi__lb">${esc(k.lb)}</div>
+    <div class="kpi__nm">${esc(k.nm)}</div><div class="kpi__pie">${esc(k.pie)}</div></div>`).join('');
+  document.querySelectorAll('#gft-filtros [data-n]').forEach((e) => {
+    const v = e.dataset.n === 'todas' ? null : Number(s[e.dataset.n]) || 0;
+    e.textContent = v > 999 ? '999+' : String(v);
+    e.hidden = v === null || !v;
+  });
+}
+
+function gftPintarLista() {
+  const caja = $('gft-filas');
+  if (!gftFilas.length) {
+    const nadaAun = !gftBuscar && gftFiltro === 'activa';
+    caja.innerHTML = `<p class="ped-vacio">${gftBuscar ? 'No se encontró ninguna gift card con eso.'
+      : nadaAun ? 'Todavía no se ha vendido ninguna gift card. Se venden en la caja, escaneando la tarjeta.'
+      : 'No hay gift cards aquí.'}</p>${nadaAun && !gftPrueba
+      ? '<button type="button" class="ped-msjs ped-vacio__todos" data-gft-lotes>Generar gift cards</button>' : ''}`;
+    return;
+  }
+  caja.innerHTML = gftFilas.map((t) => {
+    const vendida = t.estado !== 'sin_activar';
+    return `<button type="button" class="ped-fila gft-fila" data-gft="${esc(t.codigo)}">
+      <span class="gft-ic" aria-hidden="true">${GFT_IC}</span>
+      <span class="ped-fila__txt">
+        <span class="ped-fila__l1"><b class="gft-cod">${esc(t.bonito)}</b>
+          <span class="ped-fila__total">${vendida ? L(t.saldo) : ''}</span></span>
+        <span class="ped-fila__chips">${gftChip(t.estado)}</span>
+        ${vendida ? `<span class="ped-fila__meta">${esc(t.cliente || 'Sin nombre')}<i>·</i>de ${L(t.monto)}${
+          t.vence_en ? `<i>·</i>vence ${esc(gftFecha(t.vence_en))}` : ''}</span>` : `<span class="ped-fila__meta">Lote ${esc(t.lote)}</span>`}
+      </span></button>`;
+  }).join('') + (gftMas ? '<button type="button" class="ped-mas" id="gft-mas">Ver más</button>' : '');
+}
+
+const GFT_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+  stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"></rect>
+  <path d="M12 8v13M3 12h18"></path><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8c2.5 0 5 0 5-1.2C17 4.5 13.5 5 12 8z"></path></svg>`;
+
+async function gftAbrir(codigo, desdeRuta) {
+  gftAbierta = codigo;
+  $('gft-lista').classList.add('hidden');
+  const ficha = $('gft-ficha');
+  ficha.classList.remove('hidden');
+  ficha.innerHTML = '<div class="card ped-cab"><div id="gft-f-carga"></div></div>';
+  PPEsqueleto.pintar('gft-f-carga', 'lista', { filas: 3 });
+  if (!desdeRuta) irA(['giftcards', codigo]);
+  window.scrollTo(0, 0);
+  try {
+    const d = await api('/admin/giftcards/' + encodeURIComponent(codigo));
+    if (gftAbierta !== codigo) return;
+    gftPintarFicha(d);
+  } catch (ex) {
+    ficha.innerHTML = `<button class="com-volver" type="button" data-gf="volver">← Todas las gift cards</button>
+      <div class="card"><p class="ped-vacio">${esc(ex.message)}</p></div>`;
+    ficha.onclick = (e) => { if (e.target.closest('[data-gf="volver"]')) gftCerrarFicha(); };
+  }
+}
+
+function gftCerrarFicha(desdeRuta) {
+  gftAbierta = null;
+  $('gft-ficha').classList.add('hidden');
+  $('gft-lista').classList.remove('hidden');
+  if (!desdeRuta) irA(['giftcards']);
+  if (gftArrancada) gftCargar();
+}
+
+function gftPintarFicha(d) {
+  const ficha = $('gft-ficha');
+  const dato = (t, v, ancho) => v ? `<div class="ped-dato${ancho ? ' ped-dato--ancho' : ''}"><span>${esc(t)}</span><b>${v}</b></div>` : '';
+  const vendida = d.estado !== 'sin_activar';
+  const acciones = [];
+  if (d.estado === 'activa' || d.estado === 'gastada' || d.estado === 'vencida') {
+    // A una vencida ya no se le devuelve saldo: el servidor tampoco lo deja.
+    if (d.estado !== 'vencida') acciones.push(['abonar', 'Devolver saldo a la tarjeta']);
+    if (d.estado !== 'gastada') acciones.push(['bloquear', 'Bloquear (perdida o robada)']);
+    if (!d.movimientos.some((m) => ['uso', 'traspaso_entrada', 'devolucion'].includes(m.tipo))) {
+      acciones.push(['anular', 'Anular la venta']);
+    }
+  }
+  if (d.estado === 'bloqueada' && d.saldo > 0) {
+    acciones.push(['traspasar', 'Pasar el saldo a otra tarjeta', true]);
+    acciones.push(['desbloquear', 'Desbloquear']);
+  }
+  const movs = d.movimientos.slice().reverse().map((m) => `
+    <div class="gft-mov">
+      <div class="gft-mov__l1"><b>${esc(GFT_MOV[m.tipo] || m.tipo)}</b>
+        ${m.monto ? `<span class="gft-mov__m${m.monto < 0 ? ' gft-mov__m--menos' : ''}">${m.monto < 0 ? '− ' : '+ '}${L(Math.abs(m.monto))}</span>` : ''}</div>
+      <div class="gft-mov__l2">${esc(pedDia(m.fecha))}, ${esc(pedHora(m.fecha))}${m.quien ? ` · ${esc(m.quien)}` : ''}
+        · le quedó ${L(m.saldo)}${m.reservado ? ' · <i>cobrándose</i>' : ''}</div>
+      ${m.pedido || m.recibo ? `<div class="gft-mov__l2">${m.pedido && m.order_id
+        ? `<a href="#pedidos/${esc(m.order_id)}">Pedido ${esc(m.pedido)}</a>` : esc(m.pedido)}${
+        m.recibo ? ` · <a href="${GFT_RECIBO}${encodeURIComponent(m.recibo)}" target="_blank" rel="noopener">Ver recibo</a>` : ''}</div>` : ''}
+      ${m.nota ? `<div class="gft-mov__nota">${esc(m.nota)}</div>` : ''}
+    </div>`).join('');
+  ficha.innerHTML = `
+    <button class="com-volver" type="button" data-gf="volver">← Todas las gift cards</button>
+    <div class="card ped-cab">
+      <div class="ped-cab__l1"><h2 class="gft-cod">${esc(d.bonito)}</h2>
+        ${vendida ? `<span class="ped-cab__total">${L(d.saldo)}</span>` : ''}</div>
+      <div class="ped-fila__chips">${gftChip(d.estado)}${d.digital ? '<span class="ped-chip">📲 Digital</span>' : ''}${d.prueba ? '<span class="ped-chip ped-chip--contra">De prueba</span>' : ''}</div>
+      <div class="gft-barras">${CodigoBarras.svg(d.codigo, { alto: 46 })}</div>
+      ${vendida ? `<div class="ped-datos">
+        ${dato('Se vendió por', L(d.monto))}
+        ${dato('Le queda', L(d.saldo))}
+        ${dato('Clienta', esc(d.cliente))}
+        ${dato('Teléfono', esc(d.telefono))}
+        ${dato('Vendida el', esc(gftFecha(d.activada_en)))}
+        ${dato('Vence el', esc(gftFecha(d.vence_en)))}
+        ${dato('Pedido', d.pedido && d.order_id ? `<a href="#pedidos/${esc(d.order_id)}">${esc(d.pedido)}</a>` : esc(d.pedido))}
+        ${dato('Para', esc(d.para))}
+        ${dato('De', esc(d.de))}
+        ${dato('Mensaje', esc(d.mensaje), true)}
+      </div>
+      ${d.digital && d.enlace ? `<div class="ped-acciones">
+        <a class="ped-btn ped-btn--ppal" href="${GFT_EGIFT}${encodeURIComponent(d.enlace)}" target="_blank" rel="noopener">Ver la gift card digital</a>
+        <button type="button" class="ped-btn" data-gf="copiar-egift">Copiar el enlace para mandarlo</button></div>` : ''}` : `<p class="ped-nota">Sin vender: todavía no vale nada. Se activa al venderla en la caja, escaneándola y poniéndole el monto.</p>`}
+      ${acciones.length ? `<div class="ped-acciones">${acciones.map(([a, t, ppal]) =>
+        `<button type="button" class="ped-btn${ppal ? ' ped-btn--ppal' : ''}" data-gf="${a}">${esc(t)}</button>`).join('')}</div>` : ''}
+    </div>
+    ${movs ? `<div class="card ped-bloque"><div class="ped-bloque__cab"><b>Movimientos</b></div>${movs}</div>` : ''}`;
+  ficha.onclick = (e) => {
+    const b = e.target.closest('[data-gf]');
+    if (!b) return;
+    if (b.dataset.gf === 'volver') gftCerrarFicha();
+    else if (b.dataset.gf === 'copiar-egift') {
+      navigator.clipboard.writeText(GFT_EGIFT + encodeURIComponent(d.enlace))
+        .then(() => Toast.fire({ icon: 'success', title: 'Enlace copiado' })).catch(() => {});
+    } else gftAccion(d, b.dataset.gf);
+  };
+}
+
+// Las acciones de la ficha, con el formulario del panel (PPForm): en el
+// teléfono sale como hoja desde abajo y los campos miden lo mismo que en todo
+// el panel. El servidor guarda con la ventana abierta: si dice que no, el aviso
+// sale ahí mismo y no se pierde lo escrito.
+const GFT_NOTA = (ph) => ({ id: 'nota', tipo: 'texto', etiqueta: 'Nota', ayuda: 'opcional',
+  max: 300, placeholder: ph });
+
+function gftConfigAccion(d, accion) {
+  const m = d.mascara;
+  return {
+    bloquear: { titulo: `Bloquear ${m}`, confirmar: 'Bloquear', peligro: true, listo: 'Bloqueada',
+      sub: 'Nadie podrá pagar con ella. Si la clienta tiene su recibo, después puede pasar el saldo a una tarjeta nueva.',
+      campos: [GFT_NOTA('La perdió el 23/12')] },
+    anular: { titulo: `Anular la venta de ${m}`, confirmar: 'Anular la venta', peligro: true, listo: 'Venta anulada',
+      sub: 'Vuelve a quedar sin vender y sin saldo, lista para venderse otra vez. El dinero se le devuelve a la clienta desde el pedido en Shopify (reembolso).',
+      campos: [GFT_NOTA('Se activó con el monto equivocado')] },
+    desbloquear: { titulo: `Desbloquear ${m}`, confirmar: 'Desbloquear', listo: 'Desbloqueada',
+      sub: `Vuelve a quedar activa con sus ${L(d.saldo)}.`, campos: [] },
+    abonar: { titulo: `Devolver saldo a ${m}`, confirmar: 'Devolver a la tarjeta', listo: 'Saldo devuelto',
+      sub: 'Para cuando devuelven algo que se pagó con esta gift card: la plata vuelve a la tarjeta, no en efectivo.',
+      campos: [
+        { id: 'monto', tipo: 'dinero', etiqueta: 'Monto', mitad: true, min: 1,
+          obligatorio: 'Escriba cuánto se devuelve' },
+        { id: 'pedido', tipo: 'texto', etiqueta: 'Pedido', ayuda: 'opcional', mitad: true,
+          max: 20, placeholder: '#2580' },
+        GFT_NOTA('Devolvió un splash')] },
+    traspasar: { titulo: `Pasar el saldo de ${m}`, confirmar: `Pasar ${L(d.saldo)}`,
+      sub: 'Escanee o escriba el código de una tarjeta nueva, sin vender. Queda con el mismo saldo, la misma clienta y la misma fecha de vencimiento.',
+      campos: [
+        { id: 'destino', tipo: 'texto', etiqueta: 'Código de la tarjeta nueva', max: 30,
+          placeholder: 'GC 0000 0000 0000', obligatorio: 'Falta el código de la tarjeta nueva' },
+        GFT_NOTA('Trajo su recibo')] },
+  }[accion];
+}
+
+async function gftAccion(d, accion) {
+  const conf = gftConfigAccion(d, accion);
+  if (!conf) return;
+  const r = await PPForm.abrir({
+    titulo: conf.titulo, sub: conf.sub, confirmar: conf.confirmar, peligro: !!conf.peligro,
+    ancho: 480, campos: conf.campos,
+    alGuardar: (v) => api(`/admin/giftcards/${encodeURIComponent(d.codigo)}/${accion}`,
+      { method: 'POST', body: JSON.stringify(v) }),
+  });
+  if (!r) return;
+  Toast.fire({ icon: 'success', title: conf.listo || `Saldo pasado a ${r.mascara}` });
+  if (accion === 'traspasar') gftAbrir(r.codigo);
+  else gftPintarFicha(r);
+}
+
+// ── Lotes: generar códigos, imprimir etiquetas y bajar la lista ──
+async function gftLotes() {
+  let datos;
+  try { datos = await api('/admin/giftcards/lotes'); }
+  catch (ex) { Toast.fire({ icon: 'error', title: ex.message }); return; }
+  const filas = (datos.lotes || []).map((l) => `
+    <div class="gft-lote">
+      <div class="gft-lote__txt"><b>Lote ${esc(l.id)}${l.prueba ? ' · de prueba' : ''}</b>
+        <small>${esc(gftFecha(l.creado_en))} · ${N(l.cantidad)} tarjetas · ${N(l.sin_activar)} sin vender${
+          l.nota ? ' · ' + esc(l.nota) : ''}</small></div>
+      <div class="gft-lote__acc">
+        <button type="button" class="ped-btn" data-lote="${l.id}" data-hacer="etiquetas">Etiquetas</button>
+        <button type="button" class="ped-btn" data-lote="${l.id}" data-hacer="csv">Lista (Excel)</button>
+      </div>
+    </div>`).join('');
+  let siguiente = null;
+  await PPModal.abrir({
+    titulo: 'Volver a imprimir etiquetas', ancho: 620, confirmar: null, cancelar: 'Cerrar',
+    cuerpo: `
+      <p class="ped-nota">Los lotes que ya se generaron. Cada código es al azar y no vale nada hasta que se vende en la caja.</p>
+      <div class="gft-lotes">${filas || '<p class="ped-vacio">Todavía no hay lotes.</p>'}</div>`,
+    alAbrir: (caja, api2) => {
+      caja.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-hacer]');
+        if (!b) return;
+        // Una ventana encima de otra no se ve bien en el teléfono: se cierra
+        // esta, se abre la siguiente y al terminar se vuelve a la lista.
+        siguiente = { hacer: b.dataset.hacer, lote: Number(b.dataset.lote) };
+        api2.cerrar(true);
+      });
+    },
+  });
+  if (!siguiente) return;
+  if (siguiente.hacer === 'etiquetas') gftEtiquetas(siguiente.lote);
+  else gftCsv(siguiente.lote);
+}
+
+// Generar y, sin más pasos, imprimir las etiquetas del lote nuevo.
+async function gftGenerar() {
+  let maximo = 500;
+  try { maximo = (await api('/admin/giftcards/lotes')).maximo || maximo; } catch (_) { /* va con 500 */ }
+  const lote = await gftNuevoLote(maximo);
+  if (lote) gftEtiquetas(lote);
+}
+
+async function gftNuevoLote(maximo) {
+  const r = await PPForm.abrir({
+    titulo: 'Generar gift cards', confirmar: 'Generar e imprimir', ancho: 480,
+    campos: [
+      { id: 'cantidad', tipo: 'numero', etiqueta: 'Cuántas tarjetas', mitad: true, valor: 50,
+        min: 1, paso: 1, entero: true, max: maximo, obligatorio: 'Ponga cuántas tarjetas' },
+      { id: 'nota', tipo: 'texto', etiqueta: 'Nota', ayuda: 'opcional', mitad: true, max: 200,
+        placeholder: 'Día de la Madre' },
+      { id: 'prueba', tipo: 'si-no', etiqueta: 'De prueba: solo sirven con la caja en modo prueba' },
+    ],
+    validar: (v) => (v.cantidad > maximo ? `Un lote va de 1 a ${maximo} tarjetas` : null),
+    alGuardar: async (v) => {
+      const hecho = await api('/admin/giftcards/lotes', { method: 'POST', body: JSON.stringify(v) });
+      return { ...v, id: hecho.id };
+    },
+  });
+  if (!r) return null;
+  Toast.fire({ icon: 'success', title: `${N(r.cantidad)} gift cards generadas` });
+  gftCargar();
+  return r.id;
+}
+
+async function gftCodigos(lote) {
+  return (await api(`/admin/giftcards/lotes/${lote}/codigos`)).codigos || [];
+}
+
+// La lista para la imprenta o para Canva (creación masiva): una fila por código.
+async function gftCsv(lote) {
+  try {
+    const cs = await gftCodigos(lote);
+    const csv = '﻿codigo,codigo_legible\n' + cs.map((c) => `${c.codigo},${c.bonito}`).join('\n') + '\n';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = `gift-cards-lote-${lote}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (ex) { Toast.fire({ icon: 'error', title: ex.message }); }
+}
+
+// Etiquetas para pegar detrás de cada tarjeta. Dos tamaños: hoja carta de 30
+// etiquetas (2⅝" × 1", las más comunes en librerías) o rollo de 50 × 25 mm.
+async function gftEtiquetas(lote) {
+  const formato = await PPForm.abrir({
+    titulo: 'Imprimir etiquetas', confirmar: 'Imprimir', ancho: 460,
+    campos: [
+      { id: 'tipo', tipo: 'select', etiqueta: 'Papel', valor: 'carta', opciones: [
+        { v: 'carta', t: 'Hoja carta · 30 etiquetas de 2⅝" × 1"' },
+        { v: 'rollo', t: 'Rollo · una etiqueta de 50 × 25 mm' }] },
+      { id: 'n', tipo: 'numero', etiqueta: 'Solo las primeras', ayuda: 'opcional, para la prueba',
+        min: 1, paso: 1, entero: true, placeholder: 'Todas' },
+    ],
+  });
+  if (!formato) return;
+  // La ventana se abre ya, con el toque: si se abre después de pedir los
+  // códigos, el navegador la bloquea como ventana emergente.
+  const w = window.open('', '_blank');
+  if (!w) { Toast.fire({ icon: 'error', title: 'El navegador bloqueó la ventana de impresión' }); return; }
+  w.document.write('<p style="font-family:sans-serif">Preparando las etiquetas…</p>');
+  try {
+    let cs = await gftCodigos(lote);
+    if (formato.n) cs = cs.slice(0, formato.n);
+    const carta = formato.tipo === 'carta';
+    const etiqueta = (c) => `<div class="et"><div class="tt">Pink Power · Gift card</div>
+      <div class="bc">${CodigoBarras.svg(c.codigo, { alto: 40, margen: 10 })}</div><div class="cd">${esc(c.bonito)}</div></div>`;
+    w.document.open();
+    w.document.write(`<!doctype html><html><meta charset="utf-8"><title>Etiquetas lote ${lote}</title>
+      <style>
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:Arial, sans-serif; color:#000; }
+        ${carta ? `@page { size:letter; margin:0.5in 0.19in; }
+        .hoja { display:grid; grid-template-columns:repeat(3, 2.625in); column-gap:0.125in; grid-auto-rows:1in; }
+        .et { width:2.625in; height:1in; padding:0.06in 0.14in; }`
+        : `@page { size:50mm 25mm; margin:0; }
+        .et { width:50mm; height:25mm; padding:1.2mm 2.5mm; page-break-after:always; break-after:page; }`}
+        .et { display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+        .tt { font-size:7pt; font-weight:bold; letter-spacing:0.02em; }
+        .bc { width:100%; height:58%; margin:1px 0; }
+        .bc svg { width:100%; height:100%; display:block; }
+        .cd { font-family:monospace; font-size:8.5pt; letter-spacing:0.05em; }
+      </style><div class="hoja">${cs.map(etiqueta).join('')}</div>
+      <script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };<\/script>
+      </html>`);
+    w.document.close();
+  } catch (ex) {
+    w.close();
+    Toast.fire({ icon: 'error', title: ex.message });
+  }
+}
+
 if (token) {
   arrancarPanel();
 } else {

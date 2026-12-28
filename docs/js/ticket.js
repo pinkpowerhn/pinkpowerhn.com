@@ -10,7 +10,7 @@
 const L = (n) => 'L. ' + (Number(n) || 0).toLocaleString('es-HN', {
   minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-const PAGOS = { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia',
+const PAGOS = { 'gift card': 'Gift card', efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia',
                 credito: 'Crédito', contraentrega: 'Contraentrega' };
 
 function fecha(iso) {
@@ -37,10 +37,25 @@ function estadoDePago(r) {
 function filasDePago(r) {
   if (r.pagos && r.pagos.length > 1) return r.pagos;
   if (estadoDePago(r) !== 'pagado') return [];
-  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' })[r.pago]
+  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia',
+                  'gift card': 'Gift card' })[r.pago]
     || (!r.pago && r.banco ? 'Transferencia' : '');
-  if (!forma) return [];
-  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Number(r.total) || 0 }];
+  if (!forma || r.pago === 'gift card') return [];   // lo de la gift card va en sus filas
+  // Lo pagado con gift card no entró por esta forma (Ailin, 25/12).
+  const gift = (r.giftcard_pagos || []).reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Math.max(0, (Number(r.total) || 0) - gift) }];
+}
+
+// Gift cards (23/12): las vendidas en esta compra, con su vencimiento, y con
+// cada tarjeta que pagó, cuánto pagó y lo que le queda.
+function filasGift(r) {
+  const filas = [];
+  for (const g of (r.giftcard_pagos || [])) {
+    filas.push({ forma: `Pagado con gift card ${g.codigo}`, monto: Number(g.monto) || 0 });
+    filas.push({ forma: `Saldo disponible ${g.codigo}`, monto: Number(g.saldo) || 0 });
+  }
+  for (const g of (r.giftcards || [])) filas.push({ forma: `Gift card ${g.codigo} vence`, texto: g.vence || '' });
+  return filas;
 }
 
 function textoDePago(r) {
@@ -214,6 +229,7 @@ export async function dibujarTicket(r) {
   if (r.recibido) fila('Recibido', L(r.recibido), 17, 500, 23);
   if (r.cambio) fila('Cambio', L(r.cambio), 17, 500, 23);
   for (const p of filasDePago(r)) fila(p.forma, L(p.monto), 17, 500, 23);
+  for (const p of filasGift(r)) fila(p.forma, p.texto !== undefined ? p.texto : L(p.monto), 17, 500, 23);
   if (r.pendiente > 0) {
     fila('Abonado', L(Math.max(0, (Number(r.total) || 0) - Number(r.pendiente))), 17, 500, 23);
     fila('PENDIENTE', L(r.pendiente), 19, 700, 27);

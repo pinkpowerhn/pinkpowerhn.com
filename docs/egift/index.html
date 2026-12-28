@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Tu gift card · Pink Power</title>
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- La e-gift card (28/12): quien la recibe abre este enlace desde WhatsApp.
+     La tarjeta se dibuja aquí con el diseño de Ailin (img/egift-fondo.png, de su
+     Canva) y se baja en PDF o imagen. El código de barras es el mismo Code 128
+     de las impresas: la pistola de la caja lo lee del teléfono o del papel. -->
+<style>
+  :root { --pink:#e8437a; --pink-dk:#c01f6b; --ink:#3a1424; --muted:#9a7385; --linea:#f0d6e2; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Montserrat, system-ui, sans-serif; color:var(--ink);
+         background:linear-gradient(180deg,#fff0f6 0%,#fff 60%); min-height:100vh; }
+  main { max-width:760px; margin:0 auto; padding:1.2rem 1rem 2.5rem; }
+  .logo { display:block; height:44px; margin:0.2rem auto 1rem; }
+  .hola { text-align:center; margin:0 0 1rem; }
+  .hola h1 { margin:0; font-size:1.35rem; line-height:1.3; }
+  .hola p { margin:0.35rem 0 0; color:var(--muted); font-size:0.95rem; }
+  .tarjeta { position:relative; border-radius:16px; overflow:hidden;
+             box-shadow:0 22px 50px -24px rgba(160,30,90,0.55); background:#fde7f0; aspect-ratio:1679/1191; }
+  .tarjeta canvas, .tarjeta img { display:block; width:100%; height:auto; }
+  .acciones { display:grid; gap:0.6rem; margin:1.2rem 0 0; }
+  .fila { display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; }
+  .btn { display:flex; align-items:center; justify-content:center; gap:0.45rem; min-height:50px; padding:0.6rem 1rem;
+         border-radius:13px; border:1.5px solid var(--linea); background:#fff; color:var(--ink);
+         font:inherit; font-weight:700; font-size:0.95rem; cursor:pointer; text-decoration:none; }
+  .btn:hover { border-color:var(--pink); color:var(--pink-dk); }
+  .btn--pink { background:var(--pink); border-color:var(--pink); color:#fff; }
+  .btn--pink:hover { background:var(--pink-dk); color:#fff; }
+  .btn:disabled { opacity:0.6; cursor:wait; }
+  .btn svg { width:19px; height:19px; }
+  .codigo-grande { margin:0.8rem 0 0; padding:1rem 0.8rem 0.8rem; background:#fff; border-radius:14px;
+                   border:1px solid var(--linea); text-align:center; }
+  .codigo-grande svg { display:block; width:100%; height:120px; }
+  .codigo-grande b { display:block; margin-top:0.5rem; font-size:1.05rem; letter-spacing:0.08em; }
+  .codigo-grande small { display:block; margin-top:0.2rem; color:var(--muted); font-size:0.8rem; }
+  .como { margin:1.4rem 0 0; padding:1rem 1.1rem; background:#fff; border:1px solid var(--linea); border-radius:14px; font-size:0.9rem; line-height:1.55; }
+  .como h2 { margin:0 0 0.4rem; font-size:0.95rem; }
+  .como p { margin:0.3rem 0; }
+  .como a { color:var(--pink-dk); }
+  .aviso { margin:0 0 1rem; padding:0.75rem 0.9rem; border-radius:12px; background:#fff4e0; color:#8a5a00; font-size:0.9rem; text-align:center; }
+  .vacio { text-align:center; padding:3rem 1rem; color:var(--muted); }
+  .cargando { aspect-ratio:1679/1191; border-radius:16px;
+              background:linear-gradient(90deg,#fbe6ef 25%,#fff3f8 50%,#fbe6ef 75%); background-size:200% 100%;
+              animation:brillo 1.2s linear infinite; }
+  @keyframes brillo { to { background-position:-200% 0; } }
+  @media (max-width:420px) { .fila { grid-template-columns:1fr; } .hola h1 { font-size:1.15rem; } }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="../img/logo.png" alt="Pink Power" />
+  <div id="app"><div class="cargando"></div></div>
+</main>
+<script src="../js/codigo-barras.js"></script>
+<script>
+(function () {
+  'use strict';
+  const API = 'https://api.pinkpowerhn.com';
+  const FONDO = '../img/egift-fondo.png?v=2';
+  // El diseño mide 419.53 × 297.64 puntos (su PDF de Canva); el fondo está
+  // a 288 dpi, así que un punto son 4 píxeles. Las posiciones salen del PDF.
+  const PT_W = 419.53, PT_H = 297.64;
+  const ROSA = '#eb4a9a', TINTA = '#3a1424';
+  const app = document.getElementById('app');
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const lempiras = (n) => Number(n || 0).toLocaleString('en-US',
+    { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+  const token = new URLSearchParams(location.search).get('t') || '';
+  let tarjeta = null, lienzo = null;
+
+  function vacio(texto) { app.innerHTML = `<p class="vacio">${texto}</p>`; }
+
+  async function cargar() {
+    if (!token) { vacio('Este enlace no está completo. Pídele a quien te la regaló que te lo mande otra vez.'); return; }
+    try {
+      const r = await fetch(`${API}/egift/${encodeURIComponent(token)}`);
+      if (r.status === 404) { vacio('No encontramos esta gift card. Revisa que el enlace esté completo.'); return; }
+      if (!r.ok) throw new Error();
+      tarjeta = await r.json();
+    } catch (_) {
+      vacio('No se pudo cargar la gift card. Revisa tu conexión y vuelve a abrir el enlace.');
+      return;
+    }
+    const [img] = await Promise.all([
+      new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = FONDO; }),
+      document.fonts ? Promise.all(['400 40px "DM Sans"', '500 40px "DM Sans"', '700 40px "DM Sans"']
+        .map((f) => document.fonts.load(f))).catch(() => {}) : null,
+    ]);
+    lienzo = dibujar(img, tarjeta);
+    pintar();
+  }
+
+  // ── La tarjeta ──────────────────────────────────────────────────────────
+  function dibujar(img, t) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext('2d');
+    const S = c.width / PT_W;
+    x.drawImage(img, 0, 0);
+    x.scale(S, S);
+    x.textBaseline = 'alphabetic';
+
+    // Un texto que se achica hasta caber en su espacio.
+    const texto = (s, px, py, ancho, tam, peso, color, minimo) => {
+      let t2 = tam;
+      x.font = `${peso} ${t2}px "DM Sans", Montserrat, sans-serif`;
+      while (x.measureText(s).width > ancho && t2 > (minimo || 5)) {
+        t2 -= 0.25; x.font = `${peso} ${t2}px "DM Sans", Montserrat, sans-serif`;
+      }
+      x.fillStyle = color;
+      x.fillText(s, px, py);
+    };
+
+    texto(t.bonito || t.codigo, 331, 30.6, 64, 9.5, 700, ROSA, 6);         // # GC 1234 5678 9012
+    texto(lempiras(t.monto), 306, 72.5, 90, 33, 700, ROSA, 14);           // L. 1,500
+    texto(t.vence || '', 339, 86.2, 54, 8.6, 500, ROSA);                  // válido hasta
+    texto(t.para || '', 72, 146.6, 112, 10.5, 500, TINTA, 7);             // para
+    texto(t.de || '', 72, 170.6, 112, 10.5, 500, TINTA, 7);               // de
+
+    // El mensaje en el recuadro blanco de la izquierda y el código de barras en
+    // el de la esquina de abajo a la derecha (diseño corregido de Ailin, 28/12).
+    const msj = (t.mensaje || '').trim();
+    if (msj) mensaje(x, msj, 27, 185.2, 203, 31.6);
+    barras(x, t.codigo, 283.5, 260.5, 117, 26);
+
+    if (t.prueba) sello(x, 'PRUEBA');
+    else if (t.estado && t.estado !== 'activa') {
+      sello(x, { gastada: 'SIN SALDO', vencida: 'VENCIDA', bloqueada: 'BLOQUEADA', sin_activar: 'ANULADA' }[t.estado] || 'NO VÁLIDA');
+    }
+    return c;
+  }
+
+  function mensaje(x, s, px, py, ancho, alto) {
+    for (let tam = 8.5; tam >= 6; tam -= 0.5) {
+      x.font = `500 ${tam}px "DM Sans", Montserrat, sans-serif`;
+      const lineas = partir(x, s, ancho);
+      const lh = tam * 1.22;
+      if (lineas.length * lh <= alto - 4 || tam <= 6) {
+        const visibles = lineas.slice(0, Math.floor((alto - 4) / lh));
+        if (visibles.length < lineas.length) {
+          let u = visibles[visibles.length - 1];
+          while (u && x.measureText(u + '…').width > ancho) u = u.slice(0, -1);
+          visibles[visibles.length - 1] = u + '…';
+        }
+        x.fillStyle = TINTA;
+        const y0 = py + (alto - visibles.length * lh) / 2 + tam * 0.9;
+        visibles.forEach((l, i) => x.fillText(l, px, y0 + i * lh));
+        return;
+      }
+    }
+  }
+
+  function partir(x, s, ancho) {
+    const lineas = [];
+    let actual = '';
+    s.split(/\s+/).forEach((p) => {
+      const prueba = actual ? actual + ' ' + p : p;
+      if (x.measureText(prueba).width <= ancho || !actual) actual = prueba;
+      else { lineas.push(actual); actual = p; }
+    });
+    if (actual) lineas.push(actual);
+    return lineas;
+  }
+
+  function barras(x, codigo, px, py, ancho, alto) {
+    const w = window.CodigoBarras.anchos(codigo);
+    const modulos = w.reduce((a, b) => a + b, 0);
+    const m = ancho / modulos;
+    x.fillStyle = '#000';
+    let pos = px;
+    w.forEach((a, i) => { if (i % 2 === 0) x.fillRect(pos, py, a * m, alto); pos += a * m; });
+  }
+
+  function sello(x, s) {
+    x.save();
+    x.translate(PT_W / 2, PT_H / 2);
+    x.rotate(-0.32);
+    x.font = '700 54px "DM Sans", Montserrat, sans-serif';
+    x.textAlign = 'center';
+    x.fillStyle = 'rgba(192,31,107,0.22)';
+    x.fillText(s, 0, 18);
+    x.restore();
+  }
+
+  // ── La página ───────────────────────────────────────────────────────────
+  function pintar() {
+    const t = tarjeta;
+    const activa = t.estado === 'activa';
+    const IC_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+    const IC_COMP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>';
+    app.innerHTML = `
+      ${!activa && !t.prueba ? `<p class="aviso">${{ gastada: 'Esta gift card ya se usó completa.',
+        vencida: `Esta gift card venció el ${esc(t.vence)}.`, bloqueada: 'Esta gift card está bloqueada. Escríbenos si tienes dudas.' }[t.estado]
+        || 'Esta gift card ya no es válida.'}</p>` : ''}
+      <div class="hola">
+        <h1>${t.para ? `${esc(t.para)}, ¡tienes` : '¡Tienes'} una gift card de L. ${esc(lempiras(t.monto))}! 🎁</h1>
+        ${t.de ? `<p>De parte de ${esc(t.de)}</p>` : ''}
+      </div>
+      <div class="tarjeta" id="tarjeta"></div>
+      <div class="acciones">
+        ${activa || t.prueba ? `<button class="btn" id="ver-codigo" type="button" aria-expanded="false">▦ Mostrar el código para pagar</button>
+        <div class="codigo-grande" id="codigo-grande" hidden>
+          ${window.CodigoBarras.svg(t.codigo, { alto: 60 })}
+          <b>${esc(t.bonito || t.codigo)}</b>
+          <small>Sube el brillo de la pantalla para que lo lean más fácil.</small>
+        </div>` : ''}
+        <button class="btn btn--pink" id="pdf" type="button">${IC_BAJAR} Descargar en PDF</button>
+        <div class="fila">
+          <button class="btn" id="png" type="button">${IC_BAJAR} Guardar como imagen</button>
+          <button class="btn" id="compartir" type="button" hidden>${IC_COMP} Compartir</button>
+        </div>
+      </div>
+      <div class="como">
+        <h2>¿Cómo la uso?</h2>
+        <p><b>En la tienda:</b> preséntala en tu teléfono o impresa y la escaneamos al pagar.</p>
+        <p><b>En línea:</b> haz tu pedido en <a href="https://pinkpowerhn.com" target="_blank" rel="noopener">pinkpowerhn.com</a>
+          y, al momento de pagar, envíanos el PDF de tu gift card por WhatsApp.</p>
+        <p>Puedes usarla en varias compras hasta gastar el saldo${t.vence ? `, antes del <b>${esc(t.vence)}</b>` : ''}.</p>
+        <p>📍 San Pedro Sula, Col. Universidad, 11 Ave, 20 calle A, a la par de Restaurante El Costillal.</p>
+        <p>💬 ¿Dudas? Escríbenos al <a href="https://wa.me/50431539994" target="_blank" rel="noopener">3153-9994</a>.</p>
+      </div>`;
+    document.getElementById('tarjeta').appendChild(lienzo);
+    lienzo.setAttribute('role', 'img');
+    lienzo.setAttribute('aria-label', `Gift card Pink Power de L. ${lempiras(t.monto)}${t.para ? ' para ' + t.para : ''}`);
+    const nombre = `gift-card-pink-power-${(t.para || t.codigo).replace(/[^\wáéíóúñ]+/gi, '-').toLowerCase()}`;
+    document.getElementById('pdf').onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { bajar(await comoPdf(), nombre + '.pdf'); } finally { b.disabled = false; }
+    };
+    const ver = document.getElementById('ver-codigo');
+    if (ver) {
+      ver.onclick = () => {
+        const g = document.getElementById('codigo-grande');
+        g.hidden = !g.hidden;
+        ver.setAttribute('aria-expanded', String(!g.hidden));
+        ver.textContent = g.hidden ? '▦ Mostrar el código para pagar' : 'Ocultar el código';
+        if (!g.hidden) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    }
+    document.getElementById('png').onclick = () => lienzo.toBlob((bl) => bajar(bl, nombre + '.png'), 'image/png');
+    const comp = document.getElementById('compartir');
+    if (navigator.canShare) {
+      lienzo.toBlob((bl) => {
+        const f = new File([bl], nombre + '.png', { type: 'image/png' });
+        if (!navigator.canShare({ files: [f] })) return;
+        comp.hidden = false;
+        comp.onclick = () => navigator.share({ files: [f], title: 'Gift card Pink Power' }).catch(() => {});
+      }, 'image/png');
+    }
+  }
+
+  function bajar(blob, nombre) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+
+  // Un PDF de una página, del tamaño del diseño, con la tarjeta como imagen.
+  // Se arma a mano: es poco y así no se carga una librería entera.
+  async function comoPdf() {
+    const jpg = new Uint8Array(await new Promise((ok) => lienzo.toBlob(
+      (b) => b.arrayBuffer().then(ok), 'image/jpeg', 0.93)));
+    const enc = new TextEncoder();
+    const partes = [], offs = [];
+    let largo = 0;
+    const add = (v) => { const b = typeof v === 'string' ? enc.encode(v) : v; partes.push(b); largo += b.length; };
+    const obj = (n, f) => { offs[n] = largo; add(`${n} 0 obj\n`); f(); add('\nendobj\n'); };
+    add('%PDF-1.4\n');
+    obj(1, () => add('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => add('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+    obj(3, () => add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PT_W} ${PT_H}] `
+      + '/Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+    obj(4, () => {
+      add(`<< /Type /XObject /Subtype /Image /Width ${lienzo.width} /Height ${lienzo.height} `
+        + `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`);
+      add(jpg); add('\nendstream');
+    });
+    const dibujo = `q ${PT_W} 0 0 ${PT_H} 0 0 cm /Im0 Do Q`;
+    obj(5, () => add(`<< /Length ${dibujo.length} >>\nstream\n${dibujo}\nendstream`));
+    const xref = largo;
+    add('xref\n0 6\n0000000000 65535 f \n'
+      + [1, 2, 3, 4, 5].map((n) => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')
+      + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(partes, { type: 'application/pdf' });
+  }
+
+  cargar();
+})();
+</script>
+</body>
+</html>

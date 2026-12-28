@@ -195,6 +195,7 @@ window.PPForm = (function () {
       ancho: cfg.ancho,
       confirmar: cfg.confirmar,
       cancelar: cfg.cancelar,
+      peligro: !!cfg.peligro,     // botón rojo: bloquear, anular…
       cuerpo: cuerpoHTML(campos),
       alAbrir: (caja) => {
         for (const c of campos) {

@@ -746,8 +746,9 @@
   .li-manual svg { width:15px; height:15px; }
   .li-manual:hover { color:var(--pink-dk); background:#fff7fa; }
   .li-manual--sec { border-left:1px solid rgba(26,10,18,0.06); }
-  /* En pantallas angostas no caben lado a lado: uno debajo del otro. */
-  @media (max-width: 379px) {
+  /* En pantallas angostas no caben lado a lado: uno debajo del otro. Con el
+     tercero (Vender gift card) ya no caben ni en un teléfono grande. */
+  @media (max-width: 599px) {
     .li-pie { flex-direction:column; }
     .li-manual--sec { border-left:none; border-top:1px solid rgba(26,10,18,0.06); }
   }
@@ -851,6 +852,28 @@
                        color:var(--muted); font-weight:700; }
   .total-grande b { font-size:1.85rem; font-weight:700; letter-spacing:-0.01em;
                     color:var(--pink-dk); line-height:1; }
+  /* Gift cards (23/12): lo que paga cada una y lo que falta cobrar. */
+  .total-fila--gift { margin-top:0.55rem; color:#1f6b3a; font-weight:600; }
+  .total-fila--porcobrar { margin-top:0.2rem; color:var(--ink); font-weight:700; font-size:0.95rem; }
+  .gift-x { background:none; border:none; padding:0 0.2rem; font:inherit; font-size:0.75rem;
+            color:var(--pink-dk); text-decoration:underline; cursor:pointer; }
+  .cant--fija { justify-content:center; min-width:3.2rem; }
+  .gift-rapidos { display:grid; grid-template-columns:repeat(4, 1fr); gap:0.45rem; margin-bottom:0.8rem; }
+  .gift-rapidos .btn { padding-left:0.3rem; padding-right:0.3rem; font-size:0.85rem; }
+  /* Gift card digital (28/12) */
+  .gift-digital-btn { display:flex; flex-direction:column; align-items:center; gap:0.1rem; min-height:54px;
+    border:1.5px solid var(--pink, #e8437a); color:var(--pink-dk, #c01f6b); background:#fff7fa; font-weight:700; }
+  .gift-digital-btn small { font-weight:500; font-size:0.74rem; color:#9a7385; }
+  .gift-o { display:flex; align-items:center; gap:0.6rem; margin:0.8rem 0 0.6rem; color:#b49aa8; font-size:0.78rem; }
+  .gift-o::before, .gift-o::after { content:''; flex:1; height:1px; background:#f0d6e2; }
+  .eg-dos { display:grid; grid-template-columns:1fr 1fr; gap:0.6rem; }
+  @media (max-width:420px) { .eg-dos { grid-template-columns:1fr; gap:0; } }
+  .eg-op { font-weight:400; color:#b49aa8; text-transform:none; }
+  .eg-cuenta { text-align:right; font-size:0.72rem; color:#b49aa8; margin-top:0.2rem; }
+  .egift-listo { border:1.5px solid #f3c3d7; background:#fff7fa; border-radius:14px; padding:0.8rem; margin:0.6rem 0;
+    display:grid; gap:0.5rem; text-align:left; }
+  .egift-listo__t { font-weight:700; color:#3a1424; }
+  .egift-listo__s { font-size:0.82rem; color:#9a7385; margin-top:-0.35rem; }
   /* El flete: tres opciones cortas, que se ven de un vistazo. */
   /* La cotización no cobra: se ve como acción secundaria, no como el botón
      grande de cobrar, para que no se confundan. */
@@ -904,6 +927,10 @@
     border-color:transparent; box-shadow:var(--sombra-sm);
   }
   .pago-btn[aria-pressed="true"] svg { color:#fff; }
+  .pago-btn > i { font-style:normal; font-size:1.05rem; line-height:19px; }
+  .pagos-gift-nota { margin:0.45rem 0 0; color:#1f6b3a; font-weight:600; }
+  .pago-campo > label > i { font-style:normal; width:18px; text-align:center; flex:0 0 auto; }
+  .pago-campo__gift { flex:1; min-width:0; min-height:44px; font-size:0.85rem; }
 
   /* ── Como se cobra ───────────────────────────────────────────────────────
      En telefono estos controles van en la tarjeta, uno tras otro, como siempre.
@@ -996,6 +1023,7 @@
   .aviso-caja { border-radius:14px; padding:0.8rem 1rem; margin-top:0.8rem;
                 font-size:0.85rem; font-weight:600; line-height:1.5; }
   .aviso-caja--amarilla { background:#fff8e6; color:var(--aviso); }
+  .aviso-caja--verde { background:#ecf8f0; color:#1f6b3a; }
   .aviso-caja--roja { background:#ffeeec; color:var(--rojo); }
   /* Ojo con esto: no es un error, pero hay que mirarlo antes de cobrar. */
   .aviso-caja--ojo { background:#fff4e8; color:#9a4b00; }
@@ -1454,7 +1482,7 @@
 
 <!-- La versión en el enlace obliga al teléfono a bajar el caja.js nuevo cuando
      cambia esta página (si no, podía quedarse con el viejo guardado). -->
-<script type="module" src="/js/caja.js?v=20261222c"></script>
+<script type="module" src="/js/caja.js?v=20261228c"></script>
 
 <script>
 // El ojito de las contraseñas (David, 10/12): tocarlo muestra lo escrito y

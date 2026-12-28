@@ -152,6 +152,8 @@ const estado = {
   // alcance a cubrir el total queda debiendo.
   varios: false,
   montos: { efectivo: '', tarjeta: '', transferencia: '' },
+  // Gift cards con que se paga (23/12): [{codigo, mascara, saldo, monto, cliente}].
+  gift: [],
   nota: '',
   cobrando: false,
   cotizando: false,     // armando el prerecibo, que no cobra nada
@@ -779,6 +781,36 @@ function total() {
   return baseDeCobro() + comision();
 }
 
+// ── Gift cards (23/12) ──
+// Lo que paga cada gift card, sin pasarse del total: si la venta baja (quitó
+// un producto), la última tarjeta paga menos.
+function pagosGift() {
+  let queda = total();
+  return estado.gift.map((g) => {
+    const m = Math.round(Math.min(g.monto, Math.max(0, queda)) * 100) / 100;
+    queda -= m;
+    return { ...g, monto: m };
+  }).filter((g) => g.monto > 0);
+}
+function giftAplicado() { return pagosGift().reduce((s, g) => s + g.monto, 0); }
+// Lo que falta pagar con efectivo, tarjeta o transferencia.
+function porCobrar() { return Math.max(0, Math.round((total() - giftAplicado()) * 100) / 100); }
+const soloGift = () => estado.gift.length > 0 && porCobrar() <= 0.009;
+const vendeGift = () => estado.venta.some((l) => l.giftcard);
+// Lo que el servidor rechaza al vender una gift card, dicho antes de cobrar.
+function problemaGift() {
+  if (!vendeGift()) return '';
+  if (hayMayoreo()) return 'Las gift cards no se venden en mayoreo';
+  if (montoDescuento() > 0) return 'Con gift card en la venta no se puede poner descuento';
+  if (!estado.varios && ['credito', 'contraentrega'].includes(estado.pago)) {
+    return 'La gift card se paga completa: elija efectivo, tarjeta o transferencia';
+  }
+  if (estado.varios && sumaPagos() > 0 && sumaPagos() < porCobrar() - 0.009) {
+    return 'La gift card se paga completa: no puede quedar debiendo';
+  }
+  return '';
+}
+
 function actualizarTotales() {
   const fijar = (sel, valor) => { const el = document.querySelector(sel); if (el) el.textContent = valor; };
   fijar('.total-grande b', L(total()));
@@ -841,7 +873,7 @@ function pintarResumenPagos() {
 // Lo que la clienta entrega ahora, por método: solo las formas que llevan monto.
 // Con una sola forma que paga todo no hay detalle que anotar.
 function pagosDeLaVenta() {
-  if (!estado.varios) return [];
+  if (!estado.varios || soloGift()) return [];
   return PAGOS_VARIOS
     .map(([v]) => ({ forma: v, monto: num(estado.montos[v]),
                      banco: v === 'transferencia' ? estado.banco : '' }))
@@ -854,18 +886,18 @@ function sumaPagos() {
 }
 
 function montoAbono() {
-  if (!estado.varios) return total();
-  return Math.min(total(), sumaPagos());
+  if (!estado.varios) return porCobrar();
+  return Math.min(porCobrar(), sumaPagos());
 }
 
 function loQueQueda() {
-  return Math.max(0, total() - montoAbono());
+  return Math.max(0, porCobrar() - montoAbono());
 }
 
 // Cuánto de la venta entra en efectivo: es contra eso que se calcula el vuelto.
 function efectivoAhora() {
   if (estado.varios) return num(estado.montos.efectivo);
-  return estado.pago === 'efectivo' ? total() : 0;
+  return estado.pago === 'efectivo' ? porCobrar() : 0;
 }
 
 function cambio() {
@@ -895,6 +927,7 @@ function resumenDelCobro() {
   if (estado.pago === 'transferencia' || (estado.varios && num(estado.montos.transferencia) > 0)) {
     chips.push(estado.banco || { falta: 'Falta el banco' });
   }
+  if (estado.gift.length) chips.push('Gift card ' + L(giftAplicado()));
   if (montoDescuento() > 0) chips.push('Desc. ' + L(montoDescuento()));
   if (elFlete().v) chips.push(elFlete().titulo);
   if (faltaDireccion()) chips.push({ falta: 'Falta la dirección' });
@@ -906,7 +939,7 @@ function resumenDelCobro() {
 // Las tres caras del resumen del pago: falta plata, cuadra justo, o se anotó
 // más de lo que vale la venta (que casi siempre es un cero de más).
 function resumenDePagos() {
-  const sobra = sumaPagos() - total();
+  const sobra = sumaPagos() - porCobrar();
   if (sobra > 0.009) return { debe: true, etiqueta: 'Se pasó del total por', monto: sobra };
   if (loQueQueda() > 0) return { debe: true, etiqueta: 'Queda debiendo', monto: loQueQueda() };
   return { debe: false, etiqueta: 'Pagado completo', monto: montoAbono() };
@@ -915,6 +948,8 @@ function resumenDePagos() {
 // Con varios métodos el pedido se marca con el que trajo más plata: es el que
 // Shopify muestra en la ficha, y la nota lista igual todos los pagos.
 function formaPrincipal() {
+  // Todo con gift card, o la gift card paga más que lo demás.
+  if (soloGift()) return 'gift card';
   if (!estado.varios) return estado.pago;
   const ps = pagosDeLaVenta();
   if (!ps.length) return '';
@@ -933,9 +968,11 @@ function quedaPendiente() {
 // como un aviso aparte, encima.
 function faltaParaCobrar() {
   if (!estado.venta.length) return '';
+  if (problemaGift()) return problemaGift();
+  if (soloGift()) return faltaDireccion() ? 'Falta la dirección de entrega' : '';
   if (estado.varios) {
     if (sumaPagos() <= 0) return 'Falta anotar cuánto entrega';
-    if (sumaPagos() > total() + 0.009) return 'Lo anotado pasa del total de la venta';
+    if (sumaPagos() > porCobrar() + 0.009) return 'Lo anotado pasa del total de la venta';
     if (num(estado.montos.transferencia) > 0 && !estado.banco) return 'Falta elegir el banco';
   } else {
     if (!estado.pago) return 'Falta elegir la forma de pago';
@@ -953,6 +990,7 @@ function faltaDireccion() {
 }
 
 function verboDeCobro() {
+  if (soloGift()) return 'Cobrar con gift card';
   if (estado.varios) return loQueQueda() > 0 ? 'Registrar abono de' : 'Cobrar';
   if (estado.pago === 'credito') return 'Registrar al crédito';
   if (estado.pago === 'contraentrega') return 'Registrar contraentrega';
@@ -962,7 +1000,8 @@ function verboDeCobro() {
 // Con pago parcial, el botón muestra lo que entra ahora, no el total: es lo que
 // la cajera tiene que recibir en la mano.
 function montoDelBoton() {
-  return estado.varios ? montoAbono() : total();
+  if (soloGift()) return giftAplicado();   // "Cobrar con gift card L. 0.00" confundía
+  return estado.varios ? montoAbono() : porCobrar();
 }
 
 // Lo que dice el botón de cobrar. Lo arman la plantilla y el refresco a mano de
@@ -1003,6 +1042,7 @@ function limpiarArmado() {
   estado.recibido = '';
   estado.varios = false;
   estado.montos = { efectivo: '', tarjeta: '', transferencia: '' };
+  estado.gift = [];
   estado.nota = '';
   estado.error = '';
   estado.resultados = [];
@@ -1022,9 +1062,11 @@ function nuevaVenta() {
 // cuadrar despues con el estado de cuenta.
 function sePuedeCobrar() {
   if (!estado.venta.length || estado.cobrando) return false;
+  if (problemaGift()) return false;
+  if (soloGift()) return !faltaDireccion();
   if (estado.varios) {
     // Algo tiene que entrar, y no puede entrar más que el total de la venta.
-    if (sumaPagos() <= 0 || sumaPagos() > total() + 0.009) return false;
+    if (sumaPagos() <= 0 || sumaPagos() > porCobrar() + 0.009) return false;
     if (num(estado.montos.transferencia) > 0 && !estado.banco) return false;
     return !faltaDireccion();
   }
@@ -1061,6 +1103,8 @@ async function cotizar() {
     })),
     personalizados: estado.venta.filter((l) => l.manual).map((l) => ({
       titulo: l.nombre, precio: l.precio, cantidad: l.cantidad,
+      ...(l.giftcard ? { giftcard: l.giftcard } : {}),
+      ...(l.egift ? { para: l.egift.para, de: l.egift.de, mensaje: l.egift.mensaje } : {}),
     })),
     cliente_nombre: estado.cliente ? estado.cliente.nombre : '',
     cliente_telefono: estado.cliente ? (estado.cliente.telefono || '') : '',
@@ -1118,6 +1162,8 @@ async function cobrar() {
     })),
     personalizados: estado.venta.filter((l) => l.manual).map((l) => ({
       titulo: l.nombre, precio: l.precio, cantidad: l.cantidad,
+      ...(l.giftcard ? { giftcard: l.giftcard } : {}),
+      ...(l.egift ? { para: l.egift.para, de: l.egift.de, mensaje: l.egift.mensaje } : {}),
     })),
     cliente_id: estado.cliente ? estado.cliente.id : '',
     cliente_nombre: estado.cliente ? estado.cliente.nombre : '',
@@ -1145,6 +1191,9 @@ async function cobrar() {
     // backend anota una transacción por cada una.
     abono: estado.varios ? montoAbono() : 0,
     pagos: pagosDeLaVenta(),
+    // Lo que paga cada gift card (23/12): el servidor aparta el saldo antes de
+    // crear el pedido y lo devuelve si el pedido no se crea.
+    giftcard_pagos: pagosGift().map((g) => ({ codigo: g.codigo, monto: g.monto })),
     // Si la clienta ya se lo lleva, el pedido sale preparado; un encargo queda
     // pendiente para que lo arme después quien lo prepara.
     preparar: !!estado.preparado,
@@ -1566,6 +1615,8 @@ function bloqueLineas() {
           type="button">${svg(IC.codigo, 1.8)} Escanear con la cámara</button>
         <button class="li-manual vacio-caja__manual" data-accion="manual" type="button">
           ${svg(IC.mas, 2)} Agregar personalizado</button>
+        <button class="li-manual vacio-caja__manual" data-accion="gift" type="button">
+          🎁 Agregar gift card</button>
       ` : `
         <div class="vacio-caja__ic">${svg(IC.codigo, 1.6)}</div>
         <h3>Todavía no hay productos</h3>
@@ -1586,7 +1637,7 @@ function bloqueLineas() {
         sinPrecioMayoreo(l) ? ' li--sinmayoreo' : ''}">
         ${l.imagen
           ? `<img class="li__img" src="${esc(l.imagen)}" alt="" loading="lazy" />`
-          : '<div class="li__img li__img--vacia">✦</div>'}
+          : `<div class="li__img li__img--vacia">${l.giftcard ? '🎁' : '✦'}</div>`}
         <div class="li__cont">
           <div class="li__top">
             <div class="li__nom">${esc(l.nombre)}${l.variante ? ` <span class="li__meta">· ${esc(l.variante)}</span>` : ''}
@@ -1597,24 +1648,26 @@ function bloqueLineas() {
                 return ` <span class="chip ${falta ? 'chip--ojo' : 'chip--inv'}">${
                   falta ? `lleva ${l.cantidad} y hay ${hay}` : `${hay} en existencia`}</span>`;
               })()}
-              ${l.manual ? ' <span class="chip">manual</span>' : ''}
+              ${l.giftcard ? ' <span class="chip chip--inv">se activa al cobrar</span>'
+                : l.manual ? ' <span class="chip">manual</span>' : ''}
               ${l.especial ? ' <span class="chip">precio especial</span>' : ''}
               ${sinPrecioMayoreo(l) ? ' <span class="chip chip--ojo">precio de detalle</span>' : ''}
             </div>
             <button class="li__x" data-quitar="${i}" type="button" aria-label="Quitar">&times;</button>
           </div>
           <div class="li__bot">
-            <div class="cant">
+            ${l.giftcard ? '<div class="cant cant--fija"><span>1</span></div>' : `<div class="cant">
               <button data-menos="${i}" type="button" aria-label="Menos">−</button>
               <span>${l.cantidad}</span>
               <button data-mas="${i}" type="button" aria-label="Más">+</button>
-            </div>
+            </div>`}
             <div class="li__precio">
               <!-- type="text": con type="number" el teléfono en español pinta el
                    separador decimal como coma (390,00). Acá el precio siempre se
                    escribe con punto. -->
               <input type="text" inputmode="decimal" data-precio="${i}"
-                     value="${Number(l.precio).toFixed(2)}" aria-label="Precio unitario" />
+                     value="${Number(l.precio).toFixed(2)}" aria-label="Precio unitario"${
+                       l.giftcard ? ' readonly title="Para cambiar el monto, quítela y escanéela de nuevo"' : ''} />
             </div>
             <div class="li__sub">${L(l.precio * l.cantidad)}</div>
           </div>
@@ -1626,6 +1679,9 @@ function bloqueLineas() {
       </button>
       <button class="li-manual li-manual--sec" data-accion="manual" type="button">
         ${svg(IC.mas, 2)} Agregar personalizado
+      </button>
+      <button class="li-manual li-manual--sec" data-accion="gift" type="button">
+        🎁 Agregar gift card
       </button>
     </div>
   </div>`;
@@ -1759,9 +1815,11 @@ const OPCIONES_DESC = [
 
 function bloqueResumen() {
   const desc = montoDescuento();
+  // Gift card como forma de pago (Ailin, 25/12): abre el escáner de la tarjeta;
+  // lo que no cubra se cobra con otra forma.
   const pagos = [['efectivo', 'Efectivo', IC.efectivo], ['tarjeta', 'Tarjeta', IC.tarjeta],
                  ['transferencia', 'Transferencia', IC.transferencia], ['credito', 'Crédito', IC.credito],
-                 ['contraentrega', 'Contraentrega', IC.entrega]];
+                 ['gift', 'Gift card', null], ['contraentrega', 'Contraentrega', IC.entrega]];
   const opcActual = OPCIONES_DESC.find((o) => o.v === estado.descuento.tipo) || OPCIONES_DESC[0];
   return `<div class="tarjeta tarjeta--cobro${estado.descAbierto || estado.bancoAbierto ? ' tarjeta--abierta' : ''}">
     <div class="tarjeta__cab">Cobro</div>
@@ -1776,6 +1834,11 @@ function bloqueResumen() {
       ${comision() > 0 ? `<div class="total-fila total-fila--comision">
         <span>Comisión (5%)</span><span>${L(comision())}</span></div>` : ''}
       <div class="total-grande"><span>Total</span><b>${L(total())}</b></div>
+      ${pagosGift().map((g) => `<div class="total-fila total-fila--gift">
+        <span>🎁 Gift card ${esc(g.mascara)} <button class="gift-x" data-quitar-gift="${esc(g.codigo)}"
+          type="button" aria-label="Quitar esta gift card">quitar</button></span><span>− ${L(g.monto)}</span></div>`).join('')}
+      ${estado.gift.length ? `<div class="total-fila total-fila--porcobrar"><span>Por cobrar</span>
+        <b>${L(porCobrar())}</b></div>` : ''}
     </div>
     <!-- En computadora esto es lo unico que se ve de la configuracion: el boton
          que abre la ventana y el resumen de lo elegido. En telefono el boton se
@@ -1884,13 +1947,23 @@ function bloqueResumen() {
               <input id="m-${v}" type="text" inputmode="decimal" data-monto="${v}"
                      value="${esc(estado.montos[v])}" placeholder="0.00" />
             </div>`).join('')}
+          <div class="pago-campo">
+            <label><i aria-hidden="true">🎁</i><span>Gift card</span></label>
+            <button class="btn pago-campo__gift" data-accion="gift-pagar" type="button">${
+              estado.gift.length ? L(giftAplicado()) + ' · otra' : 'Escanear tarjeta'}</button>
+          </div>
         </div>
       ` : `
         <div class="pagos">
-          ${pagos.map(([v, t, ic]) => `<button class="pago-btn${
-              v === 'contraentrega' ? ' pago-btn--ancho' : ''}" data-pago="${v}" type="button"
-            aria-pressed="${estado.pago === v}">${svg(ic, 1.8)}<span>${t}</span></button>`).join('')}
+          ${pagos.map(([v, t, ic]) => v === 'gift'
+            ? `<button class="pago-btn pago-btn--gift" data-pago="gift" type="button"
+                aria-pressed="${estado.gift.length > 0}"><i aria-hidden="true">🎁</i><span>${
+                estado.gift.length ? 'Gift card ' + L(giftAplicado()) : t}</span></button>`
+            : `<button class="pago-btn" data-pago="${v}" type="button"
+            aria-pressed="${estado.pago === v && !soloGift()}">${svg(ic, 1.8)}<span>${t}</span></button>`).join('')}
         </div>
+        ${estado.gift.length && porCobrar() > 0.009 ? `<p class="campo__nota pagos-gift-nota">La gift card cubre
+          ${L(giftAplicado())}. Elija con qué paga los ${L(porCobrar())} que faltan.</p>` : ''}
       `}
 
       ${estado.venta.length && (estado.varios || !quedaPendiente()) ? `
@@ -1974,7 +2047,8 @@ function barraMovil() {
   const falta = faltaParaCobrar();
   return `<div class="barra">
     <div class="barra__falta"${falta ? '' : ' hidden'}>${falta}</div>
-    <div class="barra__tot"><span>Total</span><b>${L(total())}</b></div>
+    <div class="barra__tot"><span>${estado.gift.length ? 'Por cobrar' : 'Total'}</span><b>${
+      L(estado.gift.length ? porCobrar() : total())}</b></div>
     <button class="btn btn--pink btn--ancho btn--cobrar" data-accion="cobrar"
       ${!sePuedeCobrar() ? 'disabled' : ''}>
       ${textoDeCobrar(estado.varios)}
@@ -1992,6 +2066,19 @@ function vistaExito() {
     <p class="pedido">${r.ensayo ? 'No se cobró nada · no quedó registrada' : 'Pedido ' + esc(r.name || '')}</p>
     <p class="monto">${L(r.total)}</p>
     ${r.cambio > 0 ? `<div class="cambio"><span>Cambio</span><b>${L(r.cambio)}</b></div>` : ''}
+    ${(r.giftcards || []).map((g) => (g.digital && g.enlace ? `<div class="egift-listo">
+        <div class="egift-listo__t">📲 Gift card digital ${esc(g.codigo)} · ${L(g.monto)}</div>
+        <div class="egift-listo__s">${g.para ? 'Para ' + esc(g.para) + ' · ' : ''}vence el ${esc(g.vence || '')}</div>
+        <button class="btn btn--wa btn--ancho" data-accion="egift-wa" data-enlace="${esc(g.enlace)}" type="button">
+          ${svg(IC.whatsapp, 0)} Mandar la gift card por WhatsApp</button>
+        <div class="recibo-acciones__fila">
+          <button class="btn" data-accion="egift-ver" data-enlace="${esc(g.enlace)}" type="button">Ver y bajar el PDF</button>
+          <button class="btn" data-accion="egift-copiar" data-enlace="${esc(g.enlace)}" type="button">Copiar el enlace</button>
+        </div></div>`
+      : `<div class="aviso-caja aviso-caja--verde">🎁 Gift card ${esc(g.codigo)}
+      activada con ${L(g.monto)} · vence el ${esc(g.vence || '')}</div>`)).join('')}
+    ${(r.giftcard_pagos || []).map((g) => `<div class="aviso-caja aviso-caja--verde">🎁 Gift card ${esc(g.codigo)}:
+      se usaron ${L(g.monto)} · saldo disponible <b>${L(g.saldo)}</b></div>`).join('')}
     ${r.pendiente > 0 ? `<div class="aviso-caja aviso-caja--ojo">
       Abonó ${L(r.abonado)} · queda debiendo <b>${L(r.pendiente)}</b>.</div>`
     : !r.pagado ? `<div class="aviso-caja aviso-caja--amarilla">${
@@ -2830,8 +2917,10 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
     || cambioFlete() || cambioDir() || cambioNota();
 
   const filaLinea = (l, i) => {
+    // Una gift card vendida ya está activa: no se toca aquí, se anula en el panel.
+    const gift = !l.variant_id && /^gift card/i.test(l.nombre || '');
     // Lo ya entregado no se puede quitar: el menos se para ahí.
-    const piso = l.cantidad - l.quitables;
+    const piso = gift ? l.cantidad : l.cantidad - l.quitables;
     return `
       <div class="ed-li">
         ${l.imagen ? `<img src="${esc(l.imagen)}" alt="" class="ed-li__img" />`
@@ -2840,15 +2929,16 @@ async function cambiarPedido(v, cerrarRecibo, alGuardar) {
           <b>${esc(l.nombre)}</b>
           ${l.variante ? `<span class="ed-li__var">${esc(l.variante)}</span>` : ''}
           <span class="ed-li__pre">${L(l.precio)} c/u</span>
-          ${piso > 0 ? `<span class="ed-li__fijo">${piso} ya ${piso === 1 ? 'entregada' : 'entregadas'}:
+          ${gift ? '<span class="ed-li__fijo">Gift card: si hay que devolverla, se anula desde Gift cards en el panel</span>'
+          : piso > 0 ? `<span class="ed-li__fijo">${piso} ya ${piso === 1 ? 'entregada' : 'entregadas'}:
             ${piso === 1 ? 'esa no' : 'esas no'} se puede${piso === 1 ? '' : 'n'} quitar desde aquí</span>` : ''}
           ${l.queda !== l.cantidad ? `<span class="ed-li__cambio">antes ${l.cantidad}</span>` : ''}
         </div>
-        <div class="ed-cant">
+        ${gift ? `<div class="ed-cant"><b>${l.queda}</b></div>` : `<div class="ed-cant">
           <button type="button" data-menos="${i}" ${l.queda <= piso ? 'disabled' : ''}>−</button>
           <b>${l.queda}</b>
           <button type="button" data-mas="${i}">+</button>
-        </div>
+        </div>`}
       </div>`;
   };
 
@@ -3346,7 +3436,7 @@ async function dibujarRecibo(d) {
   const altoCierre = 22 + ((hayDesc || conFlete || conComision ? 1 : 0) + (hayDesc ? 1 : 0)
                     + (conFlete ? 1 : 0) + (conComision ? 1 : 0)) * 22
                    + 56 + (d.recibido ? 44 : 0) + 136
-                   + filasDePago(d).length * 22
+                   + (filasDePago(d).length + filasGift(d).length) * 22
                    + (d.pendiente > 0 ? 56 : 0)
                    + (d.cotizacion ? 0 : 30);   // el estado del pago
 
@@ -3553,6 +3643,7 @@ async function dibujarHoja(d, items, logo, o) {
   }
   if (d.recibido) { fila('Recibido', L(d.recibido)); fila('Cambio', L(d.cambio || 0)); }
   for (const p of filasDePago(d)) fila(p.forma, L(p.monto));
+  for (const p of filasGift(d)) fila(p.forma, p.texto !== undefined ? p.texto : L(p.monto));
   // Pedido corregido después de cobrar: hay que decir cuánto falta, si no la
   // clienta se queda con un recibo que parece pagado del todo.
   if (d.pendiente > 0) {
@@ -3583,7 +3674,7 @@ function redondeado(x, px, py, w, h, r) {
   x.closePath();
 }
 
-const PAGOS_TEXTO = { efectivo: 'Efectivo', tarjeta: 'Tarjeta',
+const PAGOS_TEXTO = { 'gift card': 'Gift card', efectivo: 'Efectivo', tarjeta: 'Tarjeta',
                       transferencia: 'Transferencia', credito: 'Crédito',
                       contraentrega: 'Contraentrega' };
 
@@ -3609,10 +3700,25 @@ function estadoDePago(r) {
 function filasDePago(r) {
   if (r.pagos && r.pagos.length > 1) return r.pagos;
   if (estadoDePago(r) !== 'pagado') return [];
-  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia' })[r.pago]
+  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia',
+                  'gift card': 'Gift card' })[r.pago]
     || (!r.pago && r.banco ? 'Transferencia' : '');
-  if (!forma) return [];
-  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Number(r.total) || 0 }];
+  if (!forma || r.pago === 'gift card') return [];   // lo de la gift card va en sus filas
+  // Lo pagado con gift card no entró por esta forma (Ailin, 25/12).
+  const gift = (r.giftcard_pagos || []).reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Math.max(0, (Number(r.total) || 0) - gift) }];
+}
+
+// Gift cards (23/12): las vendidas en esta compra, con su vencimiento, y con
+// cada tarjeta que pagó, cuánto pagó y lo que le queda.
+function filasGift(r) {
+  const filas = [];
+  for (const g of (r.giftcard_pagos || [])) {
+    filas.push({ forma: `Pagado con gift card ${g.codigo}`, monto: Number(g.monto) || 0 });
+    filas.push({ forma: `Saldo disponible ${g.codigo}`, monto: Number(g.saldo) || 0 });
+  }
+  for (const g of (r.giftcards || [])) filas.push({ forma: `Gift card ${g.codigo} vence`, texto: g.vence || '' });
+  return filas;
 }
 
 function partirTexto(c, texto, ancho, maximo = 2) {
@@ -4089,6 +4195,11 @@ $('caja-main').addEventListener('click', (e) => {
     elegirCliente(origen[Number(d.cli)]);
     return;
   }
+  if (d.quitarGift !== undefined) {
+    estado.gift = estado.gift.filter((g) => g.codigo !== d.quitarGift);
+    pintar();
+    return;
+  }
   if (d.quitar !== undefined) { quitar(Number(d.quitar)); return; }
   if (d.mas !== undefined) { cambiarCantidad(Number(d.mas), 1); return; }
   if (d.menos !== undefined) { cambiarCantidad(Number(d.menos), -1); return; }
@@ -4115,6 +4226,7 @@ $('caja-main').addEventListener('click', (e) => {
     pintar();
     return;
   }
+  if (d.pago === 'gift') { pedirCodigoGift('pagar'); return; }
   if (d.pago !== undefined) {
     estado.pago = estado.pago === d.pago ? '' : d.pago;
     if (estado.pago !== 'transferencia') estado.banco = '';
@@ -4153,6 +4265,8 @@ $('caja-main').addEventListener('click', (e) => {
     case 'cobrar': cobrar(); break;
     case 'nueva': nuevaVenta(); break;
     case 'manual': pedirManual(); break;
+    case 'gift': pedirCodigoGift('vender'); break;
+    case 'gift-pagar': pedirCodigoGift('pagar'); break;
     case 'recibo-img': mandarReciboEnImagen(); break;
     case 'ticket-usb': imprimirTicket(); break;
     case 'guardar-contacto': guardarContacto(); break;
@@ -4162,6 +4276,13 @@ $('caja-main').addEventListener('click', (e) => {
     case 'recibo-ver': window.open(urlRecibo(), '_blank', 'noopener'); break;
     case 'recibo-copiar':
       navigator.clipboard.writeText(urlRecibo())
+        .then(() => flash('Enlace copiado', 'ok'))
+        .catch(() => flash('No se pudo copiar', 'mal'));
+      break;
+    case 'egift-wa': mandarEgift(d.enlace); break;
+    case 'egift-ver': window.open(urlEgift(d.enlace), '_blank', 'noopener'); break;
+    case 'egift-copiar':
+      navigator.clipboard.writeText(urlEgift(d.enlace))
         .then(() => flash('Enlace copiado', 'ok'))
         .catch(() => flash('No se pudo copiar', 'mal'));
       break;
@@ -4249,6 +4370,241 @@ function pedirManual() {
     cerrar(); pintar(); enfocarBuscador();
   });
   setTimeout(() => el.querySelector('#m-desc').focus(), 80);
+}
+
+// ── Gift cards (23/12) ───────────────────────────────────────────────────────
+// Se escanean como cualquier producto. Sin vender: se vende con el monto que se
+// le ponga y se activa al cobrar. Activa: se paga con ella. Las de prueba solo
+// sirven con la caja en modo prueba.
+const GIFT_MIN = 50, GIFT_MAX = 20000;
+const limpiarCodigoGift = (t) => String(t || '').replace(/[\s\-·.]/g, '').toUpperCase();
+function esCodigoGift(t) {
+  const c = limpiarCodigoGift(t);
+  return /^GC\d{12}$/.test(c);
+}
+
+// Lo que comparten las tres ventanas: un campo, un aviso rojo dentro de la
+// ventana (afuera queda tapado) y Enter = el botón de seguir.
+function ventanaGift({ titulo, sub, ok, campo, extra = '', alAbrir, alSeguir }) {
+  const { el, cerrar } = modal({
+    titulo, sub, ok,
+    cuerpo: `${extra}<div class="campo"><label for="g-campo">${esc(campo.etiqueta)}</label>
+        <input id="g-campo" autocomplete="off" ${campo.attrs || ''} value="${esc(campo.valor || '')}"
+               placeholder="${esc(campo.placeholder || '')}" /></div>
+      ${campo.nota ? `<p class="recibo-nota" style="margin:0">${esc(campo.nota)}</p>` : ''}
+      <div class="aviso-caja aviso-caja--roja" id="g-err" hidden></div>`,
+  });
+  const input = el.querySelector('#g-campo');
+  const err = el.querySelector('#g-err');
+  const avisar = (t) => { err.textContent = t; err.hidden = false; };
+  const seguir = () => {
+    const problema = alSeguir(input.value, cerrar);
+    if (problema) avisar(problema);
+  };
+  el.querySelector('[data-ok]').addEventListener('click', seguir);
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); seguir(); } });
+  if (alAbrir) alAbrir(el, input, cerrar);
+  setTimeout(() => { input.focus(); input.select(); }, 80);
+}
+
+// modo: 'vender' (botón de arriba) o 'pagar' (forma de pago del Cobro). Una
+// tarjeta escaneada en el buscador va sin modo: se decide por su estado.
+function pedirCodigoGift(modo) {
+  if (modo === 'pagar') {
+    if (!estado.venta.length) { flash('Primero agregue los productos', 'mal'); return; }
+    if (vendeGift()) { flash('Una gift card no se paga con otra gift card', 'mal'); return; }
+    if (porCobrar() <= 0) { flash('La venta ya está cubierta con gift card', 'mal'); return; }
+  }
+  ventanaGift({
+    titulo: modo === 'pagar' ? 'Pagar con gift card' : modo === 'vender' ? 'Agregar gift card' : 'Gift card',
+    ok: 'Seguir',
+    sub: 'Escanee la tarjeta con la pistola o escriba el código que trae debajo del código de barras.',
+    // La digital no se escanea: el sistema le da su código (28/12).
+    extra: modo === 'vender' ? `<button class="btn btn--ancho gift-digital-btn" type="button" data-gift-digital>
+        📲 Gift card digital <small>se manda por WhatsApp</small></button>
+      <div class="gift-o"><span>o la impresa</span></div>` : '',
+    alAbrir: (el, input, cerrar) => {
+      const b = el.querySelector('[data-gift-digital]');
+      if (b) b.addEventListener('click', () => { cerrar(); venderDigital(); });
+    },
+    campo: { etiqueta: 'Código', placeholder: 'GC 0000 0000 0000', attrs: 'autocapitalize="characters"' },
+    alSeguir: (texto, cerrar) => {
+      const c = limpiarCodigoGift(texto);
+      const codigo = /^\d{12}$/.test(c) ? 'GC' + c : c;
+      if (!esCodigoGift(codigo)) return 'Ese código no es de una gift card: son GC y 12 números.';
+      cerrar();
+      giftEscaneada(codigo, modo);
+      return '';
+    },
+  });
+}
+
+async function giftEscaneada(codigo, modo) {
+  const c = limpiarCodigoGift(codigo);
+  let g;
+  try {
+    g = await api('/admin/caja/giftcards/' + encodeURIComponent(c));
+  } catch (ex) {
+    pipMal();
+    flash(ex.status === 404 ? 'Esa gift card no existe' : (ex.message || 'No se pudo revisar la gift card'), 'mal');
+    return;
+  }
+  if (g.prueba && !MODO_PRUEBA) {
+    pipMal(); flash('Es una gift card de prueba: solo sirve con la caja en modo prueba', 'mal'); return;
+  }
+  if (hayMayoreo()) {
+    pipMal(); flash('Las gift cards no se usan en ventas de mayoreo', 'mal'); return;
+  }
+  if (modo === 'vender' && g.estado === 'activa') {
+    pipMal(); flash(`La gift card ${g.mascara} ya se vendió (tiene ${L(g.saldo)}). Para pagar con ella, elija Gift card en el Cobro.`, 'mal'); return;
+  }
+  if (modo === 'pagar' && g.estado === 'sin_activar') {
+    pipMal(); flash(`La gift card ${g.mascara} todavía no se ha vendido: no tiene saldo`, 'mal'); return;
+  }
+  if (g.estado === 'sin_activar') { venderGift(g); return; }
+  if (g.estado === 'activa') { pagarConGift(g); return; }
+  pipMal();
+  const fecha = g.vence_en ? new Date(g.vence_en).toLocaleDateString('es-HN') : '';
+  flash({ gastada: `La gift card ${g.mascara} ya no tiene saldo`,
+          vencida: `La gift card ${g.mascara} venció${fecha ? ' el ' + fecha : ''}`,
+          bloqueada: `La gift card ${g.mascara} está bloqueada` }[g.estado] || 'Esa gift card no se puede usar', 'mal');
+}
+
+function venderGift(g) {
+  if (estado.venta.some((l) => l.giftcard === g.codigo)) { flash(`La gift card ${g.mascara} ya está en la venta`, 'mal'); return; }
+  if (estado.gift.length) { flash('Una gift card no se paga con otra gift card: quite la del pago primero', 'mal'); return; }
+  ventanaGift({
+    titulo: `Agregar gift card ${g.mascara}`, ok: 'Agregar a la venta',
+    sub: 'Queda activada con este monto cuando se cobre la venta. Vence en 6 meses.',
+    extra: `<div class="gift-rapidos">${[200, 300, 500, 1000].map((m) =>
+      `<button class="btn" type="button" data-gm="${m}">${L(m)}</button>`).join('')}</div>`,
+    campo: { etiqueta: 'Monto (L.)', placeholder: '0.00', attrs: 'inputmode="decimal"' },
+    alAbrir: (el, input) => el.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-gm]');
+      if (b) { input.value = b.dataset.gm; input.focus(); }
+    }),
+    alSeguir: (texto, cerrar) => {
+      const m = num(texto);
+      if (!(m >= GIFT_MIN && m <= GIFT_MAX)) return `El monto va de ${L(GIFT_MIN)} a ${L(GIFT_MAX)}.`;
+      // Se vende por su valor completo: un descuento le bajaría el monto a la tarjeta.
+      if (montoDescuento() > 0) return 'Quite el descuento de la venta: la gift card se vende por su valor completo.';
+      estado.venta.push({
+        variant_id: null, nombre: `Gift card ${g.mascara}`, variante: '', marca: '', imagen: '',
+        precioTienda: m, precioMayoreo: null, precio: m, cantidad: 1,
+        especial: false, manual: true, giftcard: g.codigo,
+      });
+      cerrar(); pintar(); enfocarBuscador();
+      flash(`Gift card ${g.mascara} de ${L(m)}`, 'ok');
+      return '';
+    },
+  });
+}
+
+// ── Gift card digital (28/12) ───────────────────────────────────────────────
+// Se escoge el monto, para quién, de quién y un mensaje. El código lo da el
+// sistema (no sale de las impresas) y se activa al cobrar; después se manda el
+// enlace por WhatsApp y la clienta la abre con el diseño de la tienda, en PDF.
+const EGIFT_NOMBRE = 40, EGIFT_MENSAJE = 180;
+function venderDigital() {
+  if (hayMayoreo()) { flash('Las gift cards no se usan en ventas de mayoreo', 'mal'); return; }
+  if (estado.gift.length) { flash('Una gift card no se paga con otra gift card: quite la del pago primero', 'mal'); return; }
+  const { el, cerrar } = modal({
+    titulo: 'Gift card digital', ok: 'Agregar a la venta',
+    sub: 'Se activa al cobrar y vence en 6 meses. Después se manda por WhatsApp.',
+    cuerpo: `
+      <div class="gift-rapidos">${[200, 300, 500, 1000].map((m) =>
+        `<button class="btn" type="button" data-gm="${m}">${L(m)}</button>`).join('')}</div>
+      <div class="campo"><label for="eg-monto">Monto (L.)</label>
+        <input id="eg-monto" inputmode="decimal" autocomplete="off" placeholder="0.00" /></div>
+      <div class="eg-dos">
+        <div class="campo"><label for="eg-para">Para</label>
+          <input id="eg-para" maxlength="${EGIFT_NOMBRE}" autocomplete="off" placeholder="Nombre de quien la recibe" /></div>
+        <div class="campo"><label for="eg-de">De</label>
+          <input id="eg-de" maxlength="${EGIFT_NOMBRE}" autocomplete="off" placeholder="Quien la regala" /></div>
+      </div>
+      <div class="campo"><label for="eg-msj">Mensaje <span class="eg-op">(opcional)</span></label>
+        <textarea id="eg-msj" rows="3" maxlength="${EGIFT_MENSAJE}" placeholder="¡Feliz cumpleaños! Disfrútala."></textarea>
+        <div class="eg-cuenta" id="eg-cuenta">0/${EGIFT_MENSAJE}</div></div>
+      <div class="aviso-caja aviso-caja--roja" id="eg-err" hidden></div>`,
+  });
+  const $e = (id) => el.querySelector('#' + id);
+  const err = $e('eg-err');
+  const avisar = (t) => { err.textContent = t; err.hidden = false; };
+  el.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-gm]');
+    if (b) { $e('eg-monto').value = b.dataset.gm; $e('eg-para').focus(); }
+  });
+  $e('eg-msj').addEventListener('input', () => {
+    $e('eg-cuenta').textContent = `${$e('eg-msj').value.length}/${EGIFT_MENSAJE}`;
+  });
+  const ok = el.querySelector('[data-ok]');
+  ok.addEventListener('click', async () => {
+    err.hidden = true;
+    const m = num($e('eg-monto').value);
+    const para = $e('eg-para').value.trim().replace(/\s+/g, ' ');
+    const de = $e('eg-de').value.trim().replace(/\s+/g, ' ');
+    const mensaje = $e('eg-msj').value.trim().replace(/\s+/g, ' ');
+    if (!(m >= GIFT_MIN && m <= GIFT_MAX)) { avisar(`El monto va de ${L(GIFT_MIN)} a ${L(GIFT_MAX)}.`); $e('eg-monto').focus(); return; }
+    if (!para) { avisar('¿Para quién es?'); $e('eg-para').focus(); return; }
+    if (!de) { avisar('¿De parte de quién?'); $e('eg-de').focus(); return; }
+    if (montoDescuento() > 0) { avisar('Quite el descuento de la venta: la gift card se vende por su valor completo.'); return; }
+    ok.disabled = true;
+    let g;
+    try {
+      g = await api('/admin/caja/giftcards/digital', { method: 'POST', body: JSON.stringify({ ensayo: MODO_PRUEBA }) });
+    } catch (ex) {
+      ok.disabled = false; avisar(ex.message || 'No se pudo crear la gift card'); return;
+    }
+    estado.venta.push({
+      variant_id: null, nombre: `Gift card digital ${g.mascara}`, variante: `Para ${para}`, marca: '', imagen: '',
+      precioTienda: m, precioMayoreo: null, precio: m, cantidad: 1,
+      especial: false, manual: true, giftcard: g.codigo, egift: { para, de, mensaje },
+    });
+    cerrar(); pintar(); enfocarBuscador();
+    flash(`Gift card digital de ${L(m)} para ${para}`, 'ok');
+  });
+  setTimeout(() => $e('eg-monto').focus(), 80);
+}
+
+// El enlace de la e-gift card: sale del mismo sitio en el que corre la caja (en
+// el enlace de revisión, la página de la revisión).
+const urlEgift = (enlace) => `${location.origin}${location.pathname.startsWith('/panel-prueba/')
+  ? '/panel-prueba' : ''}/egift/?t=${encodeURIComponent(enlace)}`;
+
+function mandarEgift(enlace) {
+  const g = (laVenta().giftcards || []).find((x) => x.enlace === enlace) || {};
+  // Va para quien la compró, que se la reenvía a quien la recibe (Ailin, 28/12).
+  const texto = `🎁 Aquí está su gift card de Pink Power por ${L(g.monto || 0)}${g.para ? ' para ' + g.para : ''}.\n`
+    + `Puede reenviarle este enlace para que la abra y la descargue en PDF: ${urlEgift(enlace)}\n`
+    + 'Se usa en la tienda (en el teléfono o impresa) o en compras en línea enviando el PDF al pagar.';
+  const tel = laVenta().telefono ? telefonoInternacional(laVenta().telefono) : '';
+  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+}
+
+function pagarConGift(g) {
+  if (vendeGift()) { flash('Una gift card no se paga con otra gift card', 'mal'); return; }
+  if (estado.gift.some((x) => x.codigo === g.codigo)) { flash(`La gift card ${g.mascara} ya está en el pago`, 'mal'); return; }
+  if (!estado.venta.length) { flash('Primero agregue los productos y después la gift card', 'mal'); return; }
+  if (porCobrar() <= 0) { flash('La venta ya está cubierta con gift card', 'mal'); return; }
+  const vence = g.vence_en ? new Date(g.vence_en).toLocaleDateString('es-HN') : '';
+  ventanaGift({
+    titulo: `Pagar con gift card ${g.mascara}`, ok: 'Usar en el pago',
+    sub: `Tiene ${L(g.saldo)}${vence ? ` · vence el ${vence}` : ''}${g.cliente ? ` · se vendió a ${g.cliente}` : ''}.`,
+    campo: { etiqueta: 'Cuánto se paga con ella (L.)', attrs: 'inputmode="decimal"',
+             valor: Math.min(g.saldo, porCobrar()).toFixed(2),
+             nota: 'Lo que sobre queda en la tarjeta. Lo que falte se cobra con otra forma de pago.' },
+    alSeguir: (texto, cerrar) => {
+      const m = num(texto);
+      if (!(m > 0)) return 'Escriba cuánto se paga con la gift card.';
+      if (m > g.saldo + 0.001) return `A la gift card le quedan ${L(g.saldo)}.`;
+      if (m > porCobrar() + 0.001) return `Lo que falta cobrar es ${L(porCobrar())}.`;
+      estado.gift.push({ codigo: g.codigo, mascara: g.mascara, saldo: g.saldo, monto: m, cliente: g.cliente || '' });
+      cerrar(); pintar(); enfocarBuscador();
+      flash(porCobrar() > 0.009 ? `Gift card ${g.mascara}: ${L(m)}. Faltan ${L(porCobrar())}: elija cómo los paga`
+                                : `Gift card ${g.mascara}: ${L(m)}`, 'ok');
+      return '';
+    },
+  });
 }
 
 function pedirClienta() {
@@ -4479,6 +4835,14 @@ async function procesarEscaneo(codigo) {
   const q = $('q');
   if (q) q.value = '';
   estado.resultados = [];
+
+  // Una gift card (23/12) no es un producto: se vende o se paga con ella.
+  if (esCodigoGift(limpio)) {
+    pip();
+    if (camara) cerrarCamara();
+    giftEscaneada(limpio);
+    return;
+  }
 
   const v = estado.porBarcode.get(limpio);
   if (v) {

@@ -45,6 +45,8 @@
   .como h2 { margin:0 0 0.4rem; font-size:0.95rem; }
   .como p { margin:0.3rem 0; }
   .como a { color:var(--pink-dk); }
+  .saldo { display:inline-block; margin:0.6rem 0 0; padding:0.35rem 0.8rem; border-radius:99px;
+           background:#fde3ef; color:#b3246f; font-size:0.9rem; }
   .aviso { margin:0 0 1rem; padding:0.75rem 0.9rem; border-radius:12px; background:#fff4e0; color:#8a5a00; font-size:0.9rem; text-align:center; }
   .vacio { text-align:center; padding:3rem 1rem; color:var(--muted); }
   .cargando { aspect-ratio:1679/1191; border-radius:16px;
@@ -204,6 +206,8 @@
       <div class="hola">
         <h1>${t.para ? `${esc(t.para)}, ¡tienes` : '¡Tienes'} una gift card de L. ${esc(lempiras(t.monto))}! 🎁</h1>
         ${t.de ? `<p>De parte de ${esc(t.de)}</p>` : ''}
+        ${activa && t.saldo != null && t.saldo < t.monto - 0.009
+          ? `<p class="saldo">Saldo disponible: <b>L. ${esc(lempiras(t.saldo))}</b></p>` : ''}
       </div>
       <div class="tarjeta" id="tarjeta"></div>
       <div class="acciones">

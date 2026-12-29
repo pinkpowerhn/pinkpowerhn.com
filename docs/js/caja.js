@@ -1,3 +1,8 @@
+import './recibo-pagos.js?v=20261229';
+import './egift.js?v=20261229';
+
+const { estadoDePago, filasDePago, filasGift } = globalThis.ReciboPagos;
+
 // Caja de la tienda física. Pantalla de mostrador: se escanea o se busca, se
 // cobra y el pedido queda registrado en Shopify (pagado y preparado).
 //
@@ -3683,43 +3688,8 @@ function linea(x, x1, y, x2) {
   x.beginPath(); x.moveTo(x1, y); x.lineTo(x2, y); x.stroke();
 }
 
-// El estado del pago, de un vistazo debajo del total (Ailin, 7/12): pagado,
-// abono parcial (pagó una parte y queda saldo) o pendiente (no ha pagado nada:
-// crédito, contra entrega).
-function estadoDePago(r) {
-  const total = Number(r.total) || 0, pend = Number(r.pendiente) || 0;
-  if (pend > 0.009 && pend < total - 0.009) return 'parcial';
-  if (pend > 0.009 || r.pagado === false) return 'pendiente';
-  return 'pagado';
-}
-
-// Las filas del desglose, debajo del Estado (#2165, Ailin 7/12): con varias
-// formas, cuánto entró por cada una; con una sola y ya pagado, esa forma por
-// el total (antes no salía nada y parecía que se había quitado). Crédito y
-// contra entrega no dicen con qué se pagó al final: ahí no se inventa.
-function filasDePago(r) {
-  if (r.pagos && r.pagos.length > 1) return r.pagos;
-  if (estadoDePago(r) !== 'pagado') return [];
-  const forma = ({ efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia',
-                  'gift card': 'Gift card' })[r.pago]
-    || (!r.pago && r.banco ? 'Transferencia' : '');
-  if (!forma || r.pago === 'gift card') return [];   // lo de la gift card va en sus filas
-  // Lo pagado con gift card no entró por esta forma (Ailin, 25/12).
-  const gift = (r.giftcard_pagos || []).reduce((s, g) => s + (Number(g.monto) || 0), 0);
-  return [{ forma: forma + (r.banco ? ` (${r.banco})` : ''), monto: Math.max(0, (Number(r.total) || 0) - gift) }];
-}
-
-// Gift cards (23/12): las vendidas en esta compra, con su vencimiento, y con
-// cada tarjeta que pagó, cuánto pagó y lo que le queda.
-function filasGift(r) {
-  const filas = [];
-  for (const g of (r.giftcard_pagos || [])) {
-    filas.push({ forma: `Pagado con gift card ${g.codigo}`, monto: Number(g.monto) || 0 });
-    filas.push({ forma: `Saldo disponible ${g.codigo}`, monto: Number(g.saldo) || 0 });
-  }
-  for (const g of (r.giftcards || [])) filas.push({ forma: `Gift card ${g.codigo} vence`, texto: g.vence || '' });
-  return filas;
-}
+// estadoDePago, filasDePago y filasGift: en /js/recibo-pagos.js (los usan
+// también el ticket y la página del recibo).
 
 function partirTexto(c, texto, ancho, maximo = 2) {
   const palabras = String(texto || '').split(/\s+/);
@@ -4280,11 +4250,10 @@ $('caja-main').addEventListener('click', (e) => {
         .catch(() => flash('No se pudo copiar', 'mal'));
       break;
     case 'egift-wa': mandarEgift(d.enlace); break;
-    case 'egift-ver': window.open(urlEgift(d.enlace), '_blank', 'noopener'); break;
+    case 'egift-ver': window.open(Egift.url(d.enlace), '_blank', 'noopener'); break;
     case 'egift-copiar':
-      navigator.clipboard.writeText(urlEgift(d.enlace))
-        .then(() => flash('Enlace copiado', 'ok'))
-        .catch(() => flash('No se pudo copiar', 'mal'));
+      Egift.copiar(Egift.url(d.enlace))
+        .then((ok) => flash(ok ? 'Enlace copiado' : 'No se pudo copiar', ok ? 'ok' : 'mal'));
       break;
     case 'buscar': {
       if (camara) cerrarCamara();
@@ -4566,32 +4535,12 @@ function venderDigital() {
   setTimeout(() => $e('eg-monto').focus(), 80);
 }
 
-// El enlace de la e-gift card: sale del mismo sitio en el que corre la caja (en
-// el enlace de revisión, la página de la revisión).
-const urlEgift = (enlace) => `${location.origin}${location.pathname.startsWith('/panel-prueba/')
-  ? '/panel-prueba' : ''}/egift/?t=${encodeURIComponent(enlace)}`;
-
+// El enlace, el mensaje y el menú de compartir están en /js/egift.js (los usa
+// también el panel, para volver a mandarla).
 function mandarEgift(enlace) {
   const g = (laVenta().giftcards || []).find((x) => x.enlace === enlace) || {};
-  // Va para quien la compró, que se la reenvía a quien la recibe (Ailin, 28/12).
-  const texto = `🎁 Aquí está su gift card de Pink Power por ${L(g.monto || 0)}${g.para ? ' para ' + g.para : ''}.\n`
-    + `Puede reenviarle este enlace para que la abra y la descargue en PDF: ${urlEgift(enlace)}\n`
-    + 'Se usa en la tienda (en el teléfono o impresa) o en compras en línea enviando el PDF al pagar.';
-  // En el teléfono abre el menú de compartir, para escoger WhatsApp Business u
-  // otra app (Ailin, 29/12: wa.me la mandaba siempre al WhatsApp normal). En la
-  // computadora, donde no hay menú, sigue abriendo WhatsApp Web.
-  if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    navigator.share({ text: texto }).catch((err) => {
-      if (err && err.name !== 'AbortError') abrirWaEgift(texto);
-    });
-    return;
-  }
-  abrirWaEgift(texto);
-}
-
-function abrirWaEgift(texto) {
-  const tel = laVenta().telefono ? telefonoInternacional(laVenta().telefono) : '';
-  window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  Egift.compartir(Egift.texto({ montoTexto: L(g.monto || 0), para: g.para, enlace }),
+    laVenta().telefono ? telefonoInternacional(laVenta().telefono) : '');
 }
 
 function pagarConGift(g) {

@@ -30,6 +30,7 @@
 <script src="/js/ui-esqueleto.js?v=20261130b" defer></script>
 <script src="/js/ui-modal.js?v=20261228a" defer></script>
 <script src="/js/codigo-barras.js?v=20261223" defer></script>
+<script src="/js/egift.js?v=20261229" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
@@ -1529,6 +1530,25 @@
   .gft-mov__l2 { font-size:0.78rem; color:var(--muted); margin-top:0.15rem; }
   .gft-mov__l2 a, #gft-ficha .ped-dato a { color:var(--pink-dk); text-decoration:underline; }
   .gft-mov__nota { font-size:0.8rem; margin-top:0.25rem; font-style:italic; }
+  .ped-chip--digital { background:#fde3ef; color:var(--pink-dk); }
+  /* La dedicatoria de la digital (29/12): Para, De y el mensaje juntos, como en
+     la tarjeta, con su botón para corregirlos. */
+  .gft-dedic { margin-top:1rem; padding:0.85rem 0.95rem; border-radius:14px; background:#fff6fa;
+               border:1px solid #f6dce8; }
+  .gft-dedic__cab { display:flex; justify-content:space-between; align-items:center; gap:0.6rem;
+                    margin-bottom:0.45rem; }
+  .gft-dedic__cab b { font-size:0.7rem; font-weight:700; letter-spacing:0.06em; text-transform:uppercase;
+                      color:var(--muted); }
+  .gft-dedic__ed { border:0; background:none; color:var(--pink-dk); font:inherit; font-size:0.84rem;
+                   font-weight:600; text-decoration:underline; cursor:pointer; padding:0.3rem 0; }
+  .gft-dedic__l { font-size:0.92rem; margin:0.12rem 0; overflow-wrap:anywhere; }
+  .gft-dedic__l span { color:var(--muted); margin-right:0.3rem; }
+  .gft-dedic__msj { margin:0.5rem 0 0; font-size:0.88rem; font-style:italic; overflow-wrap:anywhere; }
+  /* Compartir a lo ancho; Ver y Copiar lado a lado, también en el teléfono. */
+  .gft-egift { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-top:0.9rem; }
+  .gft-egift .ped-btn { justify-content:center; text-align:center; }
+  .gft-egift .ped-btn--ppal { grid-column:1 / -1; }
+  @media (max-width:560px) { #gft-ficha .gft-egift .ped-btn { flex:none; } }
   .gft-barra-pie { display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-top:0.6rem; }
   .gft-aviso { background:#efe7fb; color:#4b2a8a; border-radius:12px; padding:0.6rem 0.85rem;
                font-size:0.84rem; margin-top:0.7rem; }
@@ -2519,7 +2539,7 @@
                    stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
               <input id="gft-q" type="search" autocomplete="off"
-                     placeholder="Código, clienta, para quién, teléfono o pedido" />
+                     placeholder="Código, nombre, teléfono o pedido" />
             </div>
             <button type="button" class="btn btn--primary btn--sm" id="gft-lotes">Generar gift cards</button>
           </div>
@@ -9788,17 +9808,16 @@ const GFT_ESTADO = {
 };
 const GFT_FILTROS = [{ v: 'activa', t: 'Activas' }, { v: 'sin_activar', t: 'Sin vender' },
   { v: 'gastada', t: 'Gastadas' }, { v: 'vencida', t: 'Vencidas' }, { v: 'bloqueada', t: 'Bloqueadas' },
-  { v: '', t: 'Todas' }];
+  { v: 'digital', t: 'Digitales' }, { v: '', t: 'Todas' }];
 const GFT_MOV = {
   activacion: 'Vendida y activada', uso: 'Pagó una compra', devolucion: 'Devolución a la tarjeta',
   anulacion: 'Venta anulada', bloqueo: 'Bloqueada', desbloqueo: 'Desbloqueada',
   traspaso_salida: 'Saldo pasado a otra tarjeta', traspaso_entrada: 'Recibió el saldo de otra tarjeta',
+  dedicatoria: 'Se corrigió Para, De o el mensaje',
 };
 const GFT_RECIBO = 'https://pinkpowerhn.com/recibo/?t=';
-// La e-gift card (28/12): la página que abre quien la recibe. En el enlace de
-// revisión, la de la revisión.
-const GFT_EGIFT = (location.pathname.startsWith('/panel-prueba/')
-  ? location.origin + '/panel-prueba' : 'https://pinkpowerhn.com') + '/egift/?t=';
+// La e-gift card (28/12): el enlace, el mensaje y el menú de compartir están en
+// /js/egift.js (los usa también la caja).
 let gftArrancada = false;
 let gftFiltro = 'activa';
 let gftBuscar = '';
@@ -9911,7 +9930,7 @@ function gftPintarLista() {
       <span class="ped-fila__txt">
         <span class="ped-fila__l1"><b class="gft-cod">${esc(t.bonito)}</b>
           <span class="ped-fila__total">${vendida ? L(t.saldo) : ''}</span></span>
-        <span class="ped-fila__chips">${gftChip(t.estado)}${t.digital ? '<span class="ped-chip">📲 Digital</span>' : ''}</span>
+        <span class="ped-fila__chips">${gftChip(t.estado)}${t.digital ? '<span class="ped-chip ped-chip--digital">📲 Digital</span>' : ''}</span>
         ${vendida ? `<span class="ped-fila__meta">${esc(t.cliente || 'Sin nombre')}${t.para ? `<i>·</i>para ${esc(t.para)}` : ''}<i>·</i>de ${L(t.monto)}${
           t.vence_en ? `<i>·</i>vence ${esc(gftFecha(t.vence_en))}` : ''}</span>` : `<span class="ped-fila__meta">Lote ${esc(t.lote)}</span>`}
       </span></button>`;
@@ -9972,7 +9991,7 @@ function gftPintarFicha(d) {
       <div class="gft-mov__l1"><b>${esc(GFT_MOV[m.tipo] || m.tipo)}</b>
         ${m.monto ? `<span class="gft-mov__m${m.monto < 0 ? ' gft-mov__m--menos' : ''}">${m.monto < 0 ? '− ' : '+ '}${L(Math.abs(m.monto))}</span>` : ''}</div>
       <div class="gft-mov__l2">${esc(pedDia(m.fecha))}, ${esc(pedHora(m.fecha))}${m.quien ? ` · ${esc(m.quien)}` : ''}
-        · le quedó ${L(m.saldo)}${m.reservado ? ' · <i>cobrándose</i>' : ''}</div>
+        · saldo ${L(m.saldo)}${m.reservado ? ' · <i>cobrándose</i>' : ''}</div>
       ${m.pedido || m.recibo ? `<div class="gft-mov__l2">${m.pedido && m.order_id
         ? `<a href="#pedidos/${esc(m.order_id)}">Pedido ${esc(m.pedido)}</a>` : esc(m.pedido)}${
         m.recibo ? ` · <a href="${GFT_RECIBO}${encodeURIComponent(m.recibo)}" target="_blank" rel="noopener">Ver recibo</a>` : ''}</div>` : ''}
@@ -9983,23 +10002,27 @@ function gftPintarFicha(d) {
     <div class="card ped-cab">
       <div class="ped-cab__l1"><h2 class="gft-cod">${esc(d.bonito)}</h2>
         ${vendida ? `<span class="ped-cab__total">${L(d.saldo)}</span>` : ''}</div>
-      <div class="ped-fila__chips">${gftChip(d.estado)}${d.digital ? '<span class="ped-chip">📲 Digital</span>' : ''}${d.prueba ? '<span class="ped-chip ped-chip--contra">De prueba</span>' : ''}</div>
+      <div class="ped-fila__chips">${gftChip(d.estado)}${d.digital ? '<span class="ped-chip ped-chip--digital">📲 Digital</span>' : ''}${d.prueba ? '<span class="ped-chip ped-chip--contra">De prueba</span>' : ''}</div>
       <div class="gft-barras">${CodigoBarras.svg(d.codigo, { alto: 46 })}</div>
       ${vendida ? `<div class="ped-datos">
         ${dato('Se vendió por', L(d.monto))}
-        ${dato('Le queda', L(d.saldo))}
+        ${dato('Saldo disponible', L(d.saldo))}
         ${dato('Clienta', esc(d.cliente))}
-        ${dato('Teléfono', esc(d.telefono))}
+        ${dato('Teléfono', d.telefono ? `<a href="https://wa.me/${esc(gftTelWa(d.telefono))}" target="_blank" rel="noopener">${esc(d.telefono)}</a>` : '')}
         ${dato('Vendida el', esc(gftFecha(d.activada_en)))}
         ${dato('Vence el', esc(gftFecha(d.vence_en)))}
         ${dato('Pedido', d.pedido && d.order_id ? `<a href="#pedidos/${esc(d.order_id)}">${esc(d.pedido)}</a>` : esc(d.pedido))}
-        ${dato('Para', esc(d.para))}
-        ${dato('De', esc(d.de))}
-        ${dato('Mensaje', esc(d.mensaje), true)}
       </div>
-      ${d.digital && d.enlace ? `<div class="ped-acciones">
+      ${d.digital ? `<div class="gft-dedic">
+        <div class="gft-dedic__cab"><b>Dedicatoria</b>
+          <button type="button" class="gft-dedic__ed" data-gf="dedicatoria">Corregir</button></div>
+        <p class="gft-dedic__l"><span>Para</span>${esc(d.para || '—')}</p>
+        <p class="gft-dedic__l"><span>De</span>${esc(d.de || '—')}</p>
+        ${d.mensaje ? `<p class="gft-dedic__msj">“${esc(d.mensaje)}”</p>` : ''}
+      </div>` : `${dato('Para', esc(d.para))}${dato('De', esc(d.de))}`}
+      ${d.digital && d.enlace ? `<div class="gft-egift">
         <button type="button" class="ped-btn ped-btn--ppal" data-gf="compartir-egift">Compartir la gift card</button>
-        <a class="ped-btn" href="${GFT_EGIFT}${encodeURIComponent(d.enlace)}" target="_blank" rel="noopener">Ver la gift card digital</a>
+        <a class="ped-btn" href="${Egift.url(d.enlace)}" target="_blank" rel="noopener">Ver la tarjeta</a>
         <button type="button" class="ped-btn" data-gf="copiar-egift">Copiar el enlace</button></div>` : ''}` : `<p class="ped-nota">Sin vender: todavía no vale nada. Se activa al venderla en la caja, escaneándola y poniéndole el monto.</p>`}
       ${acciones.length ? `<div class="ped-acciones">${acciones.map(([a, t, ppal]) =>
         `<button type="button" class="ped-btn${ppal ? ' ped-btn--ppal' : ''}" data-gf="${a}">${esc(t)}</button>`).join('')}</div>` : ''}
@@ -10009,25 +10032,21 @@ function gftPintarFicha(d) {
     const b = e.target.closest('[data-gf]');
     if (!b) return;
     if (b.dataset.gf === 'volver') gftCerrarFicha();
-    else if (b.dataset.gf === 'compartir-egift') gftCompartirEgift(d);
-    else if (b.dataset.gf === 'copiar-egift') {
-      navigator.clipboard.writeText(GFT_EGIFT + encodeURIComponent(d.enlace))
-        .then(() => Toast.fire({ icon: 'success', title: 'Enlace copiado' })).catch(() => {});
+    else if (b.dataset.gf === 'compartir-egift') {
+      Egift.compartir(Egift.texto({ montoTexto: L(d.monto || 0), para: d.para, enlace: d.enlace }),
+        d.telefono ? gftTelWa(d.telefono) : '');
+    } else if (b.dataset.gf === 'copiar-egift') {
+      Egift.copiar(Egift.url(d.enlace)).then((ok) => Toast.fire(ok
+        ? { icon: 'success', title: 'Enlace copiado' }
+        : { icon: 'error', title: 'No se pudo copiar: ábrala con "Ver la tarjeta" y copie el enlace de arriba' }));
     } else gftAccion(d, b.dataset.gf);
   };
 }
 
-// Volver a mandar una e-gift card (Ailin, 29/12: cerró la caja sin mandarla).
-// En el teléfono abre el menú de compartir, para escoger WhatsApp Business; en
-// la computadora abre WhatsApp Web con el mensaje listo.
-function gftCompartirEgift(d) {
-  const texto = `🎁 Aquí está su gift card de Pink Power por ${L(d.monto || 0)}${d.para ? ' para ' + d.para : ''}.\n`
-    + `Puede reenviarle este enlace para que la abra y la descargue en PDF: ${GFT_EGIFT}${encodeURIComponent(d.enlace)}\n`
-    + 'Se usa en la tienda (en el teléfono o impresa) o en compras en línea enviando el PDF al pagar.';
-  const wa = () => window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
-  if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    navigator.share({ text: texto }).catch((err) => { if (err && err.name !== 'AbortError') wa(); });
-  } else wa();
+// El teléfono para wa.me: los 8 dígitos de Honduras llevan el 504 delante.
+function gftTelWa(tel) {
+  const d = String(tel || '').replace(/\D/g, '');
+  return d.length === 8 ? '504' + d : d;
 }
 
 // Las acciones de la ficha, con el formulario del panel (PPForm): en el
@@ -10046,6 +10065,15 @@ function gftConfigAccion(d, accion) {
     anular: { titulo: `Anular la venta de ${m}`, confirmar: 'Anular la venta', peligro: true, listo: 'Venta anulada',
       sub: 'Vuelve a quedar sin vender y sin saldo, lista para venderse otra vez. El dinero se le devuelve a la clienta desde el pedido en Shopify (reembolso).',
       campos: [GFT_NOTA('Se activó con el monto equivocado')] },
+    dedicatoria: { titulo: 'Corregir la dedicatoria', confirmar: 'Guardar', listo: 'Dedicatoria corregida',
+      sub: 'Lo que dice la gift card digital. Quien ya tiene el enlace ve el cambio al abrirla otra vez.',
+      campos: [
+        { id: 'para', tipo: 'texto', etiqueta: 'Para', mitad: true, max: 40, valor: d.para,
+          obligatorio: 'Falta para quién es' },
+        { id: 'de', tipo: 'texto', etiqueta: 'De', mitad: true, max: 40, valor: d.de,
+          obligatorio: 'Falta de parte de quién' },
+        { id: 'mensaje', tipo: 'texto-largo', etiqueta: 'Mensaje', ayuda: 'opcional', max: 180,
+          valor: d.mensaje, placeholder: '¡Feliz cumpleaños! Disfrútala.' }] },
     desbloquear: { titulo: `Desbloquear ${m}`, confirmar: 'Desbloquear', listo: 'Desbloqueada',
       sub: `Vuelve a quedar activa con sus ${L(d.saldo)}.`, campos: [] },
     abonar: { titulo: `Devolver saldo a ${m}`, confirmar: 'Devolver a la tarjeta', listo: 'Saldo devuelto',

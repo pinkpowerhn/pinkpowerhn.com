@@ -87,6 +87,7 @@ let _sueltos = [];           // la lista completa del rango, para ir agregando
 let _io = null;              // IntersectionObserver del centinela del fondo
 let _setApilado = false;     // el set se abrió con su botón (atrás vuelve al rango)
 let _bajar = false;          // se tocó un rango: al dibujar, bajar a los resultados
+let _forzarBajada = false;   // entrar o salir de un set: bajar aunque ya se vean
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -126,8 +127,10 @@ export function openRegalos(hash) {
   }
   // Volver de una ficha a la misma vista: se deja como estaba (y su scroll).
   if (_vista && _vista.genero === v.genero && _vista.rango === v.rango && _vista.set === v.set) return;
-  // Entrar o salir del set: arriba, para que se vea desde el principio.
-  if (_vista && _vista.set !== v.set) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  // Entrar o salir del set: directo a las opciones. Antes subía hasta arriba y
+  // la clienta caía otra vez en los presupuestos, como si no hubiera pasado
+  // nada (David, 29/12).
+  if (_vista && _vista.set !== v.set) { _bajar = true; _forzarBajada = true; }
   if (!v.set) _setApilado = false;
   _vista = v;
   _mostrar = POR_PAGINA;
@@ -264,7 +267,7 @@ function pintar(page) {
   catalogo().then(todos => {
     if (_vista !== mia) return;   // ya eligieron otra cosa
     pintarResultado(page.querySelector('#rg-res'), delGenero(todos, v.genero), v);
-    if (_bajar) { _bajar = false; bajarAResultados(page); }
+    if (_bajar) { const f = _forzarBajada; _bajar = _forzarBajada = false; bajarAResultados(page, f); }
   }).catch(() => {
     if (_vista !== mia) return;
     page.querySelector('#rg-res').innerHTML =
@@ -461,14 +464,24 @@ function compartir() {
 // Al tocar un rango, los regalos quedaban debajo de los botones y no se notaba
 // que habían salido (Ailin, 10/12): se baja hasta ellos, dejando a la vista el
 // header y Hombre / Mujer, que van pegados arriba.
-function bajarAResultados(page) {
+function bajarAResultados(page, forzar) {
   const res = page && page.querySelector('#rg-res');
   if (!res) return;
+  // El título de lo que salió recibe el foco (sin mover la pantalla): quien usa
+  // lector de pantalla escucha dónde quedó, y el teclado sigue desde ahí.
+  const titulo = res.querySelector('.rg-sec__t');
+  if (titulo) {
+    titulo.setAttribute('tabindex', '-1');
+    try { titulo.focus({ preventScroll: true }); } catch (_) { /* navegador viejo */ }
+  }
   const nav = document.querySelector('nav');
   const gen = page.querySelector('.rg-genero');
   const tapa = (nav ? nav.offsetHeight : 72) + (gen ? gen.offsetHeight : 0) + 10;
-  // Si ya se ven bien (pantalla grande), no se mueve nada.
-  if (res.getBoundingClientRect().top < window.innerHeight * 0.55) return;
+  // Si ya se ven bien (pantalla grande), no se mueve nada. Al entrar o salir de
+  // un set sí, porque lo de arriba es otra cosa.
+  const top = res.getBoundingClientRect().top;
+  if (!forzar && top < window.innerHeight * 0.55) return;
+  if (forzar && top >= tapa - 2 && top < window.innerHeight * 0.35) return;
   res.style.scrollMarginTop = tapa + 'px';
   // Después de que el navegador acomode lo recién dibujado.
   requestAnimationFrame(() => res.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -490,7 +503,8 @@ function onClick(e) {
   if (t.closest('[data-rg-ver-set]')) { _setApilado = true; irA({ ..._vista, set: true }, true); return; }
   if (t.closest('[data-rg-volver-rango]')) {
     // Entró directo al set (un enlace): no hay a dónde volver con atrás.
-    if (_setApilado) history.back(); else irA({ ..._vista, set: false });
+    if (_setApilado) history.back();
+    else { _bajar = true; _forzarBajada = true; irA({ ..._vista, set: false }); }
     return;
   }
   const add = t.closest('[data-rg-add]');

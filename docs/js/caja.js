@@ -2070,7 +2070,7 @@ function vistaExito() {
         <div class="egift-listo__t">📲 Gift card digital ${esc(g.codigo)} · ${L(g.monto)}</div>
         <div class="egift-listo__s">${g.para ? 'Para ' + esc(g.para) + ' · ' : ''}vence el ${esc(g.vence || '')}</div>
         <button class="btn btn--wa btn--ancho" data-accion="egift-wa" data-enlace="${esc(g.enlace)}" type="button">
-          ${svg(IC.whatsapp, 0)} Mandar la gift card por WhatsApp</button>
+          ${svg(IC.whatsapp, 0)} Compartir la gift card</button>
         <div class="recibo-acciones__fila">
           <button class="btn" data-accion="egift-ver" data-enlace="${esc(g.enlace)}" type="button">Ver y bajar el PDF</button>
           <button class="btn" data-accion="egift-copiar" data-enlace="${esc(g.enlace)}" type="button">Copiar el enlace</button>
@@ -4577,6 +4577,19 @@ function mandarEgift(enlace) {
   const texto = `🎁 Aquí está su gift card de Pink Power por ${L(g.monto || 0)}${g.para ? ' para ' + g.para : ''}.\n`
     + `Puede reenviarle este enlace para que la abra y la descargue en PDF: ${urlEgift(enlace)}\n`
     + 'Se usa en la tienda (en el teléfono o impresa) o en compras en línea enviando el PDF al pagar.';
+  // En el teléfono abre el menú de compartir, para escoger WhatsApp Business u
+  // otra app (Ailin, 29/12: wa.me la mandaba siempre al WhatsApp normal). En la
+  // computadora, donde no hay menú, sigue abriendo WhatsApp Web.
+  if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    navigator.share({ text: texto }).catch((err) => {
+      if (err && err.name !== 'AbortError') abrirWaEgift(texto);
+    });
+    return;
+  }
+  abrirWaEgift(texto);
+}
+
+function abrirWaEgift(texto) {
   const tel = laVenta().telefono ? telefonoInternacional(laVenta().telefono) : '';
   window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
 }

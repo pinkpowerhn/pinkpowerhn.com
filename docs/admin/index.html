@@ -2519,7 +2519,7 @@
                    stroke-width="2" stroke-linecap="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
               <input id="gft-q" type="search" autocomplete="off"
-                     placeholder="Código, clienta, teléfono o pedido" />
+                     placeholder="Código, clienta, para quién, teléfono o pedido" />
             </div>
             <button type="button" class="btn btn--primary btn--sm" id="gft-lotes">Generar gift cards</button>
           </div>
@@ -9911,8 +9911,8 @@ function gftPintarLista() {
       <span class="ped-fila__txt">
         <span class="ped-fila__l1"><b class="gft-cod">${esc(t.bonito)}</b>
           <span class="ped-fila__total">${vendida ? L(t.saldo) : ''}</span></span>
-        <span class="ped-fila__chips">${gftChip(t.estado)}</span>
-        ${vendida ? `<span class="ped-fila__meta">${esc(t.cliente || 'Sin nombre')}<i>·</i>de ${L(t.monto)}${
+        <span class="ped-fila__chips">${gftChip(t.estado)}${t.digital ? '<span class="ped-chip">📲 Digital</span>' : ''}</span>
+        ${vendida ? `<span class="ped-fila__meta">${esc(t.cliente || 'Sin nombre')}${t.para ? `<i>·</i>para ${esc(t.para)}` : ''}<i>·</i>de ${L(t.monto)}${
           t.vence_en ? `<i>·</i>vence ${esc(gftFecha(t.vence_en))}` : ''}</span>` : `<span class="ped-fila__meta">Lote ${esc(t.lote)}</span>`}
       </span></button>`;
   }).join('') + (gftMas ? '<button type="button" class="ped-mas" id="gft-mas">Ver más</button>' : '');
@@ -9998,8 +9998,9 @@ function gftPintarFicha(d) {
         ${dato('Mensaje', esc(d.mensaje), true)}
       </div>
       ${d.digital && d.enlace ? `<div class="ped-acciones">
-        <a class="ped-btn ped-btn--ppal" href="${GFT_EGIFT}${encodeURIComponent(d.enlace)}" target="_blank" rel="noopener">Ver la gift card digital</a>
-        <button type="button" class="ped-btn" data-gf="copiar-egift">Copiar el enlace para mandarlo</button></div>` : ''}` : `<p class="ped-nota">Sin vender: todavía no vale nada. Se activa al venderla en la caja, escaneándola y poniéndole el monto.</p>`}
+        <button type="button" class="ped-btn ped-btn--ppal" data-gf="compartir-egift">Compartir la gift card</button>
+        <a class="ped-btn" href="${GFT_EGIFT}${encodeURIComponent(d.enlace)}" target="_blank" rel="noopener">Ver la gift card digital</a>
+        <button type="button" class="ped-btn" data-gf="copiar-egift">Copiar el enlace</button></div>` : ''}` : `<p class="ped-nota">Sin vender: todavía no vale nada. Se activa al venderla en la caja, escaneándola y poniéndole el monto.</p>`}
       ${acciones.length ? `<div class="ped-acciones">${acciones.map(([a, t, ppal]) =>
         `<button type="button" class="ped-btn${ppal ? ' ped-btn--ppal' : ''}" data-gf="${a}">${esc(t)}</button>`).join('')}</div>` : ''}
     </div>
@@ -10008,11 +10009,25 @@ function gftPintarFicha(d) {
     const b = e.target.closest('[data-gf]');
     if (!b) return;
     if (b.dataset.gf === 'volver') gftCerrarFicha();
+    else if (b.dataset.gf === 'compartir-egift') gftCompartirEgift(d);
     else if (b.dataset.gf === 'copiar-egift') {
       navigator.clipboard.writeText(GFT_EGIFT + encodeURIComponent(d.enlace))
         .then(() => Toast.fire({ icon: 'success', title: 'Enlace copiado' })).catch(() => {});
     } else gftAccion(d, b.dataset.gf);
   };
+}
+
+// Volver a mandar una e-gift card (Ailin, 29/12: cerró la caja sin mandarla).
+// En el teléfono abre el menú de compartir, para escoger WhatsApp Business; en
+// la computadora abre WhatsApp Web con el mensaje listo.
+function gftCompartirEgift(d) {
+  const texto = `🎁 Aquí está su gift card de Pink Power por ${L(d.monto || 0)}${d.para ? ' para ' + d.para : ''}.\n`
+    + `Puede reenviarle este enlace para que la abra y la descargue en PDF: ${GFT_EGIFT}${encodeURIComponent(d.enlace)}\n`
+    + 'Se usa en la tienda (en el teléfono o impresa) o en compras en línea enviando el PDF al pagar.';
+  const wa = () => window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+  if (navigator.share && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+    navigator.share({ text: texto }).catch((err) => { if (err && err.name !== 'AbortError') wa(); });
+  } else wa();
 }
 
 // Las acciones de la ficha, con el formulario del panel (PPForm): en el

@@ -126,7 +126,10 @@ export function openRegalos(hash) {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }
   // Volver de una ficha a la misma vista: se deja como estaba (y su scroll).
-  if (_vista && _vista.genero === v.genero && _vista.rango === v.rango && _vista.set === v.set) return;
+  if (_vista && _vista.genero === v.genero && _vista.rango === v.rango && _vista.set === v.set) {
+    devolverFoco(page);
+    return;
+  }
   // Entrar o salir del set: directo a las opciones. Antes subía hasta arriba y
   // la clienta caía otra vez en los presupuestos, como si no hubiera pasado
   // nada (David, 29/12).
@@ -375,10 +378,11 @@ function cardHTML(p) {
   const img = p.images[0]?.url;
   return `<div class="rg-card" data-rg-abrir="${esc(p.id)}">
     <div class="rg-card__img">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}</div>
-    <div class="rg-card__n">${esc(p.title)}</div>
+    <button type="button" class="rg-card__n" data-rg-abrir="${esc(p.id)}"><span>${esc(p.title)}</span></button>
     <div class="rg-card__p">${L(p.price)}${detalle(p)}</div>
     ${disponibles(p)}
-    <button type="button" class="rg-card__add" data-rg-add="${esc(p.id)}">Agregar</button>
+    <button type="button" class="rg-card__add" data-rg-add="${esc(p.id)}"
+            aria-label="Agregar ${esc(p.title)} al carrito">Agregar</button>
   </div>`;
 }
 
@@ -386,7 +390,7 @@ function parHTML(par) {
   const pieza = p => `
     <div class="rg-par__pz" data-rg-abrir="${esc(p.id)}">
       <div class="rg-par__img">${p.images[0]?.url ? `<img src="${esc(p.images[0].url)}" alt="" loading="lazy">` : ''}</div>
-      <div class="rg-par__n">${esc(p.title)}</div>
+      <button type="button" class="rg-par__n" data-rg-abrir="${esc(p.id)}"><span>${esc(p.title)}</span></button>
       <div class="rg-par__p">${L(p.price)}${detalle(p)}</div>
       ${disponibles(p)}
     </div>`;
@@ -395,7 +399,8 @@ function parHTML(par) {
     <div class="rg-par__pzs">${pieza(par.splash)}<span class="rg-par__mas">+</span>${pieza(par.crema)}</div>
     <div class="rg-par__pie">
       <span class="rg-par__total">${L(par.total)}</span>
-      <button type="button" class="rg-par__add" data-rg-add-par="${esc(par.splash.id)}|${esc(par.crema.id)}">Agregar el set</button>
+      <button type="button" class="rg-par__add" data-rg-add-par="${esc(par.splash.id)}|${esc(par.crema.id)}"
+              aria-label="Agregar el set ${esc(par.nombre)} al carrito">Agregar el set</button>
     </div>
   </div>`;
 }
@@ -406,7 +411,19 @@ async function productoCompleto(id) {
 }
 const varianteDe = p => (p.variants || []).find(v => v.availableForSale) || null;
 
+// Accesibilidad (29/12): el nombre de cada producto es un botón, así se llega
+// con el teclado o el lector de pantalla (la tarjeta entera se sigue tocando con
+// el dedo). Al cerrar el producto, el foco vuelve a ese mismo nombre.
+let _ultimoAbierto = null;
+function devolverFoco(page) {
+  if (!_ultimoAbierto || !page) return;
+  const b = page.querySelector(`button[data-rg-abrir="${CSS.escape(_ultimoAbierto)}"]`);
+  _ultimoAbierto = null;
+  if (b) { try { b.focus({ preventScroll: true }); } catch (_) { /* navegador viejo */ } }
+}
+
 function abrirProducto(id) {
+  _ultimoAbierto = id;
   window.dispatchEvent(new CustomEvent('pp:abrir-producto', { detail: { id } }));
 }
 
@@ -484,7 +501,9 @@ function bajarAResultados(page, forzar) {
   if (forzar && top >= tapa - 2 && top < window.innerHeight * 0.35) return;
   res.style.scrollMarginTop = tapa + 'px';
   // Después de que el navegador acomode lo recién dibujado.
-  requestAnimationFrame(() => res.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  // Sin animación para quien la pidió quitar en su teléfono.
+  const suave = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  requestAnimationFrame(() => res.scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'start' }));
 }
 
 function onClick(e) {

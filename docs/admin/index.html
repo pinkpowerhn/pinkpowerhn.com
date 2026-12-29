@@ -1601,6 +1601,13 @@
                   font-size:0.82rem; font-weight:600; color:#a3203a; text-decoration:underline;
                   cursor:pointer; }
   .ped-notas { font-size:0.86rem; margin:0 0 0.6rem; color:var(--ink); }
+  .ped-dato--nota .ped-notas { margin:0; font-weight:500; line-height:1.45; overflow-wrap:anywhere; }
+  .ped-dato--nota .ped-notas--vacia { color:var(--muted); font-style:italic; }
+  .ped-dato--nota > span { display:flex; align-items:center; gap:0.6rem; }
+  .ped-nota-ed { border:0; background:none; padding:0.2rem 0; color:var(--pink-dk); font:inherit;
+                 font-size:0.78rem; font-weight:600; letter-spacing:0; text-transform:none;
+                 text-decoration:underline; cursor:pointer; }
+  .ppform textarea#ppf-nota { min-height:9.5rem; }   /* se ven las 4 o 5 líneas de la nota */
   .ped-li { display:flex; align-items:center; gap:0.75rem; padding:0.6rem 0; border-top:1px solid #f6e6ee; }
   .ped-li__foto { width:46px; height:46px; flex:none; border-radius:10px; object-fit:cover;
                   border:1px solid #f3e3ea; }
@@ -8812,6 +8819,9 @@ function pedPintarFicha(d) {
         ${dato('Forma de pago', pedFormaPago(d.forma_pago))}
         ${d.pendiente_pago > 0 && vivo ? dato('Falta por pagar', L(d.pendiente_pago)) : ''}
         ${dato('Atendió', d.atendio)}
+        <div class="ped-dato ped-dato--ancho ped-dato--nota"><span>Notas
+          <button type="button" class="ped-nota-ed" data-pf="nota">${d.nota ? 'Editar' : 'Agregar'}</button></span>
+          ${d.nota ? `<b class="ped-notas">${esc(d.nota).replace(/\n/g, '<br>')}</b>` : '<b class="ped-notas ped-notas--vacia">Sin notas</b>'}</div>
       </div>
       ${vivo ? `<div class="ped-acciones">
         ${puedePreparar ? `<button type="button" class="ped-btn ped-btn--ppal" data-pf="preparar">Marcar como preparado</button>` : ''}
@@ -8838,10 +8848,7 @@ function pedPintarFicha(d) {
         ${vivo ? `<button type="button" class="ped-cancelar" data-pf="cancelar" data-f="${esc(p.id)}">Cancelar preparación</button>` : ''}
       </div>
       ${p.lineas.map((l) => linea(l, l.cantidad)).join('')}
-    </div>`).join('')}
-
-    ${d.nota ? `<div class="card ped-bloque"><div class="ped-bloque__cab"><b>Notas</b></div>
-      <p class="ped-notas">${esc(d.nota).replace(/\n/g, '<br>')}</p></div>` : ''}`;
+    </div>`).join('')}`;
 
   ficha.onclick = async (e) => {
     const b = e.target.closest('[data-pf]');
@@ -8855,7 +8862,23 @@ function pedPintarFicha(d) {
     else if (que === 'a-por-despachar' || que === 'no-por-despachar') pedPorDespachar(d, que === 'a-por-despachar');
     else if (que === 'ticket') pedImprimir([String(d.id)]);
     else if (que === 'empaque') pedEmpaque(d, b);
+    else if (que === 'nota') pedNota(d);
   };
+}
+
+// La nota del pedido, arriba con los datos y editable aquí mismo (Ailin, 29/12:
+// "que ella pueda editar eso y no pedirme ayuda"). Se guarda tal cual en Shopify.
+async function pedNota(d) {
+  const r = await PPForm.abrir({
+    titulo: `Notas de ${d.numero}`, confirmar: 'Guardar', ancho: 480,
+    sub: 'Lo que se ve en el pedido. Una cosa por línea.',
+    campos: [{ id: 'nota', tipo: 'texto-largo', etiqueta: 'Notas', max: 2000, valor: d.nota || '',
+               placeholder: 'Entregar el 30 de diciembre' }],
+    alGuardar: (v) => api(`/admin/pedidos/${d.id}/nota`, { method: 'POST', body: JSON.stringify({ nota: v.nota || '' }) }),
+  });
+  if (!r) return;
+  Toast.fire({ icon: 'success', title: 'Notas guardadas' });
+  pedTrasCambio(r);
 }
 
 // La clienta cambió de idea con el empaque (Ailin, 21/12: #2549). No cambia el

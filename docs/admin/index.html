@@ -403,6 +403,16 @@
   .rep-barra__acciones { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; }
   .rep-estado { margin: 0; flex: 1; font-size: 0.8rem; color: var(--muted); }
   .rep-estado.is-error { color: #c0392b; }
+  /* Filtros del reporte (Ailin, 29/12): el mismo botón y las mismas pastillas
+     que en Pedidos. */
+  .rep-barra .ped-filtrar { height: 38px; border-radius: 11px; border-color: #f0d6e2; }
+  .rep-barra .ped-activos { margin-top: 0.7rem; }
+  .rep-fbuscar { width: 100%; margin: 0 0 0.6rem; }
+  .rep-fgrupo--marcas .ped-fgrupo__ops { max-height: 15rem; overflow-y: auto; padding: 2px; }
+  .rep-fgrupo--marcas .ped-fchk[hidden] { display: none; }
+  .rep-fvacio { font-size: 0.8rem; color: var(--muted); margin: 0; }
+  .rep-ing-nota { margin: -0.3rem 0 0.9rem; font-size: 0.78rem; color: var(--muted); }
+  .rep-ing-nota[hidden] { display: none; }
 
   /* El dólar de hoy, en la barra de Compras. Va a la vista porque es el número
      con el que se convierte todo: enterrado en un menú, uno no se acuerda de
@@ -592,6 +602,13 @@
     .rep-barra__acciones--dos { flex: 1 1 100%; }
     .rep-barra__acciones--dos .btn { flex: 1; justify-content: center; }
     .rep-estado { order: 3; flex-basis: 100%; margin-top: 0.1rem; }
+    /* Reportes (David, 29/12): la fecha, el filtro y los tres puntos en una
+       sola línea. La fecha se encoge (letra más chica) y no empuja a los botones. */
+    #rep-rango { flex: 1 1 0; min-width: 0; }
+    #rep-rango .pprango__boton { font-size: 0.8rem; padding: 0 0.75rem; gap: 0.4rem; height: 38px; min-width: 0; }
+    #rep-rango .pprango__boton svg { width: 15px; height: 15px; }
+    #rep-rango .pprango__txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .rep-barra .ped-filtrar { padding: 0 0.7rem; }
     /* Los cuatro numeros de dos en dos: uno por fila obliga a desplazarse
        para ver el ultimo. */
     .kpis { gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2315,6 +2332,12 @@
           <div id="rep-rango"></div>
           <p class="rep-estado" id="rep-estado"></p>
           <div class="rep-barra__acciones">
+            <button type="button" class="ped-filtrar" id="rep-filtrar" aria-label="Filtrar el reporte">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4"></path></svg>
+              <span>Filtrar</span><b class="ped-filtrar__n" id="rep-filtrar-n" hidden></b>
+            </button>
             <button class="ppmenu-btn" id="rep-mas" type="button" aria-label="Más opciones">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/>
@@ -2322,6 +2345,7 @@
             </button>
           </div>
         </div>
+        <div class="ped-activos" id="rep-activos" hidden></div>
       </div>
 
       <div id="rep-contenido" class="hidden">
@@ -2447,6 +2471,7 @@
             <h2>Lo que entró</h2>
             <span class="rep-card__sub">pagos y abonos recibidos en el período, de pedidos de cualquier fecha</span>
           </div>
+          <p class="rep-ing-nota" id="rep-ing-nota" hidden>Esta parte no lleva los filtros: es todo lo que entró en el período.</p>
           <div class="kpis kpis--ingresos" id="rep-ing-kpis"></div>
           <div class="rep-fila rep-fila--2 rep-ing-fila">
             <div>
@@ -3885,6 +3910,13 @@ const tituloCompleto = (nombres) => ({ formatter: (v, o) =>
 let repDatos = null;
 let repCargando = false;
 let repRango = null;
+// Los filtros del reporte (Ailin, 29/12). Vacío = sin filtrar.
+const repFiltros = { tipo: [], canal: [], pago: [], marca: [] };
+const REP_F_TIPO = [{ v: 'Detalle', t: 'Detalle' }, { v: 'Mayoreo', t: 'Mayoreo' }];
+const REP_F_CANAL = [{ v: 'tienda', t: 'Tienda física' }, { v: 'redes', t: 'Redes' }, { v: 'web', t: 'Web' }];
+const repHayFiltro = () => Object.values(repFiltros).some((x) => x.length);
+const repConsulta = () => Object.entries(repFiltros).filter(([, v]) => v.length)
+  .map(([k, v]) => `&${k}=${encodeURIComponent(v.join('|'))}`).join('');
 const repGraficas = {};
 
 // Una gráfica por id: se crea la primera vez y después solo se le cambian los
@@ -4012,11 +4044,18 @@ function repPintar(r) {
       pie: r.cobertura
         ? `margen ${N(r.margen)}% · sobre el ${N(r.cobertura)}% que tiene costo`
         : 'falta ponerle costo a los productos' },
-    { lb: 'Gastado', nm: L(r.gastos || 0),
-      pie: (r.gastos_cuantos ? `en ${N(r.gastos_cuantos)} gasto${r.gastos_cuantos === 1 ? '' : 's'}`
-                             : 'sin gastos anotados')
-         + (r.gastos_creditos ? ` · ya menos ${L(r.gastos_creditos)} de créditos` : '') },
-    { lb: 'Le quedó', nm: L(r.le_quedo || 0), pie: 'vendido menos gastos', fuerte: true },
+    // Con filtros, los gastos no se pueden repartir (no son de un canal ni de
+    // una marca): restarlos todos de una parte de la venta engañaba.
+    ...(r.filtrado ? [
+      { lb: 'Pedidos', nm: N(r.pedidos), pie: 'con estos filtros' },
+      { lb: 'Promedio por pedido', nm: L(r.promedio || 0), pie: 'solo producto', fuerte: true },
+    ] : [
+      { lb: 'Gastado', nm: L(r.gastos || 0),
+        pie: (r.gastos_cuantos ? `en ${N(r.gastos_cuantos)} gasto${r.gastos_cuantos === 1 ? '' : 's'}`
+                               : 'sin gastos anotados')
+           + (r.gastos_creditos ? ` · ya menos ${L(r.gastos_creditos)} de créditos` : '') },
+      { lb: 'Le quedó', nm: L(r.le_quedo || 0), pie: 'vendido menos gastos', fuerte: true },
+    ]),
     { lb: 'Pendiente de cobro', nm: L(r.por_cobrar), pie: 'lo que le deben' },
     { lb: 'Productos vendidos', nm: N(r.unidades), pie: 'unidades' },
   ];
@@ -4337,10 +4376,11 @@ async function repCargar() {
   repEsqueleto();
   repIngresosCargar(desde, hasta);
   try {
-    const r = await api(`/admin/reportes?desde=${desde}&hasta=${hasta}`);
+    const r = await api(`/admin/reportes?desde=${desde}&hasta=${hasta}${repConsulta()}`);
     repDatos = r;
     repPintar(r);
-    repEstado(`${N(r.pedidos)} pedidos`
+    $('rep-ing-nota').hidden = !r.filtrado;
+    repEstado(`${N(r.pedidos)} pedidos` + (r.filtrado ? ' con estos filtros' : '')
       + (r.cancelados ? ` · ${r.cancelados} cancelado${r.cancelados === 1 ? '' : 's'}, que no suman` : ''));
   } catch (ex) {
     repEstado(ex.message, true);
@@ -4359,7 +4399,7 @@ async function repBajar(formato) {
   boton.disabled = true;
   repEstado(formato === 'csv' ? 'Armando el CSV…' : 'Armando el Excel…');
   try {
-    const res = await fetch(`${API}/admin/reportes/excel?desde=${desde}&hasta=${hasta}&formato=${formato}`,
+    const res = await fetch(`${API}/admin/reportes/excel?desde=${desde}&hasta=${hasta}&formato=${formato}${repConsulta()}`,
                             { headers: { 'Authorization': 'Bearer ' + token } });
     if (res.status === 401) { logout('vencida'); return; }
     if (res.status === 403) throw new Error('Su usuario no tiene permiso para esto');
@@ -4368,7 +4408,7 @@ async function repBajar(formato) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Ventas Pink Power ${desde} a ${hasta}.${formato === 'csv' ? 'csv' : 'xlsx'}`;
+    a.download = `Ventas Pink Power ${desde} a ${hasta}${repHayFiltro() ? ' (filtrado)' : ''}.${formato === 'csv' ? 'csv' : 'xlsx'}`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     repEstado(`Descargado · ${a.download}`);
@@ -4379,11 +4419,84 @@ async function repBajar(formato) {
   }
 }
 
+// Las pastillas de lo que está filtrado, el número del botón y la recarga.
+function repAplicarFiltros() {
+  const t = (lista, vals) => vals.map((v) => (lista.find((x) => x.v === v) || {}).t || v).join(', ');
+  const activos = [];
+  if (repFiltros.tipo.length) activos.push(['tipo', 'Venta: ' + t(REP_F_TIPO, repFiltros.tipo)]);
+  if (repFiltros.canal.length) activos.push(['canal', 'Canal: ' + t(REP_F_CANAL, repFiltros.canal)]);
+  if (repFiltros.pago.length) activos.push(['pago', 'Pago: ' + repFiltros.pago.join(', ')]);
+  if (repFiltros.marca.length) activos.push(['marca', 'Marca: ' + repFiltros.marca.join(', ')]);
+  $('rep-activos').innerHTML = activos.map(([k, txt]) => `
+    <button type="button" class="ped-activo" data-quitar="${k}" title="Quitar este filtro"
+            aria-label="Quitar el filtro ${esc(txt)}">${esc(txt)}<span aria-hidden="true">×</span></button>`).join('');
+  $('rep-activos').hidden = !activos.length;
+  $('rep-filtrar-n').textContent = String(activos.length);
+  $('rep-filtrar-n').hidden = !activos.length;
+  $('rep-filtrar').classList.toggle('is-activo', !!activos.length);
+  repCargar();
+}
+
+// La ventana de filtros: mayoreo o detalle, canal, forma de pago y marca. Las
+// formas de pago y las marcas son las que hubo en el período; se puede marcar
+// más de una por grupo, y sin ninguna el grupo no filtra.
+async function repFiltrar() {
+  const op = (repDatos && repDatos.opciones) || {};
+  const conActuales = (lista, act) => [...lista, ...act.filter((v) => !lista.includes(v))];
+  const aLista = (vals) => vals.map((v) => ({ v, t: v }));
+  const grupo = (titulo, clave, lista, actuales, extra = '') => `
+    <div class="ped-fgrupo${clave === 'marca' ? ' rep-fgrupo--marcas' : ''}" data-grupo="${clave}">
+      <div class="ped-fgrupo__t">${titulo}</div>${extra}
+      <div class="ped-fgrupo__ops">${lista.length ? lista.map((o) => `
+        <label class="ped-fchk" data-txt="${esc(o.t.toLowerCase())}"><input type="checkbox" value="${esc(o.v)}"${actuales.includes(o.v) ? ' checked' : ''} />
+          <span>${esc(o.t)}</span></label>`).join('')
+        : '<p class="rep-fvacio">No hubo ventas en este período.</p>'}
+      </div></div>`;
+  const marcas = conActuales(op.marca || [], repFiltros.marca);
+  const r = await PPModal.abrir({
+    titulo: 'Filtrar el reporte', ancho: 560, confirmar: 'Ver reporte', cancelar: 'Cancelar',
+    cuerpo: grupo('Mayoreo o detalle', 'tipo', REP_F_TIPO, repFiltros.tipo)
+      + grupo('Canal de venta', 'canal', REP_F_CANAL, repFiltros.canal)
+      + grupo('Forma de pago', 'pago', aLista(conActuales(op.pago || [], repFiltros.pago)), repFiltros.pago)
+      + grupo('Marca', 'marca', aLista(marcas), repFiltros.marca,
+        marcas.length > 8 ? '<input type="search" class="rep-fbuscar" placeholder="Buscar marca" aria-label="Buscar marca" />' : '')
+      + '<button type="button" class="ped-msjs ped-flimpiar" data-limpiar>Limpiar filtros</button>'
+      + '<p class="ped-nota">Con marca, cada pedido cuenta solo lo de esa marca (sin el envío). Los gastos no se filtran.</p>',
+    alAbrir: (caja) => {
+      caja.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-limpiar]')) return;
+        caja.querySelectorAll('.ped-fchk input').forEach((x) => { x.checked = false; });
+      });
+      const bus = caja.querySelector('.rep-fbuscar');
+      if (bus) bus.addEventListener('input', () => {
+        const q = bus.value.trim().toLowerCase();
+        caja.querySelectorAll('[data-grupo="marca"] .ped-fchk').forEach((x) => {
+          x.hidden = !!q && !x.dataset.txt.includes(q);
+        });
+      });
+    },
+    alConfirmar: (caja) => {
+      const v = (g) => [...caja.querySelectorAll(`[data-grupo="${g}"] input:checked`)].map((x) => x.value);
+      return { tipo: v('tipo'), canal: v('canal'), pago: v('pago'), marca: v('marca') };
+    },
+  });
+  if (!r) return;
+  Object.assign(repFiltros, r);
+  repAplicarFiltros();
+}
+
 function repIniciar() {
   if (repRango) return;
   // El componente avisa con las dos fechas ya hechas; la primera carga la
   // dispara el propio arranque, no el componente.
   repRango = PPRango.crear($('rep-rango'), { inicial: 'este-mes', al: repCargar });
+  $('rep-filtrar').addEventListener('click', repFiltrar);
+  $('rep-activos').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-quitar]');
+    if (!b) return;
+    repFiltros[b.dataset.quitar] = [];
+    repAplicarFiltros();
+  });
   PPMenu.colgar($('rep-mas'), () => [
     { texto: 'Bajar en Excel', nota: 'xlsx', icono: PPMenu.IC_BAJAR, al: () => repBajar('excel') },
     { texto: 'Bajar en CSV', nota: 'csv', icono: PPMenu.IC_BAJAR, al: () => repBajar('csv') },

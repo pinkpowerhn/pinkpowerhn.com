@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261221" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
-<link rel="stylesheet" href="/css/costos.css?v=20261230b" />
+<link rel="stylesheet" href="/css/costos.css?v=20261231b" />
 <script src="/js/ui-tabla.js?v=20261217a" defer></script>
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
@@ -33,7 +33,7 @@
 <script src="/js/codigo-barras.js?v=20261223" defer></script>
 <script src="/js/egift.js?v=20261229" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
-<script src="/js/costos.js?v=20261230b" defer></script>
+<script src="/js/costos.js?v=20261231b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
@@ -2624,9 +2624,16 @@
                 <path d="M4 6h16M7 12h10M10 18h4"></path></svg>
               <span>Filtros</span><b class="ped-filtrar__n" id="cos-filtrar-n" hidden></b>
             </button>
+            <button type="button" class="ped-filtrar cos-ordenar" id="cos-ordenar" aria-expanded="false" aria-controls="cos-opanel"
+                    aria-label="Ordenar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"></path></svg>
+              <b class="cos-ordenar__punto" id="cos-ordenar-punto" hidden></b>
+            </button>
           </div>
-          <div class="cos-rapidos" id="cos-rapidos" role="group" aria-label="Atajos de filtro"></div>
           <div class="cos-fpanel" id="cos-fpanel" hidden></div>
+          <div class="cos-opanel" id="cos-opanel" hidden></div>
           <div class="cos-pie">
             <p class="cos-cuenta" id="cos-cuenta" aria-live="polite"></p>
             <button type="button" class="cos-enlace" id="cos-todos" hidden>Marcar todos</button>

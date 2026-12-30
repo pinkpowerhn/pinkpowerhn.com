@@ -315,3 +315,34 @@
   .cos-edit__campos { max-width: 640px; margin-left: auto; }
   .cos-ed, .cos-previa, .cos-ed__pie { max-width: 860px; }
 }
+
+/* Filtros de sí/no, siempre a la vista arriba del panel (Ailin, 31/12). */
+.cos-fopciones { display: grid; gap: 0.7rem; padding: 0.85rem 0.9rem; border-bottom: 1px solid #f3dfe8; background: #fffafc; }
+.cos-fopcion { display: flex; flex-direction: column; gap: 0.35rem; }
+.cos-fopcion__t { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 700; color: var(--muted); }
+.cos-fopcion__ops { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+.cos-fopcion .cos-fop { justify-content: center; text-align: center; background: #fff; font: inherit; font-size: 0.8rem;
+                        font-weight: 600; line-height: 1.2; }
+.cos-fopcion .cos-fop.is-on { background: var(--pink); border-color: var(--pink); color: #fff; }
+@media (min-width: 680px) {
+  .cos-fopciones { grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
+}
+
+/* Ordenar (Ailin, 31/12): botón junto a Filtros; se despliega en la barra. */
+.cos-ordenar { position: relative; padding-left: 0.75rem; padding-right: 0.75rem; }
+.cos-ordenar__punto { position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%;
+                      background: var(--pink); border: 1.5px solid #fff; }
+.cos-ordenar__punto[hidden] { display: none; }
+.cos-opanel { margin-top: 0.8rem; border: 1.5px solid #f3dfe8; border-radius: 14px; overflow: hidden; }
+.cos-opanel[hidden] { display: none; }
+.cos-opanel__tt { margin: 0; padding: 0.75rem 0.9rem 0.35rem; font-size: 0.7rem; text-transform: uppercase;
+                  letter-spacing: 0.07em; font-weight: 700; color: var(--muted); }
+.cos-orden { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; width: 100%;
+             background: none; border: none; border-top: 1px solid #f6e6ee; padding: 0.8rem 0.9rem; cursor: pointer;
+             font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--ink); text-align: left; }
+.cos-orden:first-of-type { border-top: none; }
+.cos-orden.is-on { background: #fff2f7; color: var(--pink-dk); }
+.cos-orden em { display: inline-flex; align-items: center; gap: 0.3rem; font-style: normal; font-size: 0.8rem; font-weight: 700; }
+.cos-orden em svg { width: 15px; height: 15px; }
+.cos-opanel .cos-fpanel__pie { border-top: 1px solid #f3dfe8; }
+.cos-opanel .cos-nota { margin: 0; }

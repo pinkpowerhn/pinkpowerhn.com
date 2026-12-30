@@ -22,11 +22,12 @@
     { k: 'precio', t: 'Precio de detalle', corto: 'Detalle', tl: 'el precio de detalle' },
     { k: 'mayoreo', t: 'Precio de mayoreo', corto: 'Mayoreo', tl: 'el precio de mayoreo' },
   ];
-  const RAPIDOS = [
-    { id: 'sin-costo', t: 'Sin costo', g: 'costo', v: 'sin' },
-    { id: 'con-stock', t: 'Con existencias', g: 'stock', v: 'con' },
-    { id: 'sin-may', t: 'Sin mayoreo', g: 'mayoreo', v: 'sin' },
-    { id: 'borrador', t: 'Borradores', g: 'estado', v: 'borrador' },
+  // Filtros de sí/no (Ailin, 31/12: "Costo: con costo / sin costo", etc.).
+  const OPCIONES = [
+    { g: 'costo', t: 'Costo', ops: [['con', 'Con costo'], ['sin', 'Sin costo']] },
+    { g: 'stock', t: 'Existencia', ops: [['con', 'Con existencia'], ['sin', 'Sin existencia']] },
+    { g: 'mayoreo', t: 'Precio de mayoreo', ops: [['con', 'Con precio de mayoreo'], ['sin', 'Sin precio de mayoreo']] },
+    { g: 'estado', t: 'Estado', ops: [['activo', 'Activo'], ['borrador', 'Borrador']] },
   ];
   const IC_FOTO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/>
@@ -34,6 +35,16 @@
   const IC_OK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 
+  // Ordenar (Ailin, 31/12): por nombre, costo, detalle, mayoreo o existencias,
+  // de menor a mayor o al revés. Lo que no tiene el dato va siempre al final.
+  const ORDENES = [
+    { k: 'titulo', t: 'Producto', asc: 'A a Z', desc: 'Z a A', ini: 'asc' },
+    { k: 'costo', t: 'Costo', asc: 'Menor a mayor', desc: 'Mayor a menor', ini: 'desc' },
+    { k: 'precio', t: 'Precio de detalle', asc: 'Menor a mayor', desc: 'Mayor a menor', ini: 'desc' },
+    { k: 'mayoreo', t: 'Precio de mayoreo', asc: 'Menor a mayor', desc: 'Mayor a menor', ini: 'desc' },
+    { k: 'existencias', t: 'Existencias', asc: 'Menos a más', desc: 'Más a menos', ini: 'desc' },
+  ];
+  let orden = null;            // { k, dir } · null = como viene de Shopify
   let datos = null;            // { filas, resumen }
   let cargando = false;
   let iniciado = false;
@@ -145,25 +156,52 @@
                      f.sku, f.barcode].join(' '));
       }
     });
-    return datos.filas.filter((f) => pasa(f, q));
+    const lista = datos.filas.filter((f) => pasa(f, q));
+    if (orden) {
+      const { k, dir } = orden;
+      const signo = dir === 'asc' ? 1 : -1;
+      lista.sort((a, b) => {
+        if (k === 'titulo') {
+          return signo * (a.titulo + ' ' + (a.variante || '')).localeCompare(b.titulo + ' ' + (b.variante || ''), 'es', { sensitivity: 'base', numeric: true });
+        }
+        const x = a[k], y = b[k];
+        if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+        return signo * (x - y);
+      });
+    }
+    return lista;
   }
 
-  const cuantosFiltros = () => ['marca', 'etiqueta', 'proveedor'].filter((k) => filtros[k].length).length
+  const cuantosFiltros = () => ['marca', 'etiqueta', 'proveedor', ...OPCIONES.map((o) => o.g)].filter((k) => filtros[k].length).length
     + (filtros.desde || filtros.hasta ? 1 : 0);
   const hayFiltro = () => Object.values(filtros)
     .some((v) => (Array.isArray(v) ? v.length : String(v).trim() !== ''));
   const limpiarFiltros = () => Object.keys(filtros).forEach((k) => { filtros[k] = Array.isArray(filtros[k]) ? [] : ''; });
 
   function pintarRapidos() {
-    $('cos-rapidos').innerHTML = RAPIDOS.map((r) => {
-      const on = filtros[r.g].includes(r.v);
-      return `<button type="button" class="cos-rapido${on ? ' is-activo' : ''}" data-rapido="${r.id}"
-        aria-pressed="${on}">${on ? IC_OK : ''}${r.t}</button>`;
-    }).join('');
     const n = cuantosFiltros();
     $('cos-filtrar-n').textContent = String(n);
     $('cos-filtrar-n').hidden = !n;
     $('cos-filtrar').classList.toggle('is-activo', !!n || !$('cos-fpanel').hidden);
+  }
+
+  function pintarOrden() {
+    $('cos-ordenar-punto').hidden = !orden;
+    $('cos-ordenar').classList.toggle('is-activo', !!orden || !$('cos-opanel').hidden);
+    if ($('cos-opanel').hidden) return;
+    const flecha = (dir) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+      stroke-linejoin="round" aria-hidden="true"><path d="${dir === 'asc' ? 'M12 19V5M5 12l7-7 7 7' : 'M12 5v14M19 12l-7 7-7-7'}"/></svg>`;
+    $('cos-opanel').innerHTML = `
+      <p class="cos-opanel__tt">Ordenar por</p>
+      ${ORDENES.map((o) => {
+        const on = orden && orden.k === o.k;
+        return `<button type="button" class="cos-orden${on ? ' is-on' : ''}" data-orden="${o.k}" aria-pressed="${!!on}">
+          <span>${o.t}</span>${on ? `<em>${o[orden.dir]}${flecha(orden.dir)}</em>` : ''}</button>`;
+      }).join('')}
+      <div class="cos-fpanel__pie">
+        ${orden ? '<button type="button" class="cos-enlace" data-orden-quitar>Quitar el orden</button>' : '<span class="cos-nota">Toque otra vez para invertir el orden.</span>'}
+        <button type="button" class="btn btn--primary btn--sm" data-cerrar-orden>Listo</button>
+      </div>`;
   }
 
   function textoPrecio() {
@@ -189,7 +227,15 @@
             filtros[clave].includes(v) ? ' checked' : ''} /><span>${esc(v)}</span><small>${N(c)}</small></label>`).join('')}
         </div>
       </details>`;
-    $('cos-fpanel').innerHTML = `
+    const opciones = `<div class="cos-fopciones">${OPCIONES.map((o) => `
+      <div class="cos-fopcion" role="group" aria-label="${o.t}">
+        <span class="cos-fopcion__t">${o.t}</span>
+        <div class="cos-fopcion__ops">${o.ops.map(([v, t]) => {
+          const on = filtros[o.g].includes(v);
+          return `<button type="button" class="cos-fop${on ? ' is-on' : ''}" data-opcion="${o.g}:${v}" aria-pressed="${on}">${t}</button>`;
+        }).join('')}</div>
+      </div>`).join('')}</div>`;
+    $('cos-fpanel').innerHTML = opciones + `
       ${grupo('Marca', 'marca', conteo((f) => f.marca || 'Sin marca'))}
       ${grupo('Etiqueta', 'etiqueta', conteo((f) => f.etiquetas))}
       <details class="cos-fgrupo" data-grupo="precio"${filtros.desde || filtros.hasta ? ' open' : ''}>
@@ -210,6 +256,9 @@
   function activosHTML() {
     // Las pastillas de lo filtrado (los atajos ya se ven prendidos arriba).
     const a = [];
+    OPCIONES.forEach((o) => {
+      if (filtros[o.g].length) a.push([o.g, o.ops.filter(([v]) => filtros[o.g].includes(v)).map(([, t]) => t).join(', ')]);
+    });
     if (filtros.marca.length) a.push(['marca', 'Marca: ' + filtros.marca.join(', ')]);
     if (filtros.etiqueta.length) a.push(['etiqueta', 'Etiqueta: ' + filtros.etiqueta.join(', ')]);
     if (filtros.desde || filtros.hasta) a.push(['precio', 'Precio: ' + textoPrecio()]);
@@ -290,6 +339,7 @@
   function pintar() {
     if (!datos) return;
     pintarRapidos();
+    pintarOrden();
     const lista = resultados();
     if (window.PPEsqueleto) PPEsqueleto.quitar('cos-lista');
     let valor = 0, sinCosto = 0;
@@ -723,18 +773,47 @@
       const panel = $('cos-fpanel');
       panel.hidden = !panel.hidden;
       $('cos-filtrar').setAttribute('aria-expanded', String(!panel.hidden));
-      if (!panel.hidden) pintarPanelFiltros();
+      if (!panel.hidden) {
+        pintarPanelFiltros();
+        $('cos-opanel').hidden = true;
+        $('cos-ordenar').setAttribute('aria-expanded', 'false');
+        pintarOrden();
+      }
       pintarRapidos();
+    });
+    $('cos-ordenar').addEventListener('click', () => {
+      if (!datos) return;
+      const panel = $('cos-opanel');
+      panel.hidden = !panel.hidden;
+      $('cos-ordenar').setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) {
+        $('cos-fpanel').hidden = true;
+        $('cos-filtrar').setAttribute('aria-expanded', 'false');
+        pintarRapidos();
+      }
+      pintarOrden();
     });
     const repintarFiltros = () => { if (!$('cos-fpanel').hidden) pintarPanelFiltros(); mostrar = POR_PAGINA; pintar(); };
     // Todo lo que se toca dentro de la pestaña, en un solo lugar.
     tab.addEventListener('click', (e) => {
       const el = e.target;
-      const rap = el.closest('[data-rapido]');
-      if (rap) {
-        const r = RAPIDOS.find((x) => x.id === rap.dataset.rapido);
-        filtros[r.g] = filtros[r.g].includes(r.v) ? [] : [r.v];
+      const ord = el.closest('[data-orden]');
+      if (ord) {
+        const o = ORDENES.find((x) => x.k === ord.dataset.orden);
+        orden = orden && orden.k === o.k ? { k: o.k, dir: orden.dir === 'asc' ? 'desc' : 'asc' } : { k: o.k, dir: o.ini };
         mostrar = POR_PAGINA; pintar(); return;
+      }
+      if (el.closest('[data-orden-quitar]')) { orden = null; mostrar = POR_PAGINA; pintar(); return; }
+      if (el.closest('[data-cerrar-orden]')) {
+        $('cos-opanel').hidden = true;
+        $('cos-ordenar').setAttribute('aria-expanded', 'false');
+        pintarOrden(); return;
+      }
+      const op = el.closest('[data-opcion]');
+      if (op) {
+        const [g, v] = op.dataset.opcion.split(':');
+        filtros[g] = filtros[g].includes(v) ? [] : [v];
+        repintarFiltros(); return;
       }
       if (el.closest('[data-ver-sin-costo]')) {
         limpiarFiltros();

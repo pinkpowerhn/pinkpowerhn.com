@@ -209,7 +209,7 @@
     datos.filas.forEach((f) => {
       if (f._q == null) {
         f._q = norm([f.titulo, f.variante, f.marca, f.proveedor, f.etiquetas.join(' '),
-                     f.sku, f.barcode].join(' '));
+                     f.sku, f.barcode, f.descripcion || ""].join(' '));
       }
     });
     const lista = datos.filas.filter((f) => pasa(f, q));

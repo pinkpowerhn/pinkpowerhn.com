@@ -421,3 +421,9 @@
 .cos-valor__de.is-filtrado > span { color: var(--pink-dk); }
 .cos-valor__de b small { font-weight: 500; color: var(--muted); font-size: 0.72rem; }
 .cos-valor__de b { white-space: nowrap; }
+
+/* Los de sí/no, plegables como Marca (Ailin, 31/12). */
+.cos-fgrupo .cos-fopcion__ops { padding-bottom: 0.85rem; }
+.cos-fopcion__ops .cos-fop { justify-content: center; text-align: center; background: #fff; font: inherit; font-size: 0.8rem;
+                             font-weight: 600; line-height: 1.2; color: var(--ink); cursor: pointer; }
+.cos-fopcion__ops .cos-fop.is-on { background: var(--pink); border-color: var(--pink); color: #fff; }

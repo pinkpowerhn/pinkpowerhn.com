@@ -270,6 +270,8 @@
 
   // El panel de filtros se despliega en la barra y aplica al instante.
   function pintarPanelFiltros() {
+    // Lo que ella dejó abierto sigue abierto al repintar.
+    const abiertos = new Set([...$('cos-fpanel').querySelectorAll('details[open]')].map((d) => d.dataset.grupo));
     const conteo = (fn) => {
       const m = new Map();
       datos.filas.forEach((f) => [].concat(fn(f)).forEach((v) => m.set(v, (m.get(v) || 0) + 1)));
@@ -277,7 +279,7 @@
     };
     const resumen = (k) => (filtros[k].length === 1 ? filtros[k][0] : `${filtros[k].length} escogidas`);
     const grupo = (titulo, clave, lista) => `
-      <details class="cos-fgrupo" data-grupo="${clave}"${filtros[clave].length ? ' open' : ''}>
+      <details class="cos-fgrupo" data-grupo="${clave}"${filtros[clave].length || abiertos.has(clave) ? ' open' : ''}>
         <summary><span>${titulo}</span><em>${filtros[clave].length ? esc(resumen(clave)) : ''}</em></summary>
         ${lista.length > 8 ? `<input type="search" class="cos-fbuscar" placeholder="Buscar ${titulo.toLowerCase()}"
           aria-label="Buscar ${titulo.toLowerCase()}" />` : ''}
@@ -286,18 +288,24 @@
             filtros[clave].includes(v) ? ' checked' : ''} /><span>${esc(v)}</span><small>${N(c)}</small></label>`).join('')}
         </div>
       </details>`;
-    const opciones = `<div class="cos-fopciones">${OPCIONES.map((o) => `
-      <div class="cos-fopcion" role="group" aria-label="${o.t}">
-        <span class="cos-fopcion__t">${o.t}</span>
-        <div class="cos-fopcion__ops">${o.ops.map(([v, t]) => {
+    // Costo, Existencia, Mayoreo y Estado se abren y cierran igual que Marca
+    // (Ailin, 31/12: "esos que vayan igual que los de abajo").
+    const opciones = OPCIONES.map((o) => {
+      const escogida = o.ops.find(([v]) => filtros[o.g].includes(v));
+      const clave = 'op:' + o.g;
+      return `
+      <details class="cos-fgrupo" data-grupo="${clave}"${escogida || abiertos.has(clave) ? ' open' : ''}>
+        <summary><span>${o.t}</span><em>${escogida ? esc(escogida[1]) : ''}</em></summary>
+        <div class="cos-fopcion__ops" role="group" aria-label="${o.t}">${o.ops.map(([v, t]) => {
           const on = filtros[o.g].includes(v);
           return `<button type="button" class="cos-fop${on ? ' is-on' : ''}" data-opcion="${o.g}:${v}" aria-pressed="${on}">${t}</button>`;
         }).join('')}</div>
-      </div>`).join('')}</div>`;
+      </details>`;
+    }).join('');
     $('cos-fpanel').innerHTML = opciones + `
       ${grupo('Marca', 'marca', conteo((f) => f.marca || 'Sin marca'))}
       ${grupo('Etiqueta', 'etiqueta', conteo((f) => f.etiquetas))}
-      <details class="cos-fgrupo" data-grupo="precio"${filtros.desde || filtros.hasta ? ' open' : ''}>
+      <details class="cos-fgrupo" data-grupo="precio"${filtros.desde || filtros.hasta || abiertos.has('precio') ? ' open' : ''}>
         <summary><span>Precio de detalle</span><em>${filtros.desde || filtros.hasta ? esc(textoPrecio()) : ''}</em></summary>
         <div class="cos-rango">
           <label>Desde <span class="cos-lps"><i>L</i><input type="number" inputmode="decimal" min="0" step="any" id="cos-f-desde" value="${esc(filtros.desde)}" /></span></label>

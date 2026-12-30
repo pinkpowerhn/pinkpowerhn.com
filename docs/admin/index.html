@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261221" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
+<link rel="stylesheet" href="/css/costos.css?v=20261230b" />
 <script src="/js/ui-tabla.js?v=20261217a" defer></script>
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
@@ -32,6 +33,7 @@
 <script src="/js/codigo-barras.js?v=20261223" defer></script>
 <script src="/js/egift.js?v=20261229" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
+<script src="/js/costos.js?v=20261230b" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
@@ -2179,6 +2181,15 @@
           </svg>
           <span class="tab__txt"><b>Compras</b><small>Órdenes, envíos y cajas</small></span>
         </button>
+        <!-- Costos y precios (30/12): solo la dueña, como Usuarios. -->
+        <button class="tab" data-tab="costos" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path>
+            <circle cx="7.5" cy="7.5" r="1.5"></circle>
+          </svg>
+          <span class="tab__txt"><b>Costos y precios</b><small>Lo que vale su inventario</small></span>
+        </button>
         <button class="tab" data-tab="catalogos">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2589,6 +2600,58 @@
       <div id="gft-ficha" class="hidden"></div>
     </section>
 
+    <!-- TAB: Costos y precios (30/12). La pantalla la arma /js/costos.js: todo
+         pasa aquí mismo (filtros, edición, cambio en bloque, historial), sin
+         ventanas encima de ventanas (David, 30/12). -->
+    <section class="tab-panel" data-tab="costos">
+      <div class="card cos-valor" id="cos-valor" aria-live="polite"></div>
+      <div class="cos-vistas" id="cos-vistas"></div>
+
+      <!-- Vista: productos -->
+      <div id="cos-v-lista">
+        <div class="card cos-barra" id="cos-barra">
+          <div class="cos-busfila">
+            <div class="bus-campo cos-buscar">
+              <svg class="bus-campo__lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.6" y2="16.6"></line></svg>
+              <input id="cos-q" type="search" autocomplete="off" placeholder="Buscar producto, marca o código"
+                     aria-label="Buscar producto" />
+            </div>
+            <button type="button" class="ped-filtrar" id="cos-filtrar" aria-expanded="false" aria-controls="cos-fpanel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4"></path></svg>
+              <span>Filtros</span><b class="ped-filtrar__n" id="cos-filtrar-n" hidden></b>
+            </button>
+          </div>
+          <div class="cos-rapidos" id="cos-rapidos" role="group" aria-label="Atajos de filtro"></div>
+          <div class="cos-fpanel" id="cos-fpanel" hidden></div>
+          <div class="cos-pie">
+            <p class="cos-cuenta" id="cos-cuenta" aria-live="polite"></p>
+            <button type="button" class="cos-enlace" id="cos-todos" hidden>Marcar todos</button>
+          </div>
+          <p class="cos-estado" id="cos-estado" role="status"></p>
+        </div>
+        <div class="cos-aviso" id="cos-resultado" role="status" hidden></div>
+        <div class="cos-lista" id="cos-lista"></div>
+        <div class="cos-sel" id="cos-sel" hidden>
+          <span class="cos-sel__n" id="cos-sel-n" aria-live="polite"></span>
+          <button type="button" class="cos-sel__quitar" id="cos-sel-quitar">Quitar</button>
+          <button type="button" class="cos-sel__ir" id="cos-sel-cambiar">Cambiar en bloque
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"></polyline></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vista: cambiar en bloque (con lo que se ve cómo queda mientras escribe) -->
+      <div id="cos-v-editor" hidden></div>
+
+      <!-- Vista: historial -->
+      <div id="cos-v-hist" hidden></div>
+    </section>
+
     <!-- TAB: Gastos (registrar lo que sale, y sus categorías) -->
     <section class="tab-panel" data-tab="gastos">
 
@@ -2989,7 +3052,7 @@ function guardarYo(d) {
 }
 
 const puede = (clave) => !!yo && (yo.duena || yo.permisos.includes(clave));
-const tabPermitida = (tab) => !!yo && (tab === 'usuarios' ? yo.duena
+const tabPermitida = (tab) => !!yo && (tab === 'usuarios' || tab === 'costos' ? yo.duena
   // Inicio sale si hay al menos una sección del panel: quien solo vende sigue
   // yéndose directo a la caja.
   : tab === 'inicio' ? Object.keys(PERMISO_DE_TAB).some((t) => puede(PERMISO_DE_TAB[t]))
@@ -3353,7 +3416,7 @@ $('ini-grid').addEventListener('click', (e) => {
 // ── Migas ──
 const NOMBRE_TAB = { inicio: 'Inicio', pedidos: 'Pedidos', mayoristas: 'Mayoristas', reportes: 'Reportes',
   gastos: 'Gastos', compras: 'Compras', catalogos: 'Catálogos', general: 'General',
-  usuarios: 'Usuarios', giftcards: 'Gift cards' };
+  usuarios: 'Usuarios', giftcards: 'Gift cards', costos: 'Costos y precios' };
 const MIGA_COMPRAS = { buscar: 'Rastrear', ordenes: 'Órdenes', envios: 'Envíos', cajas: 'Cajas' };
 const FICHA_COMPRAS = { ordenes: 'Orden', envios: 'Envío', cajas: 'Caja' };
 let pedNumeroAbierto = null;   // [id, '#2491'] del pedido abierto, para su miga
@@ -3414,7 +3477,7 @@ function bordesTabs() {
 // Recargar deja a uno donde estaba, y el botón de volver del teléfono va a la
 // pantalla anterior en vez de salirse del panel.
 const TABS_VALIDAS = ['inicio', 'pedidos', 'mayoristas', 'catalogos', 'reportes', 'gastos',
-                      'compras', 'general', 'usuarios', 'giftcards'];
+                      'compras', 'general', 'usuarios', 'giftcards', 'costos'];
 let aplicandoRuta = false;
 
 const rutaPartes = () =>
@@ -3508,6 +3571,7 @@ function setTab(name, desdeRuta) {
     if (!desdeRuta) { comVista.poner('buscar'); comMostrarVista('buscar', true); }
   }
   if (name === 'usuarios') usuIniciar();
+  if (window.Costos) { if (name === 'costos') Costos.iniciar(); else Costos.salir(); }
   if (name === 'inicio') iniPintar();
   pintarMigas();
 }

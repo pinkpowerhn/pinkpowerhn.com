@@ -415,3 +415,9 @@
 .cos-datos > div:first-child dd { font-weight: 700; color: var(--ink); }
 .cos-datos .is-falta dd { font-weight: 700; color: #b54708; }
 .cos-datos .is-tenue dd { font-weight: 400; color: #b8a3ae; }
+
+/* Con filtros, la tarjeta dice que los números son de lo filtrado. */
+.cos-valor__de.is-filtrado { background: #fff4f8; }
+.cos-valor__de.is-filtrado > span { color: var(--pink-dk); }
+.cos-valor__de b small { font-weight: 500; color: var(--muted); font-size: 0.72rem; }
+.cos-valor__de b { white-space: nowrap; }

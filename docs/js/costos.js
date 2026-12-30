@@ -92,11 +92,18 @@
 
   // Lo que vale la bodega, recalculado de lo que hay en memoria (después de
   // guardar no hace falta volver a leer Shopify).
+  // Si hay algo filtrado aparte de Pink Power / Kathe Shop (eso es la vista).
+  const conFiltros = () => !!$('cos-q').value.trim()
+    || Object.entries(filtros).some(([k, v]) => k !== 'dueno' && (Array.isArray(v) ? v.length : String(v).trim() !== ''));
+
+  // Los borradores son mercadería que viene en camino (Ailin, 31/12): ya en la
+  // tienda pasan a activos. Por eso no suman al valor, aunque salgan en la lista.
   function resumenLocal() {
     let valor = 0, tienda = 0, unidades = 0, sinCosto = 0, unidadesSin = 0, conStock = 0;
-    datos.filas.forEach((f) => {
-      if (!deEseDueno(f)) return;
-      const q = f.existencias || 0;
+    // Con filtros o búsqueda, los números son de lo filtrado (Ailin, 31/12: "no se
+    // cambian los valores cuando aplico los filtros").
+    (conFiltros() ? resultados() : datos.filas.filter(deEseDueno)).forEach((f) => {
+      const q = f.estado === 'borrador' ? 0 : (f.existencias || 0);
       if (q <= 0) return;
       conStock += 1; unidades += q; tienda += q * (f.precio || 0);
       if (f.costo) valor += q * f.costo; else { sinCosto += 1; unidadesSin += q; }
@@ -127,7 +134,7 @@
     if (!datos.filas.some(esConsigna)) return '';
     let propio = 0, consigna = 0;
     datos.filas.forEach((f) => {
-      const q = f.existencias || 0;
+      const q = f.estado === 'borrador' ? 0 : (f.existencias || 0);
       if (q <= 0 || !f.costo) return;
       if (esConsigna(f)) consigna += q * f.costo; else propio += q * f.costo;
     });
@@ -145,10 +152,12 @@
   function pintarValor() {
     const r = resumenLocal();
     const duenos = duenosHTML();
-    const de = filtros.dueno === 'propio' ? 'De Pink Power'
-      : filtros.dueno === 'consigna' ? 'De ' + esc(CONSIGNA[0]) : 'De todo el inventario';
+    const filtrado = conFiltros();
+    const de = (filtros.dueno === 'propio' ? 'De Pink Power'
+      : filtros.dueno === 'consigna' ? 'De ' + esc(CONSIGNA[0]) : 'De todo el inventario');
+    const deTxt = filtrado ? 'Lo filtrado vale, a costo' : de;
     $('cos-valor').innerHTML = duenos + `
-      ${duenos ? `<div class="cos-valor__de"><span>${de}</span>${filtros.dueno
+      ${duenos ? `<div class="cos-valor__de${filtrado ? ' is-filtrado' : ''}"><span>${deTxt}</span>${filtros.dueno && !filtrado
         ? '<button type="button" class="cos-enlace" data-dueno="">Ver todo junto</button>'
         : `<b>${L(r.valor)}</b>`}</div>` : ''}
       <div class="cos-valor__fila${duenos ? ' cos-valor__fila--dos' : ''}">
@@ -404,7 +413,7 @@
     if (window.PPEsqueleto) PPEsqueleto.quitar('cos-lista');
     let valor = 0, sinCosto = 0;
     lista.forEach((f) => {
-      const q = f.existencias || 0;
+      const q = f.estado === 'borrador' ? 0 : (f.existencias || 0);
       if (q <= 0) return;
       if (f.costo) valor += q * f.costo; else sinCosto += q;
     });
@@ -884,11 +893,8 @@
         repintarFiltros(); return;
       }
       if (el.closest('[data-ver-sin-costo]')) {
-        const dueno = filtros.dueno;
-        limpiarFiltros();
-        filtros.dueno = dueno;
+        // Respeta lo que ya está filtrado: solo agrega "sin costo" y "con existencia".
         filtros.costo = ['sin']; filtros.stock = ['con'];
-        $('cos-q').value = '';
         if (segmento) segmento.poner('lista');
         ponerVista('lista');
         repintarFiltros();

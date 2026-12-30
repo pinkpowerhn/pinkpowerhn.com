@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261221" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
-<link rel="stylesheet" href="/css/costos.css?v=20261231e" />
+<link rel="stylesheet" href="/css/costos.css?v=20261231f" />
 <script src="/js/ui-tabla.js?v=20261217a" defer></script>
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
@@ -33,7 +33,7 @@
 <script src="/js/codigo-barras.js?v=20261223" defer></script>
 <script src="/js/egift.js?v=20261229" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
-<script src="/js/costos.js?v=20261231e" defer></script>
+<script src="/js/costos.js?v=20261231f" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
@@ -990,6 +990,22 @@
   /* La portada de Rastrear: lo que viene en camino. Foto, nombre y estatus a
      la izquierda; la ETA a la derecha, que es lo que se busca con la vista. */
   .bus-fil { display:flex; flex-wrap:wrap; gap:0.4rem; margin:-0.3rem 0 0.6rem; }
+  /* El total de lo que viene en camino (Ailin, 31/12). */
+  .bus-tot { display:grid; grid-template-columns:repeat(3, 1fr); margin:0.2rem 0 0.5rem;
+             border:1.5px solid #f3dfe8; border-radius:14px; overflow:hidden; }
+  .bus-tot__d { padding:0.65rem 0.7rem; min-width:0; display:flex; flex-direction:column; gap:0.1rem; }
+  .bus-tot__d + .bus-tot__d { border-left:1px solid #f3dfe8; }
+  .bus-tot__d span { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.07em; font-weight:700; color:var(--muted); }
+  .bus-tot__d b { font-size:1rem; color:var(--ink); white-space:nowrap; }
+  .bus-tot__d small { font-size:0.72rem; color:var(--muted); white-space:nowrap; }
+  .bus-tot__d.is-total { background:#fff2f7; }
+  .bus-tot__d.is-total b { color:var(--pink-dk); }
+  .bus-tot__nota { font-size:0.74rem; color:var(--muted); margin:0 0 0.8rem; }
+  @media (max-width:420px) {
+    .bus-tot { grid-template-columns:1fr 1fr; }
+    .bus-tot__d.is-total { grid-column:1 / -1; border-left:none; border-top:1px solid #f3dfe8; }
+    .bus-tot__d b { font-size:0.95rem; }
+  }
   .bus-fil button {
     border:1px solid var(--linea); background:#fff; border-radius:999px;
     padding:0.35rem 0.75rem; font:inherit; font-size:0.78rem; color:var(--muted); cursor:pointer;
@@ -7519,6 +7535,7 @@ function busArmar() {
 // ── Lo que viene en camino: la portada de Rastrear ─────────────────────────
 // Antes de buscar, la lista de todo lo que viene, cada producto con su foto,
 // su estatus y su ETA (Ailin). Tocar uno abre el mismo detalle del buscador.
+let busTasaHoy = null;       // el dólar de hoy, para lo que no tiene tasa congelada
 let busCamino = null;        // los productos con sus partes en camino
 let busCamFiltro = 'todos';
 // Se ven por partes: con 200 productos en camino la portada medía más de
@@ -7537,7 +7554,11 @@ async function busPortada(forzar) {
   if (!busCamino || forzar) {
     caja.innerHTML = '<div class="card rep-card" id="bus-cam-cargando"></div>';
     PPEsqueleto.pintar('bus-cam-cargando', 'ficha');
-    try { busCamino = (await api('/admin/compras/en-camino')).productos || []; }
+    try {
+      const r = await api('/admin/compras/en-camino');
+      busCamino = r.productos || [];
+      busTasaHoy = r.tasa_actual || null;
+    }
     catch (ex) { busAviso(esc(ex.message)); return; }
   }
   // Mientras cargaba pudo empezar a buscar: lo que escribió manda.
@@ -7562,6 +7583,56 @@ function busCamFilas() {
   return [...filas.values()].sort((a, b) => (orden.indexOf(a.grupo) - orden.indexOf(b.grupo))
     || String(a.eta || '9999').localeCompare(String(b.eta || '9999'))
     || a.p.titulo.localeCompare(b.p.titulo));
+}
+
+// Cuánto vale lo que viene en camino (Ailin, 31/12: "no veo el pisto"). Se
+// suma lo que no se ha recibido, cancelado ni dañado: cada unidad a su precio
+// de compra con su parte de impuestos y envío de la orden (como en la orden),
+// y el flete de las cajas donde va. Respeta el filtro de etapa escogido.
+function busCamTotales(grupo) {
+  const t = { prod: 0, prodL: 0, flete: 0, fleteL: 0, sinPrecio: 0, sinFlete: 0 };
+  const cajas = new Map();
+  const g = BUS_CAM_GRUPOS.find((x) => x.id === grupo);
+  (busCamino || []).forEach((p) => (p.paradas || []).forEach((x) => {
+    if (g && !g.donde.includes(x.donde)) return;
+    const q = Number(x.cantidad || 0);
+    if (x.costo_u == null) t.sinPrecio += q;
+    else {
+      const v = q * Number(x.costo_u);
+      if ((x.moneda || 'USD') === 'USD') { t.prod += v; t.prodL += v * Number(x.tasa || busTasaHoy || 0); }
+      else t.prodL += v;
+    }
+    if (x.caja_id && x.caja_flete != null) cajas.set(x.caja_id, x);
+    else t.sinFlete += q;
+  }));
+  cajas.forEach((x) => {
+    const f = Number(x.caja_flete);
+    if ((x.caja_moneda || 'USD') === 'USD') { t.flete += f; t.fleteL += f * Number(x.caja_tasa || busTasaHoy || 0); }
+    else t.fleteL += f;
+  });
+  t.cajas = cajas.size;
+  return t;
+}
+
+function busTotalesHTML(grupo) {
+  const t = busCamTotales(grupo);
+  if (!t.prod && !t.prodL && !t.flete && !t.fleteL) return '';
+  const dato = (lb, usd, lps, extra) => `
+    <div class="bus-tot__d${extra ? ' ' + extra : ''}">
+      <span>${lb}</span><b>${comPlata(usd, 'USD')}</b>
+      ${lps ? `<small>${L(lps)}</small>` : ''}
+    </div>`;
+  const notas = [];
+  if (t.sinFlete) notas.push(`${N(t.sinFlete)} ${t.sinFlete === 1 ? 'unidad todavía no tiene' : 'unidades todavía no tienen'} flete: no ${t.sinFlete === 1 ? 'va' : 'van'} en una caja con flete.`);
+  if (t.sinPrecio) notas.push(`${N(t.sinPrecio)} ${t.sinPrecio === 1 ? 'unidad no tiene' : 'unidades no tienen'} precio de compra en su orden y no ${t.sinPrecio === 1 ? 'suma' : 'suman'}.`);
+  if (!busTasaHoy) notas.push('Sin el dólar del mes, lo que no tiene tasa no se pasa a lempiras.');
+  return `
+    <div class="bus-tot">
+      ${dato('Productos', t.prod, t.prodL)}
+      ${dato(`Fletes${t.cajas ? ` · ${t.cajas} ${t.cajas === 1 ? 'caja' : 'cajas'}` : ''}`, t.flete, t.fleteL)}
+      ${dato('Total en tránsito', t.prod + t.flete, t.prodL + t.fleteL, 'is-total')}
+    </div>
+    ${notas.length ? `<p class="bus-tot__nota">${notas.join(' ')}</p>` : ''}`;
 }
 
 function busPortadaPintar() {
@@ -7591,6 +7662,7 @@ function busPortadaPintar() {
         <span class="rep-card__sub">${N(productos)} ${productos === 1 ? 'producto' : 'productos'}
           · ${N(total)} ${total === 1 ? 'unidad' : 'unidades'}</span>
       </div>
+      ${busTotalesHTML(busCamFiltro)}
       ${todas.length ? `
       <div class="bus-fil" role="tablist">${chips.map((c) => `
         <button type="button" role="tab" data-fil="${c.id}"

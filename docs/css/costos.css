@@ -401,3 +401,17 @@
 @media (min-width: 900px) {
   .cos-datos > div { flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem; }
 }
+
+/* Limpiar filtros, al final de las pastillas (Ailin, 31/12). */
+.cos-activos { align-items: center; }
+.cos-limpiar { display: inline-flex; align-items: center; gap: 0.3rem; border: none; background: none; cursor: pointer;
+               font: inherit; font-size: 0.8rem; font-weight: 700; color: var(--pink-dk); padding: 0.3rem 0.4rem;
+               text-decoration: underline; text-underline-offset: 2px; }
+.cos-limpiar svg { width: 14px; height: 14px; }
+
+/* Jerarquía visual (Ailin, 31/12): el costo es lo principal y va en negrita;
+   detalle, mayoreo y existencias van normales, de apoyo. */
+.cos-datos dd { font-weight: 500; color: #4a3640; }
+.cos-datos > div:first-child dd { font-weight: 700; color: var(--ink); }
+.cos-datos .is-falta dd { font-weight: 700; color: #b54708; }
+.cos-datos .is-tenue dd { font-weight: 400; color: #b8a3ae; }

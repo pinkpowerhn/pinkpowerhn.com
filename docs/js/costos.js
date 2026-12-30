@@ -223,7 +223,10 @@
     + (filtros.desde || filtros.hasta ? 1 : 0);
   const hayFiltro = () => Object.values(filtros)
     .some((v) => (Array.isArray(v) ? v.length : String(v).trim() !== ''));
-  const limpiarFiltros = () => Object.keys(filtros).forEach((k) => { filtros[k] = Array.isArray(filtros[k]) ? [] : ''; });
+  // Limpiar deja escogido Pink Power / Kathe Shop (es la vista de arriba, no un filtro).
+  const limpiarFiltros = () => Object.keys(filtros).forEach((k) => {
+    if (k !== 'dueno') filtros[k] = Array.isArray(filtros[k]) ? [] : '';
+  });
 
   function pintarRapidos() {
     const n = cuantosFiltros();
@@ -313,7 +316,11 @@
     if (filtros.proveedor.length) a.push(['proveedor', 'Proveedor: ' + filtros.proveedor.join(', ')]);
     return a.length ? `<div class="cos-activos">${a.map(([k, t]) => `
       <button type="button" class="ped-activo" data-quitar="${k}" aria-label="Quitar el filtro ${esc(t)}">
-        ${esc(t)}<span aria-hidden="true">×</span></button>`).join('')}</div>` : '';
+        ${esc(t)}<span aria-hidden="true">×</span></button>`).join('')}
+      ${a.some(([k]) => k !== 'dueno')
+        ? `<button type="button" class="cos-limpiar" data-limpiar>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                 stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>Limpiar filtros</button>` : ''}</div>` : '';
   }
 
   // ── La lista ──
@@ -403,6 +410,7 @@
     });
     const filtrando = hayFiltro() || $('cos-q').value.trim();
     const cuanto = !filtrando ? ''
+      : !valor && !sinCosto ? '<span>ninguno tiene existencias</span>'
       : !valor && sinCosto ? `<span>${N(sinCosto)} unidades sin costo</span>`
       : `<span>valen <b>${L(valor)}</b> a costo${sinCosto ? ` · ${N(sinCosto)} unidades sin costo` : ''}</span>`;
     // El número de productos ya va en "Seleccionar todos (N)".
@@ -893,7 +901,7 @@
         if (k === 'precio') { filtros.desde = ''; filtros.hasta = ''; } else filtros[k] = Array.isArray(filtros[k]) ? [] : '';
         repintarFiltros(); return;
       }
-      if (el.closest('[data-limpiar]')) { limpiarFiltros(); repintarFiltros(); return; }
+      if (el.closest('[data-limpiar]')) { limpiarFiltros(); $('cos-q').value = ''; repintarFiltros(); return; }
       if (el.closest('[data-cerrar-filtros]')) {
         $('cos-fpanel').hidden = true;
         $('cos-filtrar').setAttribute('aria-expanded', 'false');

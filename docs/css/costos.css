@@ -346,3 +346,58 @@
 .cos-orden em svg { width: 15px; height: 15px; }
 .cos-opanel .cos-fpanel__pie { border-top: 1px solid #f3dfe8; }
 .cos-opanel .cos-nota { margin: 0; }
+
+/* Dos totales: Inventario Pink Power / Inventario Kathe Shop (consigna) (Ailin, 31/12). */
+.cos-duenos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; padding: 0.8rem; }
+.cos-dueno { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; text-align: left;
+             border: 1.5px solid #f3dfe8; background: #fff; border-radius: 14px; padding: 0.7rem 0.8rem; cursor: pointer;
+             font: inherit; color: var(--ink); }
+.cos-dueno b { font-size: clamp(1rem, 1.2vw + 0.7rem, 1.45rem); line-height: 1.15; white-space: nowrap; }
+.cos-dueno small { font-size: 0.7rem; color: var(--muted); }
+.cos-dueno.is-on { border-color: var(--pink); background: linear-gradient(135deg, #fff0f6, #fff);
+                   box-shadow: 0 0 0 1px var(--pink) inset; }
+.cos-dueno.is-on b { color: var(--pink-dk); }
+.cos-valor__de { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+                 padding: 0.55rem 1.2rem; border-top: 1px solid #f3dfe8; font-size: 0.78rem; color: var(--muted); }
+.cos-valor__de > span { font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; font-size: 0.66rem; }
+.cos-valor__de b { color: var(--ink); font-size: 0.86rem; }
+.cos-valor__fila--dos { grid-template-columns: 1fr 1fr !important; border-top: 1px solid #f3dfe8; }
+.cos-valor__fila--dos .cos-dato + .cos-dato { border-left: 1px solid #f3dfe8 !important; }
+@media (max-width: 420px) {
+  .cos-duenos { padding: 0.6rem; gap: 0.4rem; }
+  .cos-dueno { padding: 0.6rem 0.65rem; }
+  .cos-dueno .cos-dato__lb { font-size: 0.6rem; }
+  .cos-valor__de { padding: 0.5rem 1rem; }
+}
+
+/* Seleccionar todos: casilla a la izquierda. */
+.cos-pie { flex-wrap: wrap; }
+.cos-todos.cos-chk { width: auto; height: auto; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0;
+                     font-size: 0.84rem; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.cos-todos[hidden] { display: none !important; }
+.cos-chk input:indeterminate { background: var(--pink); border-color: var(--pink); }
+.cos-chk input:indeterminate::after { opacity: 1; width: 9px; height: 0; border-width: 0 0 2.2px 0; transform: none; }
+.cos-pie .cos-cuenta { margin-left: auto; text-align: right; justify-content: flex-end; }
+
+/* Filas más delgadas (Ailin, 31/12). */
+.cos-lista { gap: 0.45rem; }
+.cos-fila { border-radius: 14px; }
+.cos-fila__cab { padding: 0.3rem 0.5rem 0.3rem 0.15rem; }
+.cos-chk { width: 2.3rem; height: 2.3rem; }
+.cos-chk input { width: 19px; height: 19px; }
+.cos-fila__abrir { gap: 0.6rem; }
+.cos-foto, .cos-foto img { width: 42px; height: 42px; }
+.cos-foto { border-radius: 10px; }
+.cos-fila__txt { gap: 0.05rem; }
+.cos-fila__txt b { font-size: 0.84rem; -webkit-line-clamp: 1; line-clamp: 1; }
+.cos-fila__txt small { font-size: 0.72rem; }
+.cos-datos > div { padding: 0.28rem 0.3rem 0.32rem; display: flex; align-items: baseline; justify-content: center; gap: 0.3rem; }
+.cos-datos dt { font-size: 0.58rem; }
+.cos-datos dd { margin: 0; font-size: 0.8rem; }
+@media (max-width: 420px) {
+  .cos-foto, .cos-foto img { width: 40px; height: 40px; }
+  .cos-datos > div { flex-direction: column; align-items: center; gap: 0; }
+}
+@media (min-width: 900px) {
+  .cos-datos > div { flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem; }
+}

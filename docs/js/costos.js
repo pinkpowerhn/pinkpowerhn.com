@@ -54,7 +54,7 @@
   let segmento = null;
   const marcados = new Set();  // variant_id
   const filtros = { marca: [], etiqueta: [], proveedor: [], costo: [], mayoreo: [],
-                    stock: [], estado: [], desde: '', hasta: '' };
+                    stock: [], estado: [], desde: '', hasta: '', dueno: '' };
 
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const redondo = (n) => Math.round(n * 100) / 100;
@@ -74,6 +74,7 @@
       const vivos = new Set(datos.filas.map((f) => f.variant_id));
       [...marcados].forEach((v) => { if (!vivos.has(v)) marcados.delete(v); });
       $('cos-estado').textContent = '';
+      duenoInicial();
       pintarValor();
       if (!$('cos-fpanel').hidden) pintarPanelFiltros();
       pintar();
@@ -94,6 +95,7 @@
   function resumenLocal() {
     let valor = 0, tienda = 0, unidades = 0, sinCosto = 0, unidadesSin = 0, conStock = 0;
     datos.filas.forEach((f) => {
+      if (!deEseDueno(f)) return;
       const q = f.existencias || 0;
       if (q <= 0) return;
       conStock += 1; unidades += q; tienda += q * (f.precio || 0);
@@ -102,15 +104,59 @@
     return { valor, tienda, unidades, sinCosto, unidadesSin, conStock };
   }
 
+  // De quién es (Ailin, 31/12): lo de Kathe Shop está en consigna, no es suyo.
+  // "Inventario Pink Power" es todo lo demás (Pink Power, Glam, …). Se separa
+  // por el proveedor del producto en Shopify y se recuerda la última escogida.
+  const CONSIGNA = ['Kathe Shop'];
+  const DUENO_KEY = 'pp_costos_dueno';
+  const esConsigna = (f) => CONSIGNA.includes(f.proveedor);
+  const deEseDueno = (f) => !filtros.dueno || esConsigna(f) === (filtros.dueno === 'consigna');
+  let duenoIniciado = false;
+  function duenoInicial() {
+    if (duenoIniciado) return;
+    duenoIniciado = true;
+    if (!datos.filas.some(esConsigna)) return;
+    let d = null;
+    try { d = localStorage.getItem(DUENO_KEY); } catch (_) { /* sin almacenamiento */ }
+    filtros.dueno = d == null ? 'propio' : (['propio', 'consigna'].includes(d) ? d : '');
+  }
+  function guardarDueno() {
+    try { localStorage.setItem(DUENO_KEY, filtros.dueno); } catch (_) { /* sin almacenamiento */ }
+  }
+  function duenosHTML() {
+    if (!datos.filas.some(esConsigna)) return '';
+    let propio = 0, consigna = 0;
+    datos.filas.forEach((f) => {
+      const q = f.existencias || 0;
+      if (q <= 0 || !f.costo) return;
+      if (esConsigna(f)) consigna += q * f.costo; else propio += q * f.costo;
+    });
+    const tile = (v, t, monto, nota) => {
+      const on = filtros.dueno === v;
+      return `<button type="button" class="cos-dueno${on ? ' is-on' : ''}" data-dueno="${v}" aria-pressed="${on}">
+        <span class="cos-dato__lb">${t}</span><b>${L(monto)}</b><small>${nota}</small></button>`;
+    };
+    return `<div class="cos-duenos" role="group" aria-label="De quién es el inventario">
+      ${tile('propio', 'Inventario Pink Power', propio, 'a costo')}
+      ${tile('consigna', 'Inventario ' + esc(CONSIGNA[0]), consigna, 'en consigna, a costo')}
+    </div>`;
+  }
+
   function pintarValor() {
     const r = resumenLocal();
-    $('cos-valor').innerHTML = `
-      <div class="cos-valor__fila">
-        <div class="cos-dato cos-dato--grande">
+    const duenos = duenosHTML();
+    const de = filtros.dueno === 'propio' ? 'De Pink Power'
+      : filtros.dueno === 'consigna' ? 'De ' + esc(CONSIGNA[0]) : 'De todo el inventario';
+    $('cos-valor').innerHTML = duenos + `
+      ${duenos ? `<div class="cos-valor__de"><span>${de}</span>${filtros.dueno
+        ? '<button type="button" class="cos-enlace" data-dueno="">Ver todo junto</button>'
+        : `<b>${L(r.valor)}</b>`}</div>` : ''}
+      <div class="cos-valor__fila${duenos ? ' cos-valor__fila--dos' : ''}">
+        ${duenos ? '' : `<div class="cos-dato cos-dato--grande">
           <span class="cos-dato__lb">Su inventario vale</span>
           <b class="cos-dato__nm">${L(r.valor)}</b>
           <small>a costo</small>
-        </div>
+        </div>`}
         <div class="cos-dato">
           <span class="cos-dato__lb">A precio de tienda</span>
           <b class="cos-dato__nm">${L(r.tienda)}</b>
@@ -134,6 +180,7 @@
   // ── Filtros ──
   function pasa(f, q) {
     if (q && !f._q.includes(q)) return false;
+    if (!deEseDueno(f)) return false;
     if (filtros.marca.length && !filtros.marca.includes(f.marca || 'Sin marca')) return false;
     if (filtros.proveedor.length && !filtros.proveedor.includes(f.proveedor || 'Sin proveedor')) return false;
     if (filtros.etiqueta.length && !f.etiquetas.some((t) => filtros.etiqueta.includes(t))) return false;
@@ -256,6 +303,7 @@
   function activosHTML() {
     // Las pastillas de lo filtrado (los atajos ya se ven prendidos arriba).
     const a = [];
+    if (filtros.dueno) a.push(['dueno', filtros.dueno === 'propio' ? 'Inventario Pink Power' : 'Inventario ' + CONSIGNA[0]]);
     OPCIONES.forEach((o) => {
       if (filtros[o.g].length) a.push([o.g, o.ops.filter(([v]) => filtros[o.g].includes(v)).map(([, t]) => t).join(', ')]);
     });
@@ -330,16 +378,21 @@
       </article>`;
   }
 
-  function textoTodos(lista) {
-    const todos = lista.length && lista.every((f) => marcados.has(f.variant_id));
-    return todos ? 'Desmarcar todos'
-      : `Marcar ${lista.length === datos.filas.length ? 'todos' : 'estos ' + N(lista.length)}`;
+  // "Seleccionar todos (N)": casilla a la izquierda (Ailin, 31/12).
+  function pintarTodos(lista) {
+    const n = lista.filter((f) => marcados.has(f.variant_id)).length;
+    const chk = $('cos-todos-chk');
+    chk.checked = !!lista.length && n === lista.length;
+    chk.indeterminate = n > 0 && n < lista.length;
+    $('cos-todos-t').textContent = `Seleccionar todos (${N(lista.length)})`;
   }
 
   function pintar() {
     if (!datos) return;
+    if (duenoIniciado) guardarDueno();
     pintarRapidos();
     pintarOrden();
+    pintarValor();
     const lista = resultados();
     if (window.PPEsqueleto) PPEsqueleto.quitar('cos-lista');
     let valor = 0, sinCosto = 0;
@@ -352,9 +405,10 @@
     const cuanto = !filtrando ? ''
       : !valor && sinCosto ? `<span>${N(sinCosto)} unidades sin costo</span>`
       : `<span>valen <b>${L(valor)}</b> a costo${sinCosto ? ` · ${N(sinCosto)} unidades sin costo` : ''}</span>`;
-    $('cos-cuenta').innerHTML = lista.length ? `<b>${plural(lista.length, 'producto')}</b>${cuanto}` : '';
+    // El número de productos ya va en "Seleccionar todos (N)".
+    $('cos-cuenta').innerHTML = lista.length ? cuanto : '';
     $('cos-todos').hidden = !lista.length;
-    $('cos-todos').textContent = textoTodos(lista);
+    pintarTodos(lista);
     const visibles = lista.slice(0, mostrar);
     // Si el producto abierto ya no sale con este filtro, se cierra.
     if (abierta && !visibles.some((f) => f.variant_id === abierta)) abierta = null;
@@ -815,8 +869,16 @@
         filtros[g] = filtros[g].includes(v) ? [] : [v];
         repintarFiltros(); return;
       }
+      const dn = el.closest('[data-dueno]');
+      if (dn) {
+        // Tocar el que ya está escogido vuelve a "todo junto".
+        filtros.dueno = dn.dataset.dueno === filtros.dueno ? '' : dn.dataset.dueno;
+        repintarFiltros(); return;
+      }
       if (el.closest('[data-ver-sin-costo]')) {
+        const dueno = filtros.dueno;
         limpiarFiltros();
+        filtros.dueno = dueno;
         filtros.costo = ['sin']; filtros.stock = ['con'];
         $('cos-q').value = '';
         if (segmento) segmento.poner('lista');
@@ -828,7 +890,7 @@
       const quitar = el.closest('[data-quitar]');
       if (quitar) {
         const k = quitar.dataset.quitar;
-        if (k === 'precio') { filtros.desde = ''; filtros.hasta = ''; } else filtros[k] = [];
+        if (k === 'precio') { filtros.desde = ''; filtros.hasta = ''; } else filtros[k] = Array.isArray(filtros[k]) ? [] : '';
         repintarFiltros(); return;
       }
       if (el.closest('[data-limpiar]')) { limpiarFiltros(); repintarFiltros(); return; }
@@ -848,22 +910,21 @@
       if (el.closest('[data-cerrar-aviso]')) { $('cos-resultado').hidden = true; return; }
       if (el.closest('[data-volver]')) { cerrarEditor(); return; }
       if (el.closest('#cos-guardar')) { guardarBloque(); return; }
-      if (el.closest('#cos-todos')) {
-        const lista = resultados();
-        const todos = lista.every((f) => marcados.has(f.variant_id));
-        lista.forEach((f) => (todos ? marcados.delete(f.variant_id) : marcados.add(f.variant_id)));
-        pintar(); return;
-      }
       if (el.closest('#cos-sel-quitar')) { marcados.clear(); pintar(); return; }
       if (el.closest('#cos-sel-cambiar')) abrirEditor();
     });
     tab.addEventListener('change', (e) => {
       const el = e.target;
+      if (el.id === 'cos-todos-chk') {
+        const lista = resultados();
+        lista.forEach((f) => (el.checked ? marcados.add(f.variant_id) : marcados.delete(f.variant_id)));
+        pintar(); return;
+      }
       const chk = el.closest('input[data-v]');
       if (chk) {
         if (chk.checked) marcados.add(chk.dataset.v); else marcados.delete(chk.dataset.v);
         chk.closest('.cos-fila').classList.toggle('is-marcada', chk.checked);
-        $('cos-todos').textContent = textoTodos(resultados());
+        pintarTodos(resultados());
         pintarBarra(); return;
       }
       const grupo = el.closest('.cos-fgrupo[data-grupo]');

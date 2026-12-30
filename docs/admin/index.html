@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/css/ui-esqueleto.css?v=20261221" />
 <link rel="stylesheet" href="/css/ui-modal.css?v=20261130b" />
 <link rel="stylesheet" href="/css/ui-select.css?v=20261130b" />
-<link rel="stylesheet" href="/css/costos.css?v=20261231b" />
+<link rel="stylesheet" href="/css/costos.css?v=20261231d" />
 <script src="/js/ui-tabla.js?v=20261217a" defer></script>
 <script src="/js/ui-rango.js?v=20261130b" defer></script>
 <script src="/js/ui-menu.js?v=20261130b" defer></script>
@@ -33,7 +33,7 @@
 <script src="/js/codigo-barras.js?v=20261223" defer></script>
 <script src="/js/egift.js?v=20261229" defer></script>
 <script src="/js/ui-select.js?v=20261130b" defer></script>
-<script src="/js/costos.js?v=20261231b" defer></script>
+<script src="/js/costos.js?v=20261231d" defer></script>
 <!-- Las gráficas de los reportes. Se carga diferida: el panel abre en
      Mayoristas y la mayoría de las veces ni se usa. -->
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js" defer></script>
@@ -2635,8 +2635,9 @@
           <div class="cos-fpanel" id="cos-fpanel" hidden></div>
           <div class="cos-opanel" id="cos-opanel" hidden></div>
           <div class="cos-pie">
+            <label class="cos-todos cos-chk" id="cos-todos" hidden><input type="checkbox" id="cos-todos-chk" />
+              <span id="cos-todos-t">Seleccionar todos</span></label>
             <p class="cos-cuenta" id="cos-cuenta" aria-live="polite"></p>
-            <button type="button" class="cos-enlace" id="cos-todos" hidden>Marcar todos</button>
           </div>
           <p class="cos-estado" id="cos-estado" role="status"></p>
         </div>
